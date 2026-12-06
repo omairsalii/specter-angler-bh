@@ -1,0 +1,71 @@
+/// <reference types="node" />
+// The new core must give the same numbers as the web app that anglers already use.
+import { describe, expect, it } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { tideLevel, tideExtremes } from "../src/core/tide";
+import { solunarPeriods } from "../src/core/solunar";
+import { factorsAt, bestWindow, scoreAll } from "../src/core/score";
+import type { Row } from "../src/core/conditions";
+
+const web = path.resolve(__dirname, "../..");
+const ctx: Record<string, unknown> = { window: {} as Record<string, unknown> };
+vm.createContext(ctx);
+vm.runInContext(fs.readFileSync(path.join(web, "tide.js"), "utf8"), ctx);
+vm.runInContext(fs.readFileSync(path.join(web, "solunar.js"), "utf8"), ctx);
+const W = ctx.window as {
+  HTIDE: { level: (t: Date, o: number) => number; extremes: (a: number, b: number, o: number) => { type: string; t: Date; h: number }[] };
+  Solunar: { periods: (d: number, la: number, ln: number) => { type: string; center: Date }[] };
+};
+
+describe("tide parity with the web app", () => {
+  it("water level matches at many times and offsets", () => {
+    const t0 = Date.parse("2026-12-01T00:00:00+03:00");
+    for (let k = 0; k < 200; k++) {
+      const t = new Date(t0 + k * 3.7 * 36e5);
+      const off = (k % 5) * 7 - 14;
+      expect(tideLevel(t, off)).toBeCloseTo(W.HTIDE.level(t, off), 9);
+    }
+  });
+  it("extremes match", () => {
+    const a = Date.parse("2026-12-06T00:00:00+03:00"), b = a + 7 * 864e5;
+    const mine = tideExtremes(a, b, 12), theirs = W.HTIDE.extremes(a, b, 12);
+    expect(mine.length).toBe(theirs.length);
+    mine.forEach((e, i) => {
+      expect(e.type).toBe(theirs[i].type);
+      expect(+e.t).toBe(+theirs[i].t);
+      expect(e.h).toBeCloseTo(theirs[i].h, 9);
+    });
+  });
+});
+
+describe("solunar parity with the web app", () => {
+  it("same periods for a month of days", () => {
+    const d0 = new Date(2026, 11, 1).getTime();
+    for (let k = 0; k < 30; k++) {
+      const d = d0 + k * 864e5;
+      const mine = solunarPeriods(d, 26.2, 50.6), theirs = W.Solunar.periods(d, 26.2, 50.6);
+      expect(mine.map((p) => [p.type, +p.center])).toEqual(theirs.map((p) => [p.type, +p.center]));
+    }
+  });
+});
+
+describe("score", () => {
+  const base = Date.parse("2026-12-07T00:00:00+03:00");
+  const rows: Row[] = Array.from({ length: 48 }, (_, i) => {
+    const t = new Date(base + i * 36e5);
+    return { t, air: 24, p: 1015 - i * 0.2, cloud: 20, wind: 12, wdir: 330, gust: 18, wave: 0.4, sst: 24, sl: tideLevel(t), cur: 0.1 };
+  });
+  it("stays within 0–100 and explains itself", () => {
+    for (const s of scoreAll(rows, 26.1, 50.55)) {
+      expect(s.score).toBeGreaterThanOrEqual(0);
+      expect(s.score).toBeLessThanOrEqual(100);
+    }
+    expect(factorsAt(rows, 10, 26.1, 50.55).why.length).toBeGreaterThan(0);
+  });
+  it("finds a best window for the day", () => {
+    const bw = bestWindow(scoreAll(rows, 26.1, 50.55), new Date(base + 3 * 36e5));
+    expect(bw).not.toBeNull();
+  });
+});
