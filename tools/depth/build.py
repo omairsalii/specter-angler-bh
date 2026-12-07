@@ -1,0 +1,95 @@
+"""Gulf depth layer from the GEBCO grid (public domain), via NOAA CoastWatch ERDDAP.
+
+Writes, under mobile/src/data/depth/:
+  bands.geojson   filled depth bands (shallow -> deep), simplified
+  contours.geojson  depth lines at 5, 10, 20, 30, 50 m
+  grid.bin + grid.json  depth in whole metres (uint8, 0 = land) every 30 arc-seconds, for "depth here"
+"""
+import json, os, sys, urllib.request
+import numpy as np
+import netCDF4
+import rasterio.features
+from affine import Affine
+from shapely.geometry import shape, mapping, LineString, MultiLineString
+from shapely.ops import unary_union
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
+S, N, W, E = 22.5, 30.6, 47.5, 60.0
+OUT = "mobile/src/data/depth"
+URL = f"https://coastwatch.pfeg.noaa.gov/erddap/griddap/GEBCO_2020.nc?elevation%5B({S}):1:({N})%5D%5B({W}):1:({E})%5D"
+BANDS = [0, 2, 5, 10, 20, 30, 50, 80, 10000]  # depth in metres, band i = [BANDS[i], BANDS[i+1])
+LINES = [5, 10, 20, 30, 50]
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    if not os.path.exists("gebco.nc"):
+        print("downloading", URL, flush=True)
+        urllib.request.urlretrieve(URL, "gebco.nc")
+    ds = netCDF4.Dataset("gebco.nc")
+    var = [v for v in ds.variables.values() if v.ndim == 2][0]
+    lat = ds.variables["latitude"][:].astype(float)
+    lon = ds.variables["longitude"][:].astype(float)
+    z = np.asarray(var[:], dtype=float)
+    if lat[0] > lat[-1]:
+        lat, z = lat[::-1], z[::-1]
+    print("grid", z.shape, lat[0], lat[-1], lon[0], lon[-1], flush=True)
+    depth = np.where(z < 0, -z, 0.0)  # metres below sea level, 0 on land
+
+    # Light smoothing so the bands are not pixel stairs (3x3 mean on sea cells).
+    pad = np.pad(depth, 1, mode="edge")
+    sm = sum(pad[1 + dy:1 + dy + depth.shape[0], 1 + dx:1 + dx + depth.shape[1]] for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9
+    sm = np.where(depth > 0, np.maximum(sm, 0.1), 0)
+
+    dlat, dlon = lat[1] - lat[0], lon[1] - lon[0]
+    # Raster rows go north -> south for rasterio.
+    grid = sm[::-1]
+    tr = Affine(dlon, 0, lon[0] - dlon / 2, 0, -dlat, lat[-1] + dlat / 2)
+    cls = np.full(grid.shape, -1, dtype=np.int16)
+    for i in range(len(BANDS) - 1):
+        cls[(grid > 0) & (grid >= BANDS[i]) & (grid < BANDS[i + 1])] = i
+    feats = []
+    for i in range(len(BANDS) - 1):
+        polys = [shape(g) for g, v in rasterio.features.shapes(cls, mask=(cls == i), transform=tr) if v == i]
+        if not polys:
+            continue
+        u = unary_union(polys).simplify(0.004, preserve_topology=True)
+        if u.is_empty:
+            continue
+        geom = mapping(u)
+        feats.append({"type": "Feature", "properties": {"b": i, "from": BANDS[i], "to": BANDS[i + 1]}, "geometry": round_geom(geom)})
+        print("band", i, len(polys), flush=True)
+    dump(f"{OUT}/bands.geojson", feats)
+
+    cs = plt.contour(lon, lat, sm, levels=LINES)
+    lines = []
+    for lev, segs in zip(cs.levels, cs.allsegs):
+        parts = [LineString(s) for s in segs if len(s) > 8]
+        if not parts:
+            continue
+        m = MultiLineString(parts).simplify(0.004)
+        lines.append({"type": "Feature", "properties": {"d": int(lev), "label": f"{int(lev)} m"}, "geometry": round_geom(mapping(m))})
+    dump(f"{OUT}/contours.geojson", lines)
+
+    # 30 arc-second lookup grid (every second cell), whole metres, 0 = land.
+    g = np.clip(np.round(depth[::2, ::2]), 0, 255).astype(np.uint8)
+    g.tofile(f"{OUT}/grid.bin")
+    json.dump({"s": float(lat[0]), "w": float(lon[0]), "dlat": float(dlat * 2), "dlon": float(dlon * 2),
+               "rows": int(g.shape[0]), "cols": int(g.shape[1]), "source": "GEBCO_2020 Grid via NOAA CoastWatch ERDDAP"},
+              open(f"{OUT}/grid.json", "w"))
+    for f in os.listdir(OUT):
+        print(f, os.path.getsize(f"{OUT}/{f}"))
+
+def round_geom(g):
+    def r(c):
+        if isinstance(c[0], (int, float)):
+            return [round(c[0], 4), round(c[1], 4)]
+        return [r(x) for x in c]
+    return {"type": g["type"], "coordinates": r(g["coordinates"])}
+
+def dump(path, feats):
+    json.dump({"type": "FeatureCollection", "features": feats}, open(path, "w"), separators=(",", ":"))
+
+if __name__ == "__main__":
+    main()
