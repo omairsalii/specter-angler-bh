@@ -29,7 +29,7 @@ export function RouteCard({ from, to }: { from: LatLng | null; to: LatLng & { na
     return (
       <Pressable style={st.btn} onPress={() => run(start, to, craft)} accessibilityRole="button" disabled={state.status === "loading"}>
         <Text style={st.btnT}>
-          {state.status === "loading" ? "أفحص الريح والموج على الطريق..." : `🌊 البحر على الطريق (${CRAFT_NAME[craft]})`}
+          {state.status === "loading" ? "أفحص الريح والموج على الطريق..." : `البحر على الطريق (${CRAFT_NAME[craft]})`}
         </Text>
         {state.status === "error" && <Text style={st.note}>تعذر الفحص. تأكد من الاتصال وأعد المحاولة.</Text>}
         {!from && <Text style={st.note}>لم نحدد موقعك بعد، فالفحص عند الوجهة فقط.</Text>}

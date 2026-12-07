@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, Vibration, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useNavigation } from "expo-router";
 import { Button } from "../../components/ui";
+import Svg, { Path } from "react-native-svg";
 import { spotsStore } from "../../lib/local";
 import { tideModelFor } from "../../core/tide";
 import { cardinal, crossTrack, drivingUrl, etaMinutes, fmtDistance, fmtDM, fmtDuration, guidance, xteText } from "../../core/nav";
 import { CRUISE_KN } from "../../core/route";
 import { CRAFT_NAME, type Craft } from "../../core/safety";
-import { LEG_ICON, crossesLand, edgeIndex, lineSamples, needsLaunch, planLegs, type End, type Leg, type Pt } from "../../core/plan";
+import { crossesLand, edgeIndex, lineSamples, needsLaunch, planLegs, type End, type Leg, type Pt } from "../../core/plan";
 import type { LatLng } from "../../core/geo";
+import { DEPTH_COLORS, DEPTH_LEGEND, depthText, ensureDepth, type DepthData } from "../../core/depth";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import SpotMap from "./SpotMap";
@@ -44,6 +46,15 @@ export function MapScreen() {
   const [name, setName] = useState("");
   const [seamarks, setSeamarks] = useState(true);
   const [depth, setDepth] = useState(false);
+  const [depthData, setDepthData] = useState<DepthData | null>(null);
+  // The depth layer ships with the app (works offline); it is read the first time it is switched on.
+  useEffect(() => {
+    if (depth && !depthData) ensureDepth().then((d) => d && setDepthData(d));
+  }, [depth, depthData]);
+  useEffect(() => {
+    ensureDepth().then((d) => d && setDepthData((x) => x ?? d));
+  }, []);
+  const depthAt = (p: LatLng) => depthText(depthData?.grid.at(p.lat, p.lng) ?? null);
   const [focus, setFocus] = useState<{ lat: number; lng: number; key: string; zoom?: number } | null>(null);
   const [fit, setFit] = useState<{ a: LatLng; b: LatLng; key: string } | null>(null);
   const [plan, setPlan] = useState<Plan | null>(null);
@@ -137,6 +148,24 @@ export function MapScreen() {
   const speed = loc.me?.speedKn != null && loc.me.speedKn > 1 ? loc.me.speedKn : null;
   const eta = g && leg?.mode === "sea" ? etaMinutes(g.km, speed ?? CRUISE_KN[seaCraft]) : null;
 
+  const [more, setMore] = useState(false);
+  // Drive mode takes the whole screen: hide the tab bar while a trip runs.
+  const nav = useNavigation();
+  useEffect(() => {
+    nav.setOptions({ tabBarStyle: trip ? { display: "none" } : { backgroundColor: "#040c12", borderTopColor: "#12242e", height: 72, paddingTop: 6, paddingBottom: 8 } });
+  }, [trip, nav]);
+  // Course over ground once moving; until then the map faces the destination.
+  const heading = loc.me?.heading != null && speed != null && speed > 2 ? loc.me.heading : null;
+  const driveBearing = trip && g ? Math.round((heading ?? g.deg) / 5) * 5 : null;
+  const turn = (() => {
+    if (!g) return { rotate: 0, text: "أحدد موقعك..." };
+    const dir = `${cardinal(g.deg)} (${String(Math.round(g.deg)).padStart(3, "0")}°)`;
+    if (heading == null) return { rotate: g.deg - (driveBearing ?? g.deg), text: `اتجه ${dir}` };
+    const rel = ((g.deg - heading + 540) % 360) - 180;
+    if (Math.abs(rel) < 12) return { rotate: rel, text: `إلى الأمام · ${dir}` };
+    return { rotate: rel, text: `انعطف ${rel > 0 ? "يمينا" : "يسارا"} ${Math.round(Math.abs(rel))}° · ${dir}` };
+  })();
+
   const nextLeg = () => setTrip((t) => (t && t.i < t.legs.length - 1 ? { ...t, i: t.i + 1 } : null));
   const backToLaunch = () => {
     if (!trip?.launch || !loc.me) return;
@@ -207,10 +236,13 @@ export function MapScreen() {
         pending={pending ?? (dest && !dest.spotId ? dest : null)}
         seamarks={seamarks}
         depth={depth}
+        depthData={depthData}
         focus={focus}
         me={loc.me}
         route={leg && loc.me && leg.mode === "sea" ? { from: loc.me, to: leg.to } : null}
         follow={!!trip}
+        drive={driveBearing != null ? { bearing: driveBearing } : null}
+        heading={heading}
         fit={fit}
         legs={drawLegs}
         marks={marks}
@@ -225,18 +257,12 @@ export function MapScreen() {
         }}
       />
 
-      <View style={[st.top, { top: insets.top + 10 }]} pointerEvents="box-none">
+      {!trip && <View style={[st.top, { top: insets.top + 10 }]} pointerEvents="box-none">
         <Pill on={seamarks} label="العلامات البحرية" onPress={() => setSeamarks((v) => !v)} />
         <Pill on={depth} label="الأعماق" onPress={() => setDepth((v) => !v)} />
-        <Pill on={loc.status === "on"} label={loc.status === "asking" ? "..." : "📍 موقعي"} onPress={myLocation} />
-      </View>
+        <Pill on={loc.status === "on"} label={loc.status === "asking" ? "..." : "موقعي"} onPress={myLocation} />
+      </View>}
 
-      {trip && loc.me && leg?.mode === "sea" && (
-        <Pressable style={[st.mob, { top: insets.top + 60 }]} onPress={mob} accessibilityRole="button" accessibilityLabel="رجل في البحر">
-          <Text style={st.mobT}>MOB</Text>
-          <Text style={st.mobS}>رجل في البحر</Text>
-        </Pressable>
-      )}
 
       {loc.status === "denied" && !trip && (
         <View style={[st.toast, { top: insets.top + 60 }]}>
@@ -244,33 +270,50 @@ export function MapScreen() {
         </View>
       )}
 
-      {/* ---------- navigating ---------- */}
+      {/* ---------- navigating: drive mode ---------- */}
       {trip && leg && (
-        <View style={[st.sheet, { maxHeight: "62%" }]}>
-          <ScrollView contentContainerStyle={{ gap: 8 }}>
-            {trip.legs.length > 1 && <Text style={st.step}>المرحلة {trip.i + 1} من {trip.legs.length}</Text>}
-            <Text style={st.title}>
-              {trip.mob ? "🆘 عد إلى نقطة السقوط" : `${LEG_ICON[leg.mode]} ${leg.mode === "car" ? "بالسيارة" : CRAFT_WITH[seaCraft]} إلى ${leg.to.name}`}
-            </Text>
-            {!g && <Text style={st.hint}>أحدد موقعك...</Text>}
-            {g && !g.arrived && (
-              <>
-                <Text style={st.big}>{g.text}</Text>
-                {leg.mode === "sea" && (
-                  <Text style={st.note}>
-                    {g.nm >= 0.1 ? `${g.nm.toFixed(1)} ميل بحري` : ""}
-                    {eta != null ? ` · الوصول خلال ${fmtDuration(eta)}${speed ? "" : " تقريبا"}` : ""}
-                    {speed ? ` · سرعتك ${speed.toFixed(1)} عقدة` : ""}
-                    {loc.me?.heading != null && speed ? ` · تتجه ${cardinal(loc.me.heading)} (${Math.round(loc.me.heading)}°)` : ""}
-                  </Text>
-                )}
-                {xte != null && <Text style={[st.note, Math.abs(xte) > 0.2 && { color: C.mid }]}>{xteText(xte)}</Text>}
-              </>
-            )}
-            {g?.arrived && <Text style={[st.big, { color: C.good }]}>وصلت ✓</Text>}
+        <>
+          <View style={[st.banner, { top: insets.top + 8 }]}>
+            <View style={[st.turn, { transform: [{ rotate: `${turn.rotate}deg` }] }]}>
+              <Svg width={46} height={46} viewBox="0 0 24 24">
+                <Path d="M12 2 L19 20 L12 15.5 L5 20 Z" fill={g?.arrived ? C.good : C.accentHi} />
+              </Svg>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={st.bannerBig}>{g ? (g.arrived ? "وصلت" : leg.mode === "sea" && g.nm >= 0.3 ? `${g.nm.toFixed(1)} ميل` : fmtDistance(g.km)) : "..."}</Text>
+              <Text style={st.bannerT} numberOfLines={2}>
+                {trip.mob ? "عد إلى نقطة السقوط" : g?.arrived ? leg.to.name : turn.text}
+              </Text>
+            </View>
+          </View>
 
+          {loc.me && leg.mode === "sea" && (
+            <Pressable style={[st.mob, { top: insets.top + 112 }]} onPress={mob} accessibilityRole="button" accessibilityLabel="رجل في البحر">
+              <Text style={st.mobT}>MOB</Text>
+              <Text style={st.mobS}>رجل في البحر</Text>
+            </Pressable>
+          )}
+
+          <View style={[st.dock, { paddingBottom: insets.bottom + 16 }]}>
+            {trip.legs.length > 1 && !trip.mob && (
+              <Text style={st.step}>
+                المرحلة {trip.i + 1} من {trip.legs.length} · {leg.mode === "car" ? "بالسيارة" : CRAFT_WITH[seaCraft]} إلى {leg.to.name}
+              </Text>
+            )}
+            <View style={st.stats}>
+              <Stat k="الوصول" v={eta != null ? fmtDuration(eta) : "—"} />
+              <Stat k="السرعة" v={speed ? `${speed.toFixed(1)} عقدة` : "—"} />
+              <Stat k="المسار" v={xte != null ? (Math.abs(xte) < 0.03 ? "على الخط" : `${fmtDistance(Math.abs(xte))} ${xte > 0 ? "يمين" : "يسار"}`) : "—"} warn={xte != null && Math.abs(xte) > 0.2} />
+            </View>
             {leg.mode === "car" && (
-              <Button title="افتح طريق السيارة" onPress={() => Linking.openURL(drivingUrl(leg.to, leg.from.name !== "موقعي" ? leg.from : undefined))} />
+              <View style={st.row}>
+                <View style={{ flex: 1 }}>
+                  <Button title="طريق جوجل" onPress={() => Linking.openURL(drivingUrl(leg.to, leg.from.name !== "موقعي" ? leg.from : undefined))} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button title="ويز" kind="ghost" onPress={() => Linking.openURL(`https://waze.com/ul?ll=${leg.to.lat},${leg.to.lng}&navigate=yes`)} />
+                </View>
+              </View>
             )}
             {trip.i < trip.legs.length - 1 && (
               <Button
@@ -279,22 +322,27 @@ export function MapScreen() {
                 onPress={nextLeg}
               />
             )}
-            {leg.mode === "sea" && !trip.mob && <RouteCard from={loc.me} to={leg.to} />}
             <View style={st.row}>
               {trip.launch && leg.mode === "sea" && (
-                <View style={{ flex: 1 }}><Button title="↩ عودة للإنزال" kind="ghost" onPress={backToLaunch} /></View>
+                <View style={{ flex: 1 }}><Button title="العودة" kind="ghost" onPress={backToLaunch} /></View>
               )}
-              <View style={{ flex: 1 }}><Button title="إنهاء" kind="ghost" onPress={() => setTrip(null)} /></View>
+              <View style={{ flex: 1 }}><Button title={more ? "أقل" : "المزيد"} kind="ghost" onPress={() => setMore((v) => !v)} /></View>
+              <View style={{ flex: 1 }}><Button title="إنهاء" kind="danger" onPress={() => { setTrip(null); setMore(false); }} /></View>
             </View>
-            {loc.me && (
-              <Pressable onPress={sharePosition} accessibilityRole="button">
-                <Text style={st.coords}>{fmtDM(loc.me)}</Text>
-                <Text style={st.link}>📤 أرسل موقعي (للتواصل أو الطوارئ)</Text>
-              </Pressable>
+            {more && (
+              <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 8 }}>
+                {leg.mode === "sea" && !trip.mob && <RouteCard from={loc.me} to={leg.to} />}
+                {loc.me && (
+                  <Pressable onPress={sharePosition} accessibilityRole="button">
+                    <Text style={st.coords}>{fmtDM(loc.me)}</Text>
+                    <Text style={st.link}>أرسل موقعي (للتواصل أو الطوارئ)</Text>
+                  </Pressable>
+                )}
+                <Text style={st.note}>للإرشاد فقط، وليس بديلا عن أدوات الملاحة البحرية المعتمدة. الخط مستقيم ولا يعرف الشعاب والفشوت.</Text>
+              </ScrollView>
             )}
-            <Text style={st.note}>للإرشاد فقط، وليس بديلا عن أدوات الملاحة البحرية المعتمدة.</Text>
-          </ScrollView>
-        </View>
+          </View>
+        </>
       )}
 
       {/* ---------- planning ---------- */}
@@ -302,12 +350,13 @@ export function MapScreen() {
         <View style={[st.sheet, { maxHeight: "66%" }]}>
           <ScrollView contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
             <Text style={st.title}>رحلة إلى {plan.dest.name}</Text>
+            {!!depthAt(plan.dest) && <Text style={st.note}>{depthAt(plan.dest)} عند الوجهة</Text>}
 
             <Text style={st.k}>من أين تنطلق؟</Text>
             <View style={st.chips}>
               <Chip
                 on={!plan.start && picking !== "start"}
-                label="📍 موقعي"
+                label="موقعي"
                 onPress={() => { setPicking(null); setPlan({ ...plan, start: null, fixed: {}, checking: true }); }}
               />
               <Chip on={picking === "start" || (!!plan.start && !plan.start.spotId)} label="نقطة على الخريطة" onPress={() => setPicking("start")} />
@@ -336,7 +385,7 @@ export function MapScreen() {
 
             {ends && needsLaunch(ends.s, ends.d) && (
               <View style={st.box}>
-                <Text style={st.v}>🟠 {ends.s.land ? "نقطة الإنزال إلى البحر" : "نقطة الوصول إلى البر"}</Text>
+                <Text style={st.v}>{ends.s.land ? "نقطة الإنزال إلى البحر" : "نقطة الوصول إلى البر"}</Text>
                 <Text style={st.note}>
                   {plan.launch
                     ? plan.fixed.launch
@@ -365,7 +414,7 @@ export function MapScreen() {
               <View style={{ gap: 4 }}>
                 {legs.map((l, i) => (
                   <Text key={i} style={st.v}>
-                    {i + 1}. {LEG_ICON[l.mode]}{" "}
+                    {i + 1}. 
                     {l.mode === "car"
                       ? `بالسيارة إلى ${l.to.name}: ${fmtDistance(l.km)} خطا مستقيما`
                       : `${CRAFT_WITH[seaCraft]} إلى ${l.to.name}: ${l.nm.toFixed(1)} ميل بحري باتجاه ${cardinal(l.deg)} (${Math.round(l.deg)}°)، نحو ${fmtDuration(etaMinutes(l.km, CRUISE_KN[seaCraft]) ?? 0)}`}
@@ -374,7 +423,7 @@ export function MapScreen() {
                 {legs.some((l) => l.mode === "car") && <Text style={st.note}>طريق السيارة الفعلي يفتح في خرائط الجوال.</Text>}
               </View>
             )}
-            {plan.overLand && <Text style={[st.note, { color: C.mid }]}>⚠ الخط المستقيم يمر على يابسة (جزيرة أو جسر). خطط مسارك حولها.</Text>}
+            {plan.overLand && <Text style={[st.note, { color: C.mid }]}>الخط المستقيم يمر على يابسة (جزيرة أو جسر). خطط مسارك حولها.</Text>}
             {seaLeg && <RouteCard from={seaLeg.from} to={seaLeg.to} />}
 
             <View style={st.row}>
@@ -385,7 +434,7 @@ export function MapScreen() {
               onPress={() => router.navigate({ pathname: "/trip", params: { lat: String(plan.dest.lat), lng: String(plan.dest.lng), name: plan.dest.name } })}
               accessibilityRole="link"
             >
-              <Text style={st.link}>📝 أرسل خطة الرحلة لأهلك</Text>
+              <Text style={st.link}>أرسل خطة الرحلة لأهلك</Text>
             </Pressable>
           </ScrollView>
         </View>
@@ -395,14 +444,26 @@ export function MapScreen() {
       {!trip && !plan && !pending && !sel && (
         <View style={st.sheet}>
           <Text style={st.hint}>اضغط على أي مكان في الخريطة لتحفظه نقطة أو تخطط رحلة إليه.</Text>
-          {depth && <Text style={st.note}>الأعماق من GEBCO: الأزرق الأغمق أعمق. للإرشاد فقط، وليست خريطة ملاحية.</Text>}
+          {depth && (
+            <View style={{ gap: 4 }}>
+              <View style={st.legend}>
+                {DEPTH_LEGEND.map(([k, label]) => (
+                  <View key={k} style={st.legendItem}>
+                    <View style={[st.legendSw, { backgroundColor: DEPTH_COLORS[k] }]} />
+                    <Text style={st.legendT}>{label}</Text>
+                  </View>
+                ))}
+              </View>
+              <Text style={st.note}>{depthData ? "العمق بالمتر من GEBCO. الرملي فشت يجف. للإرشاد فقط، وليست خريطة ملاحية." : "أجهز طبقة الأعماق..."}</Text>
+            </View>
+          )}
           {loc.me && (
             <View style={st.row}>
               <Pressable style={{ flex: 1 }} onPress={() => setPending({ lat: loc.me!.lat, lng: loc.me!.lng })} accessibilityRole="button">
-                <Text style={st.link}>📍 احفظ موقعي نقطة</Text>
+                <Text style={st.link}>احفظ موقعي نقطة</Text>
               </Pressable>
               <Pressable style={{ flex: 1 }} onPress={sharePosition} accessibilityRole="button">
-                <Text style={st.link}>📤 أرسل موقعي</Text>
+                <Text style={st.link}>أرسل موقعي</Text>
               </Pressable>
             </View>
           )}
@@ -425,13 +486,14 @@ export function MapScreen() {
         <View style={st.sheet}>
           <Text style={st.title}>نقطة جديدة</Text>
           <Text style={st.coords}>{fmtDM(pending)}</Text>
+          {!!depthAt(pending) && <Text style={st.v}>{depthAt(pending)}</Text>}
           {!tideModelFor(pending) && <Text style={st.note}>لا تتوفر أوقات المد لهذه النقطة، وقد تكون على اليابسة. التقييم يعمل في كل مكان.</Text>}
           <TextInput style={st.in} placeholder="اسم النقطة (للحفظ)" placeholderTextColor={C.mute} value={name} onChangeText={setName} />
           {loc.me && <Text style={st.note}>{guidance(loc.me, pending).text} من موقعك</Text>}
           <View style={st.row}>
             <View style={{ flex: 1 }}><Button title="احفظ نقطتي" onPress={save} /></View>
             <View style={{ flex: 1 }}>
-              <Button title="🧭 خطط وانطلق" kind="ghost" onPress={() => openPlan({ ...pending, name: name.trim() || "النقطة المحددة" })} />
+              <Button title="خطط وانطلق" kind="ghost" onPress={() => openPlan({ ...pending, name: name.trim() || "النقطة المحددة" })} />
             </View>
           </View>
           <Pressable onPress={() => setPending(null)} accessibilityRole="button"><Text style={st.link}>إلغاء</Text></Pressable>
@@ -443,8 +505,9 @@ export function MapScreen() {
         <View style={st.sheet}>
           <Text style={st.title}>{sel.name}</Text>
           <Text style={st.coords}>{fmtDM(sel)}</Text>
+          {!!depthAt(sel) && <Text style={st.v}>{depthAt(sel)}</Text>}
           {loc.me && <Text style={st.note}>{guidance(loc.me, sel).text} من موقعك</Text>}
-          <Button title="🧭 خطط وانطلق" onPress={() => openPlan({ lat: sel.lat, lng: sel.lng, name: sel.name, spotId: sel.id })} />
+          <Button title="خطط وانطلق" onPress={() => openPlan({ lat: sel.lat, lng: sel.lng, name: sel.name, spotId: sel.id })} />
           <View style={st.row}>
             <View style={{ flex: 1 }}>
               <Button title="تقييم الصيد هنا" kind="ghost" onPress={() => { choose(sel); router.navigate("/"); }} />
@@ -456,6 +519,15 @@ export function MapScreen() {
           <Pressable onPress={() => setSelected(undefined)} accessibilityRole="button"><Text style={st.link}>إغلاق</Text></Pressable>
         </View>
       )}
+    </View>
+  );
+}
+
+function Stat({ k, v, warn }: { k: string; v: string; warn?: boolean }) {
+  return (
+    <View style={st.stat}>
+      <Text style={st.statK}>{k}</Text>
+      <Text style={[st.statV, warn && { color: C.mid }]} numberOfLines={1} adjustsFontSizeToFit>{v}</Text>
     </View>
   );
 }
@@ -480,8 +552,8 @@ function Ground({ label, value, onChange }: { label: string; value: boolean | nu
   return (
     <View style={st.ground}>
       <Text style={st.gk}>{label}</Text>
-      <Chip on={value === true} label="🚗 يابسة" onPress={() => onChange(true)} />
-      <Chip on={value === false} label="🌊 بحر" onPress={() => onChange(false)} />
+      <Chip on={value === true} label="يابسة" onPress={() => onChange(true)} />
+      <Chip on={value === false} label="بحر" onPress={() => onChange(false)} />
     </View>
   );
 }
@@ -501,6 +573,25 @@ const st = StyleSheet.create({
     position: "absolute", start: 12, end: 12, bottom: 12, backgroundColor: C.card, borderRadius: 18,
     borderWidth: 1, borderColor: C.line, padding: 16, gap: 8,
   },
+  banner: {
+    position: "absolute", start: 12, end: 12, flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 22,
+    backgroundColor: "rgba(4,12,18,0.94)", borderWidth: 1, borderColor: "rgba(217,179,108,0.25)",
+  },
+  turn: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(217,179,108,0.12)", alignItems: "center", justifyContent: "center" },
+  bannerBig: { color: C.text, fontFamily: F.display, fontSize: 30, lineHeight: 42, textAlign: "left" },
+  bannerT: { color: C.accentHi, fontFamily: F.semi, fontSize: 14, textAlign: "left" },
+  dock: {
+    position: "absolute", start: 0, end: 0, bottom: 0, backgroundColor: "rgba(4,12,18,0.96)", borderTopLeftRadius: 26, borderTopRightRadius: 26,
+    borderTopWidth: 1, borderColor: C.line, padding: 14, paddingBottom: 28, gap: 8,
+  },
+  stats: { flexDirection: "row", gap: 8 },
+  stat: { flex: 1, backgroundColor: C.card, borderRadius: 14, paddingVertical: 8, alignItems: "center" },
+  statK: { color: C.mute, fontFamily: F.reg, fontSize: 11 },
+  statV: { color: C.text, fontFamily: F.bold, fontSize: 15 },
+  legend: { flexDirection: "row", direction: "ltr", gap: 2 },
+  legendItem: { flex: 1, alignItems: "center", gap: 2 },
+  legendSw: { height: 10, alignSelf: "stretch", borderRadius: 2 },
+  legendT: { color: C.mute, fontFamily: F.reg, fontSize: 9 },
   hint: { color: C.text, fontFamily: F.reg, fontSize: 15, textAlign: "left" },
   ask: { color: C.mid, fontFamily: F.bold, fontSize: 14, textAlign: "left" },
   link: { color: C.accent, fontFamily: F.semi, fontSize: 14, textAlign: "left" },

@@ -6,15 +6,6 @@ export const BASE_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 /** OpenSeaMap sea marks overlay: buoys, beacons, lights, harbour marks. */
 export const SEAMARK_TILES = ["https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png"];
 
-/**
- * Depth shading from the GEBCO grid (public domain), as WMS images cut into map tiles.
- * A guide to the sea floor only: GEBCO is not a navigation chart.
- */
-export const DEPTH_TILES = [
-  "https://wms.gebco.net/mapserv?service=WMS&request=GetMap&version=1.3.0&layers=GEBCO_LATEST_2&styles=" +
-    "&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png",
-];
-
 export const ATTRIBUTION = "© OpenStreetMap · OpenFreeMap · OpenSeaMap · GEBCO";
 
 export const GULF_START = { center: [50.55, 26.1] as [number, number], zoom: 9.2 };
@@ -25,6 +16,8 @@ export type SpotMapProps = {
   pending?: { lat: number; lng: number } | null;
   seamarks: boolean;
   depth: boolean;
+  /** Bundled GEBCO depth bands and contour lines, once loaded. */
+  depthData?: { bands: GeoJSON.FeatureCollection; contours: GeoJSON.FeatureCollection } | null;
   focus?: { lat: number; lng: number; key: string; zoom?: number } | null;
   /** Where the map opens (the chosen country). */
   home?: { lat: number; lng: number; zoom: number };
@@ -35,6 +28,10 @@ export type SpotMapProps = {
   follow?: boolean;
   /** Fit both points on screen once (start of guidance). */
   fit?: { a: { lat: number; lng: number }; b: { lat: number; lng: number }; key: string } | null;
+  /** Drive mode: camera close behind the angler, tilted, turned so "ahead" is up. */
+  drive?: { bearing: number } | null;
+  /** Direction of travel in degrees, for the arrow on the angler's dot. */
+  heading?: number | null;
   /** Planned legs: car legs dashed grey, sea legs solid. */
   legs?: { from: { lat: number; lng: number }; to: { lat: number; lng: number }; mode: "car" | "sea" }[];
   /** Start, launch point and man-overboard marks. */
@@ -77,12 +74,26 @@ export const PENDING_CIRCLE_PAINT = {
   "circle-stroke-color": "#2bb3c0",
 } as const;
 
-export function meGeoJSON(me: SpotMapProps["me"]): GeoJSON.FeatureCollection {
-  return {
-    type: "FeatureCollection",
-    features: me ? [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [me.lng, me.lat] } }] : [],
-  };
+export function meGeoJSON(me: SpotMapProps["me"], heading?: number | null): GeoJSON.FeatureCollection {
+  if (!me) return { type: "FeatureCollection", features: [] };
+  const f: GeoJSON.Feature[] = [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [me.lng, me.lat] } }];
+  if (heading != null) {
+    // A small arrow ahead of the dot, pointing the way the angler is moving (about 60 m long).
+    const k = Math.cos((me.lat * Math.PI) / 180);
+    const at = (deg: number, m: number): [number, number] => {
+      const a = ((heading + deg) * Math.PI) / 180;
+      return [me.lng + (Math.sin(a) * m) / (111320 * k), me.lat + (Math.cos(a) * m) / 110540];
+    };
+    f.push({ type: "Feature", properties: { arrow: 1 }, geometry: { type: "Polygon", coordinates: [[at(0, 70), at(140, 26), at(180, 12), at(-140, 26), at(0, 70)]] } });
+  }
+  return { type: "FeatureCollection", features: f };
 }
+
+export const ARROW_FILTER = ["==", ["get", "arrow"], 1] as const;
+export const DOT_FILTER = ["!=", ["get", "arrow"], 1] as const;
+export const ARROW_PAINT = { "fill-color": "#3b82f6", "fill-opacity": 0.9 } as const;
+/** Camera in drive mode: the angler sits low on the screen so more of what is ahead shows. */
+export const DRIVE = { zoom: 15.2, pitch: 52, padding: { top: 260, bottom: 40, left: 0, right: 0 } };
 
 export function routeGeoJSON(r: SpotMapProps["route"]): GeoJSON.FeatureCollection {
   return {
@@ -149,3 +160,19 @@ export type SpotMapHandle = {
   /** For each point: is it water on the base map? null when it is off screen or not drawn yet. */
   waterAt: (pts: { lat: number; lng: number }[]) => Promise<(boolean | null)[]>;
 };
+
+const DC = ["-1", "#e2cf9c", "0", "#cfeff0", "1", "#a9e1e6", "2", "#7fcbd6", "3", "#55afc4", "4", "#3790ae", "5", "#237396", "6", "#165a7e", "7", "#0d4466"];
+export const DEPTH_FILL_PAINT = {
+  "fill-color": ["match", ["to-string", ["get", "b"]], ...DC, "#0d4466"],
+  "fill-opacity": 0.72,
+  "fill-antialias": true,
+} as const;
+export const CONTOUR_PAINT = { "line-color": "#0f4c5c", "line-width": 0.8, "line-opacity": 0.55 } as const;
+export const CONTOUR_LABEL_LAYOUT = {
+  "symbol-placement": "line",
+  "text-field": ["get", "label"],
+  "text-font": ["Noto Sans Regular"],
+  "text-size": 10,
+} as const;
+export const CONTOUR_LABEL_PAINT = { "text-color": "#0f4c5c", "text-halo-color": "#ffffff", "text-halo-width": 1.2 } as const;
+export const EMPTY_FC: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };

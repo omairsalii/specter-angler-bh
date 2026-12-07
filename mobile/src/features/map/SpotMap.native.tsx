@@ -2,13 +2,13 @@ import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { StyleSheet } from "react-native";
 import { Camera, GeoJSONSource, Layer, Map, RasterSource, type CameraRef, type MapRef } from "@maplibre/maplibre-react-native";
 import {
-  BASE_STYLE, DEPTH_TILES, GULF_START, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
+  BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
-  CAR_FILTER, SEA_FILTER, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
+  CAR_FILTER, SEA_FILTER, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
-  { spots, selectedId, pending, seamarks, depth, focus, home, me, route, follow, fit, legs, marks, onPressMap, onPressSpot },
+  { spots, selectedId, pending, seamarks, depth, depthData, focus, home, me, route, follow, fit, legs, marks, drive, heading, onPressMap, onPressSpot },
   ref,
 ) {
   const cam = useRef<CameraRef>(null);
@@ -35,10 +35,24 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
     if (fit) cam.current?.fitBounds(fitBox(fit), { padding: FIT_PADDING, duration: 800 });
   }, [fit]);
   useEffect(() => {
+    if (drive && me) {
+      cam.current?.easeTo({ center: [me.lng, me.lat], bearing: drive.bearing, zoom: DRIVE.zoom, pitch: DRIVE.pitch, padding: DRIVE.padding, duration: 900 });
+      return;
+    }
     if (follow && me) cam.current?.easeTo({ center: [me.lng, me.lat], duration: 600 });
   // Only on a new position: switching follow on must not cut the "fit both points" animation short.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me]);
+  }, [me, drive?.bearing]);
+  // Leaving drive mode: flat, north up.
+  const wasDriving = useRef(false);
+  useEffect(() => {
+    if (drive) wasDriving.current = true;
+    else if (wasDriving.current) {
+      wasDriving.current = false;
+      if (me) cam.current?.easeTo({ center: [me.lng, me.lat], bearing: 0, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 700 });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [drive]);
 
   return (
     <Map
@@ -59,10 +73,16 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       }}
     >
       <Camera ref={cam} initialViewState={{ center: home ? [home.lng, home.lat] : GULF_START.center, zoom: home?.zoom ?? GULF_START.zoom }} />
-      {depth && (
-        <RasterSource id="depth" tiles={DEPTH_TILES} tileSize={256} maxzoom={12}>
-          <Layer id="depth-layer" type="raster" paint={{ "raster-opacity": 0.55 }} />
-        </RasterSource>
+      {depth && depthData && (
+        <GeoJSONSource id="depth-bands" data={depthData.bands} tolerance={0.6}>
+          <Layer id="depth-fill" type="fill" paint={DEPTH_FILL_PAINT as never} />
+        </GeoJSONSource>
+      )}
+      {depth && depthData && (
+        <GeoJSONSource id="depth-lines" data={depthData.contours ?? EMPTY_FC}>
+          <Layer id="depth-line" type="line" paint={CONTOUR_PAINT as never} />
+          <Layer id="depth-label" type="symbol" minzoom={10} layout={CONTOUR_LABEL_LAYOUT as never} paint={CONTOUR_LABEL_PAINT as never} />
+        </GeoJSONSource>
       )}
       {seamarks && (
         <RasterSource id="seamarks" tiles={SEAMARK_TILES} tileSize={256} maxzoom={18}>
@@ -98,8 +118,9 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
           paint={{ "text-color": "#ffffff", "text-halo-color": "#07141f", "text-halo-width": 1.5 } as never}
         />
       </GeoJSONSource>
-      <GeoJSONSource id="me" data={meGeoJSON(me)}>
-        <Layer id="me-circle" type="circle" paint={ME_CIRCLE_PAINT as never} />
+      <GeoJSONSource id="me" data={meGeoJSON(me, heading)}>
+        <Layer id="me-arrow" type="fill" filter={ARROW_FILTER as never} paint={ARROW_PAINT as never} />
+        <Layer id="me-circle" type="circle" filter={DOT_FILTER as never} paint={ME_CIRCLE_PAINT as never} />
       </GeoJSONSource>
     </Map>
   );

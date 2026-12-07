@@ -4,9 +4,9 @@ import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MLMap, MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
-  ATTRIBUTION, BASE_STYLE, DEPTH_TILES, GULF_START, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
+  ATTRIBUTION, BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
-  CAR_FILTER, SEA_FILTER, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
+  CAR_FILTER, SEA_FILTER, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
 // Arabic labels need the RTL text plugin in maplibre-gl JS (native SDKs shape Arabic themselves).
@@ -24,7 +24,7 @@ function ensureRtl() {
 }
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
-  { spots, selectedId, pending, seamarks, depth, focus, home, me, route, follow, fit, legs, marks, onPressMap, onPressSpot },
+  { spots, selectedId, pending, seamarks, depth, depthData, focus, home, me, route, follow, fit, legs, marks, drive, heading, onPressMap, onPressSpot },
   ref,
 ) {
   const host = useRef<HTMLDivElement | null>(null);
@@ -42,6 +42,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
     },
   }));
   const ready = useRef(false);
+  const sentDepth = useRef<unknown>(null);
   const syncRef = useRef<() => void>(() => {});
   const cb = useRef({ onPressMap, onPressSpot });
   cb.current = { onPressMap, onPressSpot };
@@ -60,8 +61,11 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
     m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }), "top-left");
     m.addControl(new maplibregl.ScaleControl({}), "top-left");
     m.on("load", () => {
-      m.addSource("depth", { type: "raster", tiles: DEPTH_TILES, tileSize: 256, maxzoom: 12 });
-      m.addLayer({ id: "depth-layer", type: "raster", source: "depth", paint: { "raster-opacity": 0.55 }, layout: { visibility: "none" } });
+      m.addSource("depth-bands", { type: "geojson", data: EMPTY_FC, tolerance: 0.6 });
+      m.addLayer({ id: "depth-fill", type: "fill", source: "depth-bands", paint: DEPTH_FILL_PAINT as never, layout: { visibility: "none" } });
+      m.addSource("depth-lines", { type: "geojson", data: EMPTY_FC });
+      m.addLayer({ id: "depth-line", type: "line", source: "depth-lines", paint: CONTOUR_PAINT as never, layout: { visibility: "none" } });
+      m.addLayer({ id: "depth-label", type: "symbol", source: "depth-lines", minzoom: 10, layout: { ...(CONTOUR_LABEL_LAYOUT as object), visibility: "none" } as never, paint: CONTOUR_LABEL_PAINT as never });
       m.addSource("seamarks", { type: "raster", tiles: SEAMARK_TILES, tileSize: 256, maxzoom: 18 });
       m.addLayer({ id: "seamarks-layer", type: "raster", source: "seamarks" });
       m.addSource("legs", { type: "geojson", data: legsGeoJSON([]) });
@@ -81,7 +85,8 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
         paint: { "text-color": "#ffffff", "text-halo-color": "#07141f", "text-halo-width": 1.5 },
       });
       m.addSource("me", { type: "geojson", data: meGeoJSON(null) });
-      m.addLayer({ id: "me-circle", type: "circle", source: "me", paint: ME_CIRCLE_PAINT as never });
+      m.addLayer({ id: "me-arrow", type: "fill", source: "me", filter: ARROW_FILTER as never, paint: ARROW_PAINT as never });
+      m.addLayer({ id: "me-circle", type: "circle", source: "me", filter: DOT_FILTER as never, paint: ME_CIRCLE_PAINT as never });
       ready.current = true;
       syncRef.current();
     });
@@ -109,25 +114,43 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       if (!ready.current) return;
       (m.getSource("spots") as GeoJSONSource | undefined)?.setData(spotsGeoJSON(spots, selectedId));
       (m.getSource("pending") as GeoJSONSource | undefined)?.setData(pendingGeoJSON(pending));
-      (m.getSource("me") as GeoJSONSource | undefined)?.setData(meGeoJSON(me));
+      (m.getSource("me") as GeoJSONSource | undefined)?.setData(meGeoJSON(me, heading));
       (m.getSource("route") as GeoJSONSource | undefined)?.setData(routeGeoJSON(route));
       (m.getSource("legs") as GeoJSONSource | undefined)?.setData(legsGeoJSON(legs));
       (m.getSource("marks") as GeoJSONSource | undefined)?.setData(marksGeoJSON(marks));
       m.setLayoutProperty("seamarks-layer", "visibility", seamarks ? "visible" : "none");
-      m.setLayoutProperty("depth-layer", "visibility", depth ? "visible" : "none");
+      const vis = depth && depthData ? "visible" : "none";
+      for (const id of ["depth-fill", "depth-line", "depth-label"]) m.setLayoutProperty(id, "visibility", vis);
+      if (depthData && sentDepth.current !== depthData) {
+        sentDepth.current = depthData;
+        (m.getSource("depth-bands") as GeoJSONSource | undefined)?.setData(depthData.bands);
+        (m.getSource("depth-lines") as GeoJSONSource | undefined)?.setData(depthData.contours);
+      }
     };
     syncRef.current = sync;
     sync();
-  }, [spots, selectedId, pending, seamarks, depth, me, route, legs, marks]);
+  }, [spots, selectedId, pending, seamarks, depth, depthData, me, heading, route, legs, marks]);
 
   useEffect(() => {
     if (fit) map.current?.fitBounds(fitBox(fit) as [number, number, number, number], { padding: FIT_PADDING, duration: 800 });
   }, [fit]);
   useEffect(() => {
+    if (drive && me) {
+      map.current?.easeTo({ center: [me.lng, me.lat], bearing: drive.bearing, zoom: DRIVE.zoom, pitch: DRIVE.pitch, padding: DRIVE.padding, duration: 900 });
+      return;
+    }
     if (follow && me) map.current?.easeTo({ center: [me.lng, me.lat], duration: 600 });
   // Only on a new position: switching follow on must not cut the "fit both points" animation short.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [me]);
+  }, [me, drive?.bearing]);
+  const wasDriving = useRef(false);
+  useEffect(() => {
+    if (drive) wasDriving.current = true;
+    else if (wasDriving.current) {
+      wasDriving.current = false;
+      map.current?.easeTo({ bearing: 0, pitch: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 700 });
+    }
+  }, [drive]);
 
   useEffect(() => {
     if (focus) map.current?.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom ?? 13, duration: 800 });
