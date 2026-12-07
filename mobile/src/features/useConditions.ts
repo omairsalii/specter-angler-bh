@@ -2,6 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchConditions, type Row } from "../core/conditions";
 import { scoreAll, type Scored } from "../core/score";
 import { usePlace } from "./place";
+import { CONDITIONS_PROXY, SUPABASE_PUBLISHABLE_KEY } from "../lib/config";
+
+const SOURCE = { proxyUrl: CONDITIONS_PROXY, apiKey: SUPABASE_PUBLISHABLE_KEY };
 
 type State =
   | { status: "loading" }
@@ -15,7 +18,7 @@ export function useConditions() {
   const load = useCallback(async () => {
     setState({ status: "loading" });
     try {
-      const rows = await fetchConditions(place, { tideOffsetMin: place.tideOffsetMin });
+      const rows = await fetchConditions(place, { tideOffsetMin: place.tideOffsetMin, source: SOURCE });
       setState({ status: "ready", rows, scored: scoreAll(rows, place.lat, place.lng), at: Date.now() });
     } catch {
       setState({ status: "error", message: "تعذر جلب حالة البحر. تأكد من الاتصال ثم أعد المحاولة." });

@@ -69,3 +69,20 @@ describe("score", () => {
     expect(bw).not.toBeNull();
   });
 });
+
+describe("conditions payload", () => {
+  it("maps proxy payload to rows, matching marine hours by timestamp", async () => {
+    const { toRows } = await import("../src/core/conditions");
+    const time = ["2026-12-07T05:00", "2026-12-07T06:00", "2026-12-07T07:00"];
+    const rows = toRows({
+      utc_offset_seconds: 10800,
+      hourly: { time, temperature_2m: [20, 21, 22], pressure_msl: [1015, 1014, 1013], cloud_cover: [0, 10, 20], wind_speed_10m: [5, 6, 7], wind_direction_10m: [0, 0, 0], wind_gusts_10m: [9, 9, 9] },
+      marine: { wave_height: { time: time.slice(1), values: [0.4, 0.5], km: 3.2 } },
+    });
+    expect(rows).toHaveLength(3);
+    expect(rows[0].t.toISOString()).toBe("2026-12-07T02:00:00.000Z");
+    expect(rows[0].wave).toBeNull();
+    expect(rows[1].wave).toBe(0.4);
+    expect(rows[2].sst).toBeNull();
+  });
+});
