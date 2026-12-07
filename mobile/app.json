@@ -54,7 +54,8 @@
           "locationWhenInUsePermission": "يستخدم التطبيق موقعك لإظهارك على الخريطة وتوجيهك إلى نقاط صيدك، أثناء فتح التطبيق فقط.",
           "isAndroidBackgroundLocationEnabled": false
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "extra": {
       "supportsRTL": true,

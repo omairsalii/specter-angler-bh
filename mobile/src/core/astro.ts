@@ -37,3 +37,11 @@ export function moonName(p: number): string {
   if (p < 0.79) return "تربيع أخير";
   return "هلال متناقص";
 }
+
+/** True before sunrise or after sunset on that day at that place. */
+export function isNightAt(t: Date, lat: number, lng: number): boolean {
+  const n = new Date(t);
+  n.setHours(12, 0, 0, 0);
+  const s = sunTimes(n, lat, lng);
+  return t < s.sunrise || t > s.sunset;
+}

@@ -4,6 +4,8 @@ import { router } from "expo-router";
 import { Card, H2, P, Screen } from "../../components/ui";
 import { RIG_LABELS, recommend, type Bottom, type Clarity, type Depth, type Light, type RigInput } from "../../core/rig";
 import { KNOTS } from "../../core/knots";
+import { boatTips } from "../../core/boat";
+import { CRAFT_NAME } from "../../core/safety";
 import { C } from "../../theme";
 import { usePlace } from "../place";
 import { currentHour, useConditions } from "../useConditions";
@@ -11,7 +13,8 @@ import { currentHour, useConditions } from "../useConditions";
 type Picks = { clarity: Clarity; light: Light; bottom: Bottom; depth: Depth };
 
 export function RigScreen() {
-  const { place } = usePlace();
+  const { place, craft } = usePlace();
+  const [boatDepth, setBoatDepth] = useState(10);
   const { state } = useConditions();
   const cur = state.status === "ready" ? currentHour(state.scored) : null;
   const [p, setP] = useState<Picks>({ clarity: "stained", light: "day", bottom: "sand", depth: "mid" });
@@ -66,6 +69,32 @@ export function RigScreen() {
         <P mute>لماذا؟ {rig.why.join("، ")}.</P>
         <P mute>إن كنت تستهدف الكنعد أو الباراكودا فأسنانهما تقطع الفلوروكربون، فاستعمل سلكا معدنيا قصيرا قبل الطعم.</P>
       </Card>
+      {craft !== "shore" && (
+        <Card>
+          <H2>من {CRAFT_NAME[craft]}</H2>
+          <Text style={st.segT}>العمق تحت {craft === "kayak" ? "الكاياك" : craft === "jetski" ? "الجتسكي" : craft === "yacht" ? "اليخت" : "القارب"}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+            {[3, 5, 10, 15, 20, 30, 40].map((m) => (
+              <Pressable key={m} onPress={() => setBoatDepth(m)} style={[st.opt, m === boatDepth && st.optOn]} accessibilityState={{ selected: m === boatDepth }}>
+                <Text style={[st.optT, m === boatDepth && { color: "#04121c" }]}>{m} م</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          {boatTips(craft, boatDepth, input.wind).map((t) => (
+            <View key={t.title} style={{ gap: 4, marginTop: 6 }}>
+              <Text style={st.tipT}>{t.title}</Text>
+              {t.lines.map((l) => (
+                <Text key={l} style={st.v}>• {ltrRanges(l)}</Text>
+              ))}
+            </View>
+          ))}
+        </Card>
+      )}
+      {craft === "shore" && (
+        <Pressable onPress={() => router.navigate("/")} accessibilityRole="link">
+          <Text style={st.link}>تخرج بقارب أو جتسكي أو كاياك؟ اختر وسيلتك في شاشة الآن لتظهر نصائح الجر والجك.</Text>
+        </Pressable>
+      )}
       {cur && (
         <P mute>
           الريح {Math.round(input.wind)} كم/س · الموج {input.wave.toFixed(1)} م · حرارة الماء {Math.round(input.sst)}°
@@ -110,5 +139,6 @@ const st = StyleSheet.create({
   row: { flexDirection: "row", gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line },
   k: { color: C.mute, width: 56, fontSize: 14, textAlign: "left" },
   v: { color: C.text, flex: 1, fontSize: 14, lineHeight: 22, textAlign: "left" },
-  link: { color: C.accent, fontWeight: "700", fontSize: 14 },
+  link: { color: C.accent, fontWeight: "700", fontSize: 14, textAlign: "left" },
+  tipT: { color: C.accent, fontSize: 15, fontWeight: "800", textAlign: "left" },
 });

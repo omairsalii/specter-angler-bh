@@ -1,0 +1,184 @@
+import { useEffect, useMemo, useState } from "react";
+import { Linking, Platform, Pressable, Share, StyleSheet, Text, TextInput, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { Button, Card, H2, P, Screen, fmtTime } from "../../components/ui";
+import { RANGE_DEFAULTS, fuelRange } from "../../core/boat";
+import { tripMessage } from "../../core/trip";
+import { activeReminder, cancelReturnReminder, scheduleReturnReminder } from "../../lib/reminder";
+import { C } from "../../theme";
+import { CraftPicker } from "../now/SafetyCard";
+import { usePlace } from "../place";
+
+const HOURS = [2, 3, 4, 6, 8, 12];
+
+/** Coordinates from a deep link are untrusted text: accept only real numbers in range. */
+function parseTarget(p: Record<string, string | string[] | undefined>) {
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  const lat = Number(one(p.lat)), lng = Number(one(p.lng));
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  const name = (one(p.name) ?? "").slice(0, 60) || "النقطة المحددة";
+  return { lat, lng, name };
+}
+
+export function TripScreen() {
+  const { place, spots, craft } = usePlace();
+  const params = useLocalSearchParams();
+  const linked = useMemo(() => parseTarget(params), [params]);
+  const [to, setTo] = useState(linked ?? { lat: place.lat, lng: place.lng, name: place.name });
+  const [people, setPeople] = useState(2);
+  const [hours, setHours] = useState(4);
+  const [note, setNote] = useState("");
+  const [reminder, setReminder] = useState<Date | null>(null);
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    activeReminder().then(setReminder);
+  }, []);
+
+  const back = useMemo(() => {
+    const d = new Date(Date.now() + hours * 3600e3);
+    d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0); // round up to the quarter hour
+    return d;
+  }, [hours]);
+
+  const text = tripMessage({ to, craft, people, back, note });
+
+  const share = async () => {
+    const wa = `whatsapp://send?text=${encodeURIComponent(text)}`;
+    if (Platform.OS !== "web") {
+      try {
+        return await Linking.openURL(wa);
+      } catch {
+        /* WhatsApp not installed: fall back to the share sheet */
+      }
+    }
+    try {
+      await Share.share({ message: text });
+    } catch {
+      setMsg("تعذرت المشاركة هنا، انسخ النص الظاهر أدناه وأرسله.");
+    }
+  };
+
+  const remind = async () => {
+    const ok = await scheduleReturnReminder(back, to.name);
+    if (ok) {
+      setReminder(back);
+      setMsg("");
+    } else {
+      setMsg(Platform.OS === "web" ? "التذكير يعمل في تطبيق الجوال فقط." : "اسمح بالإشعارات من إعدادات الجوال ليصلك التذكير.");
+    }
+  };
+
+  return (
+    <Screen underHeader>
+      <P mute>اكتب خطتك وأرسلها لأحد أهلك قبل أن تخرج، حتى يعرف أين أنت ومتى تعود.</P>
+
+      <Card>
+        <H2>الوجهة</H2>
+        <Text style={st.v}>{to.name}</Text>
+        <View style={st.chips}>
+          {spots.slice(0, 8).map((s) => (
+            <Pressable key={s.id} style={[st.chip, s.name === to.name && st.chipOn]} onPress={() => setTo({ lat: s.lat, lng: s.lng, name: s.name })}>
+              <Text style={[st.chipT, s.name === to.name && { color: "#04121c" }]}>{s.name}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={st.k}>الوسيلة</Text>
+        <CraftPicker />
+        <Text style={st.k}>عدد الأشخاص</Text>
+        <View style={st.stepper}>
+          <Pressable style={st.step} onPress={() => setPeople((n) => Math.max(1, n - 1))} accessibilityLabel="أقل"><Text style={st.stepT}>−</Text></Pressable>
+          <Text style={st.num}>{people}</Text>
+          <Pressable style={st.step} onPress={() => setPeople((n) => Math.min(30, n + 1))} accessibilityLabel="أكثر"><Text style={st.stepT}>+</Text></Pressable>
+        </View>
+        <Text style={st.k}>أعود بعد</Text>
+        <View style={st.chips}>
+          {HOURS.map((h) => (
+            <Pressable key={h} style={[st.chip, h === hours && st.chipOn]} onPress={() => setHours(h)}>
+              <Text style={[st.chipT, h === hours && { color: "#04121c" }]}>{h} {h <= 10 ? "ساعات" : "ساعة"}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={st.v}>موعد العودة: {fmtTime(back)}</Text>
+        <TextInput style={st.in} placeholder="ملاحظة (لون القارب، رقمه، رقم جوال آخر...)" placeholderTextColor={C.mute} value={note} onChangeText={setNote} maxLength={160} />
+      </Card>
+
+      <Button title="أرسل الخطة (واتساب)" onPress={share} />
+      <Button title={reminder ? `ذكرني عند ${fmtTime(back)} (يستبدل تذكير ${fmtTime(reminder)})` : `ذكرني عند موعد العودة ${fmtTime(back)}`} kind="ghost" onPress={remind} />
+      {reminder && (
+        <Pressable onPress={async () => { await cancelReturnReminder(); setReminder(null); }} accessibilityRole="button">
+          <Text style={st.link}>عدت بالسلامة: ألغ التذكير</Text>
+        </Pressable>
+      )}
+      {!!msg && <P mute>{msg}</P>}
+      <Card>
+        <Text style={st.k}>نص الرسالة</Text>
+        <Text selectable style={st.msg}>{text}</Text>
+      </Card>
+
+      {craft !== "shore" && craft !== "kayak" && <RangeCard />}
+    </Screen>
+  );
+}
+
+function RangeCard() {
+  const { craft } = usePlace();
+  const d = RANGE_DEFAULTS[craft] ?? { litres: 60, lph: 20, kn: 20 };
+  const [litres, setLitres] = useState(String(d.litres));
+  const [lph, setLph] = useState(String(d.lph));
+  const [kn, setKn] = useState(String(d.kn));
+  useEffect(() => {
+    setLitres(String(d.litres));
+    setLph(String(d.lph));
+    setKn(String(d.kn));
+  }, [craft]); // eslint-disable-line react-hooks/exhaustive-deps
+  const n = (s: string) => Number(s.replace(",", "."));
+  const r = fuelRange(n(litres), n(lph), n(kn));
+
+  return (
+    <Card>
+      <H2>مدى الوقود</H2>
+      <P mute>أدخل وقودك واستهلاك محركك. القيم المبدئية تقريبية فقط، واستعمل أرقام محركك.</P>
+      <Field label="الوقود في الخزان (لتر)" value={litres} onChange={setLitres} />
+      <Field label="الاستهلاك (لتر في الساعة)" value={lph} onChange={setLph} />
+      <Field label="السرعة (عقدة)" value={kn} onChange={setKn} />
+      {r ? (
+        <>
+          <Text style={st.big}>أبعد مسافة للذهاب: {r.outNm.toFixed(1)} ميل بحري ({r.outKm.toFixed(0)} كم)</Text>
+          <P mute>
+            قاعدة الأثلاث: ثلث الوقود للذهاب، وثلث للعودة، وثلث احتياط للريح والموج والطوارئ. الوقود يكفي نحو {r.hours.toFixed(1)} ساعة تشغيل ({r.totalNm.toFixed(0)} ميل بحري).
+          </P>
+        </>
+      ) : (
+        <P mute>أدخل أرقاما أكبر من صفر.</P>
+      )}
+    </Card>
+  );
+}
+
+const Field = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
+  <View style={st.field}>
+    <Text style={st.fk}>{label}</Text>
+    <TextInput style={st.fin} value={value} onChangeText={onChange} keyboardType="decimal-pad" maxLength={6} />
+  </View>
+);
+
+const st = StyleSheet.create({
+  v: { color: C.text, fontSize: 15, fontWeight: "600", textAlign: "left" },
+  k: { color: C.mute, fontSize: 13, textAlign: "left", marginTop: 6 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  chip: { backgroundColor: C.cardHi, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line },
+  chipOn: { backgroundColor: C.accent, borderColor: C.accent },
+  chipT: { color: C.text, fontSize: 13, fontWeight: "600" },
+  stepper: { flexDirection: "row", alignItems: "center", gap: 14 },
+  step: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.cardHi, alignItems: "center", justifyContent: "center" },
+  stepT: { color: C.text, fontSize: 22, fontWeight: "700" },
+  num: { color: C.text, fontSize: 20, fontWeight: "800", minWidth: 28, textAlign: "center" },
+  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontSize: 14, textAlign: "right", marginTop: 6 },
+  link: { color: C.accent, fontWeight: "600", fontSize: 14, textAlign: "left" },
+  field: { flexDirection: "row", alignItems: "center", gap: 10 },
+  fk: { color: C.text, fontSize: 14, flex: 1, textAlign: "left" },
+  fin: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, width: 90, fontSize: 15, textAlign: "center" },
+  msg: { color: C.text, fontSize: 13, lineHeight: 21, textAlign: "left" },
+  big: { color: C.accent, fontSize: 16, fontWeight: "800", textAlign: "left", marginTop: 4 },
+});

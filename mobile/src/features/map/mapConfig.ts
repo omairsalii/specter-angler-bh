@@ -6,7 +6,16 @@ export const BASE_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 /** OpenSeaMap sea marks overlay: buoys, beacons, lights, harbour marks. */
 export const SEAMARK_TILES = ["https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png"];
 
-export const ATTRIBUTION = "© OpenStreetMap · OpenFreeMap · OpenSeaMap";
+/**
+ * Depth shading from the GEBCO grid (public domain), as WMS images cut into map tiles.
+ * A guide to the sea floor only: GEBCO is not a navigation chart.
+ */
+export const DEPTH_TILES = [
+  "https://wms.gebco.net/mapserv?service=WMS&request=GetMap&version=1.3.0&layers=GEBCO_LATEST_2&styles=" +
+    "&crs=EPSG:3857&bbox={bbox-epsg-3857}&width=256&height=256&format=image/png",
+];
+
+export const ATTRIBUTION = "© OpenStreetMap · OpenFreeMap · OpenSeaMap · GEBCO";
 
 export const GULF_START = { center: [50.55, 26.1] as [number, number], zoom: 9.2 };
 
@@ -15,6 +24,7 @@ export type SpotMapProps = {
   selectedId?: string;
   pending?: { lat: number; lng: number } | null;
   seamarks: boolean;
+  depth: boolean;
   focus?: { lat: number; lng: number; key: string } | null;
   /** Live position of the angler, drawn as a blue dot. */
   me?: { lat: number; lng: number } | null;

@@ -1,0 +1,73 @@
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import { fmtTime } from "../../components/ui";
+import type { LatLng } from "../../core/geo";
+import { whereText } from "../../core/route";
+import { CRAFT_NAME, LEVEL_TEXT } from "../../core/safety";
+import { C } from "../../theme";
+import { usePlace } from "../place";
+import { useRouteCheck } from "./useRouteCheck";
+
+const COLOR = { go: C.good, caution: C.mid, nogo: C.bad } as const;
+
+/** "Sea on the way": a one-tap check of wind and waves between the start and the destination. */
+export function RouteCard({ from, to }: { from: LatLng | null; to: LatLng & { name: string } }) {
+  const { craft } = usePlace();
+  const { state, run } = useRouteCheck();
+
+  if (craft === "shore") {
+    return (
+      <Pressable onPress={() => router.navigate("/")} accessibilityRole="link">
+        <Text style={st.link}>للخروج بقارب أو جتسكي أو كاياك: اختر وسيلتك في شاشة الآن لنفحص البحر على الطريق.</Text>
+      </Pressable>
+    );
+  }
+  const start = from ?? to;
+  const fresh = state.status === "ready" && state.key === `${to.lat},${to.lng},${craft}`;
+
+  if (!fresh) {
+    return (
+      <Pressable style={st.btn} onPress={() => run(start, to, craft)} accessibilityRole="button" disabled={state.status === "loading"}>
+        <Text style={st.btnT}>
+          {state.status === "loading" ? "أفحص الريح والموج على الطريق..." : `🌊 البحر على الطريق (${CRAFT_NAME[craft]})`}
+        </Text>
+        {state.status === "error" && <Text style={st.note}>تعذر الفحص. تأكد من الاتصال وأعد المحاولة.</Text>}
+        {!from && <Text style={st.note}>لم نحدد موقعك بعد، فالفحص عند الوجهة فقط.</Text>}
+      </Pressable>
+    );
+  }
+  const { check, hours } = state;
+  const col = COLOR[check.level];
+  return (
+    <View style={[st.box, { borderColor: col }]}>
+      <Text style={[st.head, { color: col }]}>
+        {LEVEL_TEXT[check.level]} · {CRAFT_NAME[craft]}
+      </Text>
+      <Text style={st.v}>
+        أقصى ريح {check.wind != null ? Math.round(check.wind) : "؟"} كم/س · هبات {check.gust != null ? Math.round(check.gust) : "؟"} · موج{" "}
+        {check.wave != null ? check.wave.toFixed(1) : "؟"} م
+      </Text>
+      {check.level !== "go" && check.worstTime && (
+        <Text style={st.note}>
+          الأسوأ {whereText(check.worstAt, check.points)} نحو الساعة {fmtTime(check.worstTime)}: {check.reasons.join("، ")}
+        </Text>
+      )}
+      <Text style={st.note}>
+        فحصنا {check.points === 2 ? "نقطتين" : `${check.points} نقاط`} على الخط المستقيم خلال {hours} {hours <= 10 ? "ساعات" : "ساعة"} من الآن (ذهاب وصيد وعودة). للإرشاد فقط، وراجع النشرة البحرية الرسمية.
+      </Text>
+      <Pressable onPress={() => run(start, to, craft)} accessibilityRole="button">
+        <Text style={st.link}>أعد الفحص</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const st = StyleSheet.create({
+  btn: { backgroundColor: C.cardHi, borderRadius: 12, padding: 12, gap: 4 },
+  btnT: { color: C.accent, fontWeight: "700", fontSize: 14, textAlign: "left" },
+  box: { borderWidth: 1.5, borderRadius: 12, padding: 12, gap: 4 },
+  head: { fontWeight: "800", fontSize: 16, textAlign: "left" },
+  v: { color: C.text, fontSize: 14, textAlign: "left" },
+  note: { color: C.mute, fontSize: 12, textAlign: "left", lineHeight: 18 },
+  link: { color: C.accent, fontWeight: "600", fontSize: 13, textAlign: "left" },
+});

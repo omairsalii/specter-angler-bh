@@ -2,11 +2,11 @@ import { useEffect, useRef } from "react";
 import { StyleSheet } from "react-native";
 import { Camera, GeoJSONSource, Layer, Map, RasterSource, type CameraRef } from "@maplibre/maplibre-react-native";
 import {
-  BASE_STYLE, GULF_START, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
+  BASE_STYLE, DEPTH_TILES, GULF_START, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
 } from "./mapConfig";
 
-export default function SpotMap({ spots, selectedId, pending, seamarks, focus, me, route, follow, fit, onPressMap, onPressSpot }: SpotMapProps) {
+export default function SpotMap({ spots, selectedId, pending, seamarks, depth, focus, me, route, follow, fit, onPressMap, onPressSpot }: SpotMapProps) {
   const cam = useRef<CameraRef>(null);
   useEffect(() => {
     if (focus) cam.current?.flyTo({ center: [focus.lng, focus.lat], zoom: 13, duration: 800 });
@@ -38,6 +38,11 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, focus, m
       }}
     >
       <Camera ref={cam} initialViewState={{ center: GULF_START.center, zoom: GULF_START.zoom }} />
+      {depth && (
+        <RasterSource id="depth" tiles={DEPTH_TILES} tileSize={256} maxzoom={12}>
+          <Layer id="depth-layer" type="raster" paint={{ "raster-opacity": 0.55 }} />
+        </RasterSource>
+      )}
       {seamarks && (
         <RasterSource id="seamarks" tiles={SEAMARK_TILES} tileSize={256} maxzoom={18}>
           <Layer id="seamarks-layer" type="raster" paint={{ "raster-opacity": 1 }} />

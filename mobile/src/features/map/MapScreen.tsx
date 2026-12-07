@@ -9,6 +9,7 @@ import { drivingUrl, guidance } from "../../core/nav";
 import { C } from "../../theme";
 import { usePlace } from "../place";
 import SpotMap from "./SpotMap";
+import { RouteCard } from "./RouteCard";
 import { useMyLocation } from "./useMyLocation";
 
 export function MapScreen() {
@@ -21,6 +22,7 @@ export function MapScreen() {
   const [navTo, setNavTo] = useState<{ lat: number; lng: number; name: string; spotId?: string } | null>(null);
   const [name, setName] = useState("");
   const [seamarks, setSeamarks] = useState(true);
+  const [depth, setDepth] = useState(false);
   const [focus, setFocus] = useState<{ lat: number; lng: number; key: string } | null>(null);
   const [fit, setFit] = useState<{ a: { lat: number; lng: number }; b: { lat: number; lng: number }; key: string } | null>(null);
   const [fitPending, setFitPending] = useState(false);
@@ -74,6 +76,7 @@ export function MapScreen() {
         selectedId={navTo?.spotId ?? selected}
         pending={pending ?? (navTo && !navTo.spotId ? navTo : null)}
         seamarks={seamarks}
+        depth={depth}
         focus={focus}
         me={loc.me}
         route={navSpot && loc.me ? { from: loc.me, to: navSpot } : null}
@@ -94,6 +97,9 @@ export function MapScreen() {
       <View style={[st.top, { top: insets.top + 10 }]} pointerEvents="box-none">
         <Pressable onPress={() => setSeamarks((v) => !v)} style={[st.pill, seamarks && st.pillOn]} accessibilityRole="switch" accessibilityState={{ checked: seamarks }}>
           <Text style={[st.pillT, seamarks && { color: "#04121c" }]}>العلامات البحرية</Text>
+        </Pressable>
+        <Pressable onPress={() => setDepth((v) => !v)} style={[st.pill, depth && st.pillOn]} accessibilityRole="switch" accessibilityState={{ checked: depth }}>
+          <Text style={[st.pillT, depth && { color: "#04121c" }]}>الأعماق</Text>
         </Pressable>
         <Pressable onPress={myLocation} style={[st.pill, loc.status === "on" && st.pillOn]} accessibilityRole="button" accessibilityLabel="موقعي">
           <Text style={[st.pillT, loc.status === "on" && { color: "#04121c" }]}>{loc.status === "asking" ? "..." : "📍 موقعي"}</Text>
@@ -120,6 +126,10 @@ export function MapScreen() {
             </>
           )}
           {g?.arrived && <Text style={[st.big, { color: C.good }]}>وصلت إلى نقطتك ✓</Text>}
+          {g && !g.arrived && <RouteCard from={loc.me} to={navSpot} />}
+          <Pressable onPress={() => router.navigate({ pathname: "/trip", params: { lat: String(navSpot.lat), lng: String(navSpot.lng), name: navSpot.name } })} accessibilityRole="link">
+            <Text style={st.link}>📝 أرسل خطة الرحلة لأهلك</Text>
+          </Pressable>
           <View style={st.row}>
             <View style={{ flex: 1 }}>
               <Button title="طريق السيارة" kind="ghost" onPress={() => Linking.openURL(drivingUrl(navSpot))} />
@@ -135,6 +145,7 @@ export function MapScreen() {
       {!navSpot && !pending && !sel && (
         <View style={st.sheet}>
           <Text style={st.hint}>اضغط على الخريطة في أي مكان لتضيف نقطة صيد خاصة بك.</Text>
+          {depth && <Text style={st.note}>الأعماق من GEBCO: الأزرق الأغمق أعمق. للإرشاد فقط، وليست خريطة ملاحية.</Text>}
           {loc.me && (
             <Pressable onPress={() => setPending({ lat: loc.me!.lat, lng: loc.me!.lng })} accessibilityRole="button">
               <Text style={st.link}>📍 احفظ موقعي الحالي نقطة</Text>
@@ -162,6 +173,7 @@ export function MapScreen() {
           {!tideModelFor(pending) && <Text style={st.note}>لا تتوفر أوقات المد لهذه النقطة، وقد تكون على اليابسة. التقييم يعمل في كل مكان.</Text>}
           <TextInput style={st.in} placeholder="اسم النقطة (للحفظ)" placeholderTextColor={C.mute} value={name} onChangeText={setName} />
           {loc.me && <Text style={st.note}>{guidance(loc.me, pending).text} من موقعك</Text>}
+          <RouteCard from={loc.me} to={{ ...pending, name: name.trim() || "النقطة المحددة" }} />
           <View style={st.row}>
             <View style={{ flex: 1 }}><Button title="احفظ نقطتي" onPress={save} /></View>
             <View style={{ flex: 1 }}>
@@ -178,6 +190,7 @@ export function MapScreen() {
           <Text style={st.title}>{sel.name}</Text>
           <Text style={st.coords}>{sel.lat.toFixed(5)}, {sel.lng.toFixed(5)}</Text>
           {loc.me && <Text style={st.note}>{guidance(loc.me, sel).text} من موقعك</Text>}
+          <RouteCard from={loc.me} to={sel} />
           <Button title="🧭 انطلق إليها" onPress={() => startNav({ lat: sel.lat, lng: sel.lng, name: sel.name, spotId: sel.id })} />
           <View style={st.row}>
             <View style={{ flex: 1 }}>
@@ -197,7 +210,7 @@ export function MapScreen() {
 const st = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: C.bg },
   top: { position: "absolute", end: 12, flexDirection: "row", gap: 8 },
-  pill: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },
+  pill: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
   pillOn: { backgroundColor: C.accent, borderColor: C.accent },
   pillT: { color: C.text, fontWeight: "600" },
   toast: { position: "absolute", start: 12, end: 12, backgroundColor: C.card, borderRadius: 12, padding: 10, borderWidth: 1, borderColor: C.line },

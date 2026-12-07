@@ -4,7 +4,7 @@ import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MLMap, MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
-  ATTRIBUTION, BASE_STYLE, GULF_START, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
+  ATTRIBUTION, BASE_STYLE, DEPTH_TILES, GULF_START, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
 } from "./mapConfig";
 
@@ -22,7 +22,7 @@ function ensureRtl() {
   }
 }
 
-export default function SpotMap({ spots, selectedId, pending, seamarks, focus, me, route, follow, fit, onPressMap, onPressSpot }: SpotMapProps) {
+export default function SpotMap({ spots, selectedId, pending, seamarks, depth, focus, me, route, follow, fit, onPressMap, onPressSpot }: SpotMapProps) {
   const host = useRef<HTMLDivElement | null>(null);
   const map = useRef<MLMap | null>(null);
   const ready = useRef(false);
@@ -44,6 +44,8 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, focus, m
     m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }), "top-left");
     m.addControl(new maplibregl.ScaleControl({}), "top-left");
     m.on("load", () => {
+      m.addSource("depth", { type: "raster", tiles: DEPTH_TILES, tileSize: 256, maxzoom: 12 });
+      m.addLayer({ id: "depth-layer", type: "raster", source: "depth", paint: { "raster-opacity": 0.55 }, layout: { visibility: "none" } });
       m.addSource("seamarks", { type: "raster", tiles: SEAMARK_TILES, tileSize: 256, maxzoom: 18 });
       m.addLayer({ id: "seamarks-layer", type: "raster", source: "seamarks" });
       m.addSource("route", { type: "geojson", data: routeGeoJSON(null) });
@@ -89,10 +91,11 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, focus, m
       (m.getSource("me") as GeoJSONSource | undefined)?.setData(meGeoJSON(me));
       (m.getSource("route") as GeoJSONSource | undefined)?.setData(routeGeoJSON(route));
       m.setLayoutProperty("seamarks-layer", "visibility", seamarks ? "visible" : "none");
+      m.setLayoutProperty("depth-layer", "visibility", depth ? "visible" : "none");
     };
     syncRef.current = sync;
     sync();
-  }, [spots, selectedId, pending, seamarks, me, route]);
+  }, [spots, selectedId, pending, seamarks, depth, me, route]);
 
   useEffect(() => {
     if (fit) map.current?.fitBounds(fitBox(fit) as [number, number, number, number], { padding: FIT_PADDING, duration: 800 });
