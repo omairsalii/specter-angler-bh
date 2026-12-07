@@ -1,74 +1,54 @@
 name: FES2022 Gulf tides
 
-# Fetches the 34 global constituent files in parallel, crops the Gulf, merges into a small file for the app.
+# AVISO+ allows one connection per account, so constituents are fetched one after another.
+# Each finished constituent is cached; if the job stops (time limit), running it again resumes.
 on:
   workflow_dispatch:
-  push:
-    branches: [gulf-v1-foundation]
-    paths: [".github/workflows/fes-gulf.yml", "tools/fes/**"]
 
 concurrency:
   group: fes-gulf
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
-  list:
+  extract:
     runs-on: ubuntu-latest
-    outputs:
-      files: ${{ steps.ls.outputs.files }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - id: ls
-        env:
-          AVISO_USER: ${{ secrets.AVISO_USER }}
-          AVISO_PASS: ${{ secrets.AVISO_PASS }}
-        run: echo "files=$(python tools/fes/gulf_extract.py list)" >> "$GITHUB_OUTPUT"
-
-  crop:
-    needs: list
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    strategy:
-      fail-fast: false
-      max-parallel: 12
-      matrix:
-        file: ${{ fromJson(needs.list.outputs.files) }}
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install numpy netCDF4
-      - env:
+      - name: Restore finished constituents
+        uses: actions/cache/restore@v4
+        with:
+          path: crops
+          key: fes-crops-${{ github.run_id }}
+          restore-keys: fes-crops-
+      - name: Fetch and crop (one at a time)
+        env:
           AVISO_USER: ${{ secrets.AVISO_USER }}
           AVISO_PASS: ${{ secrets.AVISO_PASS }}
-        run: python tools/fes/gulf_extract.py one "${{ matrix.file }}"
-      - uses: actions/upload-artifact@v4
+        run: |
+          set -euo pipefail
+          python tools/fes/gulf_extract.py list > files.json
+          cat files.json
+          for f in $(python -c "import json;print(' '.join(json.load(open('files.json'))))"); do
+            name=$(echo "$f" | cut -d_ -f1 | tr a-z A-Z)
+            if [ -f "crops/$name.npz" ]; then echo "skip $name (cached)"; continue; fi
+            python tools/fes/gulf_extract.py one "$f"
+          done
+      - name: Save finished constituents
+        if: always()
+        uses: actions/cache/save@v4
         with:
-          name: crop-${{ matrix.file }}
-          path: crops/
-          retention-days: 3
-
-  merge:
-    needs: crop
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
-      - run: pip install numpy
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: crop-*
-          path: crops/
-          merge-multiple: true
-      - run: python tools/fes/gulf_extract.py merge
-      - run: |
+          path: crops
+          key: fes-crops-${{ github.run_id }}
+      - name: Merge and commit
+        run: |
+          python tools/fes/gulf_extract.py merge
           git config user.name "fes-bot"
           git config user.email "actions@github.com"
           git add mobile/src/data/fes-gulf
