@@ -41,7 +41,7 @@
     "web": "expo start --web",
     "test": "TZ=Asia/Bahrain vitest run",
     "typecheck": "tsc --noEmit",
-    "postinstall": "node -e \"require('fs').copyFileSync('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs','public/maplibre-gl-worker.mjs')\""
+    "postinstall": "node -e \"const f=require('fs');f.mkdirSync('public',{recursive:true});f.copyFileSync('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs','public/maplibre-gl-worker.mjs')\""
   },
   "private": true
 }
