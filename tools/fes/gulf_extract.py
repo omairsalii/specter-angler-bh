@@ -10,7 +10,7 @@ compact, value-added product for the app:
 Licence: FES2022 heights are available for all uses including commercial (AVISO licence, Issue 20, s.2.1);
 the original files are NOT redistributed, only this cropped, quantised derivative, with attribution (s.3.1).
 """
-import ftplib, io, json, lzma, os, re, sys, tempfile
+import ftplib, io, json, lzma, os, re, sys, tempfile, time
 from pathlib import Path
 
 import numpy as np
@@ -32,7 +32,7 @@ def say(*a):
     print(*a); print(*a, file=log); log.flush()
 
 user, pw = os.environ["AVISO_USER"], os.environ["AVISO_PASS"]
-ftp = ftplib.FTP(HOST, timeout=600)
+ftp = ftplib.FTP(HOST, timeout=900)
 ftp.login(user, pw)
 say("logged in")
 
@@ -50,7 +50,25 @@ if not folder:
 say("folder", folder)
 say("files", names)
 
-files = [n for n in names if re.search(r"\.nc(\.xz|\.gz)?$", n)]
+files = [n for n in names if re.search(r"\.nc(\.xz|\.gz)?$", n) and not n.lower().startswith("mask")]
+
+# Server-side subsetting through THREDDS/OPeNDAP: only the Gulf box travels over the network.
+# Falls back to the full FTP download for a constituent if OPeNDAP is not available.
+TDS = "https://tds.aviso.altimetry.fr/thredds/dodsC/dataset-auxiliary-fes-tide-model/fes2022b/" + folder.rsplit("/", 1)[1] + "/"
+home = Path.home()
+(home / ".netrc").write_text(f"machine tds.aviso.altimetry.fr login {user} password {pw}\n")
+os.chmod(home / ".netrc", 0o600)
+(home / ".dodsrc").write_text(f"HTTP.NETRC={home / '.netrc'}\nHTTP.COOKIEJAR={home / '.dods_cookies'}\n")
+
+def crop(ds):
+    latv, lonv = pick(ds, "lat"), pick(ds, "lon")
+    av, pv = pick(ds, "amplitude", "amp"), pick(ds, "phase", "pha")
+    lat, lon = ds[latv][:], ds[lonv][:]
+    li = np.where((lat >= LAT0) & (lat <= LAT1))[0]
+    lj = np.where((lon >= LON0) & (lon <= LON1))[0]
+    a = ds[av][li.min():li.max() + 1, lj.min():lj.max() + 1]
+    p = ds[pv][li.min():li.max() + 1, lj.min():lj.max() + 1]
+    return lat, lon, li, lj, a, p, getattr(ds[av], "units", ""), [latv, lonv, av, pv]
 grid = None
 consts, amps, phases = [], [], []
 
@@ -63,41 +81,44 @@ def pick(ds, *keys):
 
 for n in files:
     cname = re.split(r"[_.]", n)[0].upper()
-    say("downloading", n)
-    with tempfile.TemporaryDirectory() as tmp:
-        raw = Path(tmp) / n
-        with open(raw, "wb") as f:
-            ftp.retrbinary("RETR " + n, f.write, blocksize=1 << 20)
-        nc = raw
-        if n.endswith(".xz"):
-            nc = Path(tmp) / n[:-3]
-            with lzma.open(raw) as src, open(nc, "wb") as dst:
-                while chunk := src.read(1 << 24):
-                    dst.write(chunk)
-            raw.unlink()
-        ds = Dataset(nc)
-        latv, lonv = pick(ds, "lat"), pick(ds, "lon")
-        av, pv = pick(ds, "amplitude", "amp"), pick(ds, "phase", "pha")
-        lat, lon = ds[latv][:], ds[lonv][:]
-        li = np.where((lat >= LAT0) & (lat <= LAT1))[0]
-        lj = np.where((lon >= LON0) & (lon <= LON1))[0]
-        a = ds[av][li.min():li.max() + 1, lj.min():lj.max() + 1]
-        p = ds[pv][li.min():li.max() + 1, lj.min():lj.max() + 1]
-        units = getattr(ds[av], "units", "")
-        if grid is None:
-            grid = dict(lat0=float(lat[li.min()]), lon0=float(lon[lj.min()]),
-                        dlat=float(lat[1] - lat[0]), dlon=float(lon[1] - lon[0]),
-                        nlat=int(len(li)), nlon=int(len(lj)), amp_units_in=units,
-                        variables=[latv, lonv, av, pv])
-            say("grid", grid)
-        scale = 10.0 if units.strip().lower() in ("cm", "centimeters") else (1000.0 if units.strip().lower() in ("m", "meters") else 10.0)
-        amps.append(np.ma.filled(a.astype("f8"), np.nan) * scale)  # -> mm
-        phases.append(np.ma.filled(p.astype("f8"), np.nan))
-        consts.append(cname)
-        ds.close()
-    say("ok", cname)
+    t0 = time.time()
+    got = None
+    try:
+        ds = Dataset(TDS + re.sub(r"\.(xz|gz)$", "", n))
+        got = crop(ds); ds.close(); how = "opendap"
+    except Exception as e:
+        say("opendap failed for", n, "->", repr(e)[:160])
+    if got is None:
+        with tempfile.TemporaryDirectory() as tmp:
+            raw = Path(tmp) / n
+            f2 = ftplib.FTP(HOST, timeout=900); f2.login(user, pw); f2.cwd(folder)
+            with open(raw, "wb") as f:
+                f2.retrbinary("RETR " + n, f.write, blocksize=1 << 20)
+            f2.quit()
+            nc = raw
+            if n.endswith(".xz"):
+                nc = Path(tmp) / n[:-3]
+                with lzma.open(raw) as src, open(nc, "wb") as dst:
+                    while chunk := src.read(1 << 24):
+                        dst.write(chunk)
+                raw.unlink()
+            ds = Dataset(nc); got = crop(ds); ds.close(); how = "ftp"
+    lat, lon, li, lj, a, p, units, varnames = got
+    if grid is None:
+        grid = dict(lat0=float(lat[li.min()]), lon0=float(lon[lj.min()]),
+                    dlat=float(lat[1] - lat[0]), dlon=float(lon[1] - lon[0]),
+                    nlat=int(len(li)), nlon=int(len(lj)), amp_units_in=units, variables=varnames)
+        say("grid", grid)
+    scale = 10.0 if units.strip().lower() in ("cm", "centimeters") else (1000.0 if units.strip().lower() in ("m", "meters") else 10.0)
+    amps.append(np.ma.filled(np.ma.asarray(a).astype("f8"), np.nan) * scale)  # -> mm
+    phases.append(np.ma.filled(np.ma.asarray(p).astype("f8"), np.nan))
+    consts.append(cname)
+    say("ok", cname, how, f"{time.time() - t0:.0f}s")
 
-ftp.quit()
+try:
+    ftp.quit()
+except Exception:
+    pass
 A = np.stack(amps)            # (nc, nlat, nlon) mm
 P = np.stack(phases) % 360.0  # degrees
 sea = np.isfinite(A).all(axis=0) & np.isfinite(P).all(axis=0)
