@@ -16,6 +16,13 @@ export type SpotMapProps = {
   pending?: { lat: number; lng: number } | null;
   seamarks: boolean;
   focus?: { lat: number; lng: number; key: string } | null;
+  /** Live position of the angler, drawn as a blue dot. */
+  me?: { lat: number; lng: number } | null;
+  /** While guiding to a spot: a dashed line from the angler to it, and the camera follows the angler. */
+  route?: { from: { lat: number; lng: number }; to: { lat: number; lng: number } } | null;
+  follow?: boolean;
+  /** Fit both points on screen once (start of guidance). */
+  fit?: { a: { lat: number; lng: number }; b: { lat: number; lng: number }; key: string } | null;
   onPressMap: (p: { lat: number; lng: number }) => void;
   onPressSpot: (id: string) => void;
 };
@@ -53,3 +60,38 @@ export const PENDING_CIRCLE_PAINT = {
   "circle-stroke-width": 3,
   "circle-stroke-color": "#2bb3c0",
 } as const;
+
+export function meGeoJSON(me: SpotMapProps["me"]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: me ? [{ type: "Feature", properties: {}, geometry: { type: "Point", coordinates: [me.lng, me.lat] } }] : [],
+  };
+}
+
+export function routeGeoJSON(r: SpotMapProps["route"]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: r
+      ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: [[r.from.lng, r.from.lat], [r.to.lng, r.to.lat]] } }]
+      : [],
+  };
+}
+
+export const ME_CIRCLE_PAINT = {
+  "circle-radius": 8,
+  "circle-color": "#3b82f6",
+  "circle-stroke-width": 3,
+  "circle-stroke-color": "#ffffff",
+} as const;
+
+export const ROUTE_LINE_PAINT = {
+  "line-color": "#f1c40f",
+  "line-width": 3,
+  "line-dasharray": [2, 2],
+} as const;
+
+export const fitBox = (f: NonNullable<SpotMapProps["fit"]>): [number, number, number, number] => [
+  Math.min(f.a.lng, f.b.lng), Math.min(f.a.lat, f.b.lat), Math.max(f.a.lng, f.b.lng), Math.max(f.a.lat, f.b.lat),
+];
+// Room for the pills on top and the guidance sheet at the bottom.
+export const FIT_PADDING = { top: 220, right: 40, bottom: 300, left: 40 };

@@ -4,8 +4,8 @@ import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MLMap, MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
-  ATTRIBUTION, BASE_STYLE, GULF_START, PENDING_CIRCLE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
-  pendingGeoJSON, spotsGeoJSON, type SpotMapProps,
+  ATTRIBUTION, BASE_STYLE, GULF_START, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
+  FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
 } from "./mapConfig";
 
 // Arabic labels need the RTL text plugin in maplibre-gl JS (native SDKs shape Arabic themselves).
@@ -22,7 +22,7 @@ function ensureRtl() {
   }
 }
 
-export default function SpotMap({ spots, selectedId, pending, seamarks, focus, onPressMap, onPressSpot }: SpotMapProps) {
+export default function SpotMap({ spots, selectedId, pending, seamarks, focus, me, route, follow, fit, onPressMap, onPressSpot }: SpotMapProps) {
   const host = useRef<HTMLDivElement | null>(null);
   const map = useRef<MLMap | null>(null);
   const ready = useRef(false);
@@ -46,6 +46,8 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, focus, o
     m.on("load", () => {
       m.addSource("seamarks", { type: "raster", tiles: SEAMARK_TILES, tileSize: 256, maxzoom: 18 });
       m.addLayer({ id: "seamarks-layer", type: "raster", source: "seamarks" });
+      m.addSource("route", { type: "geojson", data: routeGeoJSON(null) });
+      m.addLayer({ id: "route-line", type: "line", source: "route", paint: ROUTE_LINE_PAINT as never });
       m.addSource("pending", { type: "geojson", data: pendingGeoJSON(null) });
       m.addLayer({ id: "pending-circle", type: "circle", source: "pending", paint: PENDING_CIRCLE_PAINT as never });
       m.addSource("spots", { type: "geojson", data: spotsGeoJSON([]) });
@@ -55,6 +57,8 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, focus, o
         layout: { "text-field": ["get", "name"], "text-size": 12, "text-offset": [0, 1.4], "text-anchor": "top" },
         paint: { "text-color": "#ffffff", "text-halo-color": "#07141f", "text-halo-width": 1.5 },
       });
+      m.addSource("me", { type: "geojson", data: meGeoJSON(null) });
+      m.addLayer({ id: "me-circle", type: "circle", source: "me", paint: ME_CIRCLE_PAINT as never });
       ready.current = true;
       syncRef.current();
     });
@@ -82,11 +86,22 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, focus, o
       if (!ready.current) return;
       (m.getSource("spots") as GeoJSONSource | undefined)?.setData(spotsGeoJSON(spots, selectedId));
       (m.getSource("pending") as GeoJSONSource | undefined)?.setData(pendingGeoJSON(pending));
+      (m.getSource("me") as GeoJSONSource | undefined)?.setData(meGeoJSON(me));
+      (m.getSource("route") as GeoJSONSource | undefined)?.setData(routeGeoJSON(route));
       m.setLayoutProperty("seamarks-layer", "visibility", seamarks ? "visible" : "none");
     };
     syncRef.current = sync;
     sync();
-  }, [spots, selectedId, pending, seamarks]);
+  }, [spots, selectedId, pending, seamarks, me, route]);
+
+  useEffect(() => {
+    if (fit) map.current?.fitBounds(fitBox(fit) as [number, number, number, number], { padding: FIT_PADDING, duration: 800 });
+  }, [fit]);
+  useEffect(() => {
+    if (follow && me) map.current?.easeTo({ center: [me.lng, me.lat], duration: 600 });
+  // Only on a new position: switching follow on must not cut the "fit both points" animation short.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [me]);
 
   useEffect(() => {
     if (focus) map.current?.flyTo({ center: [focus.lng, focus.lat], zoom: 13, duration: 800 });

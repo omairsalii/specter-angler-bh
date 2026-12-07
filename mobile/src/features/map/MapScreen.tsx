@@ -1,23 +1,59 @@
-import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Button } from "../../components/ui";
 import { spotsStore } from "../../lib/local";
 import { stationFor } from "../../core/tide";
+import { drivingUrl, guidance } from "../../core/nav";
 import { C } from "../../theme";
 import { usePlace } from "../place";
 import SpotMap from "./SpotMap";
+import { useMyLocation } from "./useMyLocation";
 
 export function MapScreen() {
   const insets = useSafeAreaInsets();
   const { spots, place, choose, reloadSpots } = usePlace();
+  const loc = useMyLocation();
   const [pending, setPending] = useState<{ lat: number; lng: number } | null>(null);
   const [selected, setSelected] = useState<string | undefined>(place.spotId);
+  const [navId, setNavId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [seamarks, setSeamarks] = useState(true);
   const [focus, setFocus] = useState<{ lat: number; lng: number; key: string } | null>(null);
+  const [fit, setFit] = useState<{ a: { lat: number; lng: number }; b: { lat: number; lng: number }; key: string } | null>(null);
+  const [fitPending, setFitPending] = useState(false);
   const sel = useMemo(() => spots.find((s) => s.id === selected), [spots, selected]);
+  const navSpot = useMemo(() => spots.find((s) => s.id === navId) ?? null, [spots, navId]);
+  const g = navSpot && loc.me ? guidance(loc.me, navSpot) : null;
+
+  // First fix after pressing "my location": centre on it once.
+  const [wantCentre, setWantCentre] = useState(false);
+  useEffect(() => {
+    if (wantCentre && loc.me) {
+      setFocus({ lat: loc.me.lat, lng: loc.me.lng, key: "me" + Date.now() });
+      setWantCentre(false);
+    }
+  }, [wantCentre, loc.me]);
+
+  const myLocation = async () => {
+    if (loc.me) return setFocus({ lat: loc.me.lat, lng: loc.me.lng, key: "me" + Date.now() });
+    if (await loc.start()) setWantCentre(true);
+  };
+
+  const startNav = async (id: string) => {
+    if (!(await loc.start())) return;
+    setNavId(id);
+    setSelected(undefined);
+    setFitPending(true);
+  };
+  // Once we know where the angler is, show both ends of the trip; after that the map follows the angler.
+  useEffect(() => {
+    if (fitPending && navSpot && loc.me) {
+      setFit({ a: loc.me, b: navSpot, key: "fit" + Date.now() });
+      setFitPending(false);
+    }
+  }, [fitPending, navSpot, loc.me]);
 
   const save = async () => {
     if (!pending) return;
@@ -33,15 +69,21 @@ export function MapScreen() {
     <View style={st.wrap}>
       <SpotMap
         spots={spots}
-        selectedId={selected}
+        selectedId={navId ?? selected}
         pending={pending}
         seamarks={seamarks}
         focus={focus}
+        me={loc.me}
+        route={navSpot && loc.me ? { from: loc.me, to: navSpot } : null}
+        follow={!!navSpot && !fitPending && !!fit}
+        fit={fit}
         onPressMap={(p) => {
+          if (navSpot) return;
           setSelected(undefined);
           setPending(p);
         }}
         onPressSpot={(id) => {
+          if (navSpot) return;
           setPending(null);
           setSelected(id);
         }}
@@ -51,11 +93,51 @@ export function MapScreen() {
         <Pressable onPress={() => setSeamarks((v) => !v)} style={[st.pill, seamarks && st.pillOn]} accessibilityRole="switch" accessibilityState={{ checked: seamarks }}>
           <Text style={[st.pillT, seamarks && { color: "#04121c" }]}>العلامات البحرية</Text>
         </Pressable>
+        <Pressable onPress={myLocation} style={[st.pill, loc.status === "on" && st.pillOn]} accessibilityRole="button" accessibilityLabel="موقعي">
+          <Text style={[st.pillT, loc.status === "on" && { color: "#04121c" }]}>{loc.status === "asking" ? "..." : "📍 موقعي"}</Text>
+        </Pressable>
       </View>
 
-      {!pending && !sel && (
+      {loc.status === "denied" && !navSpot && (
+        <View style={[st.toast, { top: insets.top + 60 }]}>
+          <Text style={st.toastT}>اسمح للتطبيق بمعرفة موقعك من إعدادات الجوال لاستعمال موقعي والتوجيه.</Text>
+        </View>
+      )}
+
+      {navSpot && (
+        <View style={st.sheet}>
+          <Text style={st.title}>إلى {navSpot.name}</Text>
+          {!g && <Text style={st.hint}>أحدد موقعك...</Text>}
+          {g && !g.arrived && (
+            <>
+              <Text style={st.big}>{g.text}</Text>
+              <Text style={st.note}>
+                {g.nm >= 0.5 ? `${g.nm.toFixed(1)} ميل بحري · ` : ""}
+                {loc.me?.speedKn != null && loc.me.speedKn > 1 ? `سرعتك ${loc.me.speedKn.toFixed(1)} عقدة` : "اتبع الخط الأصفر"}
+              </Text>
+            </>
+          )}
+          {g?.arrived && <Text style={[st.big, { color: C.good }]}>وصلت إلى نقطتك ✓</Text>}
+          <View style={st.row}>
+            <View style={{ flex: 1 }}>
+              <Button title="طريق السيارة" kind="ghost" onPress={() => Linking.openURL(drivingUrl(navSpot))} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title="إنهاء" onPress={() => setNavId(null)} />
+            </View>
+          </View>
+          <Text style={st.note}>للإرشاد فقط، وليس بديلا عن أدوات الملاحة البحرية المعتمدة.</Text>
+        </View>
+      )}
+
+      {!navSpot && !pending && !sel && (
         <View style={st.sheet}>
           <Text style={st.hint}>اضغط على الخريطة في أي مكان لتضيف نقطة صيد خاصة بك.</Text>
+          {loc.me && (
+            <Pressable onPress={() => setPending({ lat: loc.me!.lat, lng: loc.me!.lng })} accessibilityRole="button">
+              <Text style={st.link}>📍 احفظ موقعي الحالي نقطة</Text>
+            </Pressable>
+          )}
           <Pressable onPress={() => router.navigate("/spots")} accessibilityRole="link">
             <Text style={st.link}>إدارة نقاطي ({spots.length})</Text>
           </Pressable>
@@ -71,7 +153,7 @@ export function MapScreen() {
         </View>
       )}
 
-      {pending && (
+      {!navSpot && pending && (
         <View style={st.sheet}>
           <Text style={st.title}>نقطة جديدة</Text>
           <Text style={st.coords}>{pending.lat.toFixed(5)}, {pending.lng.toFixed(5)}</Text>
@@ -85,19 +167,21 @@ export function MapScreen() {
         </View>
       )}
 
-      {sel && !pending && (
+      {!navSpot && sel && !pending && (
         <View style={st.sheet}>
           <Text style={st.title}>{sel.name}</Text>
           <Text style={st.coords}>{sel.lat.toFixed(5)}, {sel.lng.toFixed(5)}</Text>
+          {loc.me && <Text style={st.note}>{guidance(loc.me, sel).text} من موقعك</Text>}
+          <Button title="🧭 انطلق إليها" onPress={() => startNav(sel.id)} />
           <View style={st.row}>
             <View style={{ flex: 1 }}>
-              <Button title="تقييم الصيد هنا" onPress={() => { choose(sel); router.navigate("/"); }} />
+              <Button title="تقييم الصيد هنا" kind="ghost" onPress={() => { choose(sel); router.navigate("/"); }} />
             </View>
             <View style={{ flex: 1 }}>
               <Button title="المد هنا" kind="ghost" onPress={() => { choose(sel); router.navigate("/tide"); }} />
             </View>
           </View>
-          <Button title="إغلاق" kind="ghost" onPress={() => setSelected(undefined)} />
+          <Pressable onPress={() => setSelected(undefined)} accessibilityRole="button"><Text style={st.link}>إغلاق</Text></Pressable>
         </View>
       )}
     </View>
@@ -110,6 +194,8 @@ const st = StyleSheet.create({
   pill: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 14 },
   pillOn: { backgroundColor: C.accent, borderColor: C.accent },
   pillT: { color: C.text, fontWeight: "600" },
+  toast: { position: "absolute", start: 12, end: 12, backgroundColor: C.card, borderRadius: 12, padding: 10, borderWidth: 1, borderColor: C.line },
+  toastT: { color: C.text, fontSize: 13, textAlign: "left" },
   sheet: {
     position: "absolute", start: 12, end: 12, bottom: 12, backgroundColor: C.card, borderRadius: 18,
     borderWidth: 1, borderColor: C.line, padding: 16, gap: 8,
@@ -117,6 +203,7 @@ const st = StyleSheet.create({
   hint: { color: C.text, fontSize: 15, textAlign: "left" },
   link: { color: C.accent, fontSize: 14, fontWeight: "600", textAlign: "left" },
   title: { color: C.text, fontSize: 18, fontWeight: "700", textAlign: "left" },
+  big: { color: C.text, fontSize: 22, fontWeight: "800", textAlign: "left" },
   coords: { color: C.mute, fontSize: 13, textAlign: "left", writingDirection: "ltr" },
   note: { color: C.mute, fontSize: 13, textAlign: "left" },
   in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontSize: 15, textAlign: "right" },

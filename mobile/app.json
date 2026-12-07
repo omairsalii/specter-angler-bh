@@ -47,6 +47,13 @@
           "cameraPermission": "يستخدم التطبيق الكاميرا لالتقاط صور رحلات الصيد في سجلك.",
           "photosPermission": "يستخدم التطبيق صورك لإضافة صور رحلات الصيد إلى سجلك."
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "يستخدم التطبيق موقعك لإظهارك على الخريطة وتوجيهك إلى نقاط صيدك، أثناء فتح التطبيق فقط.",
+          "isAndroidBackgroundLocationEnabled": false
+        }
       ]
     ],
     "extra": {

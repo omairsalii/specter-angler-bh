@@ -86,3 +86,17 @@ describe("conditions payload", () => {
     expect(rows[2].sst).toBeNull();
   });
 });
+
+describe("navigation", () => {
+  it("bearing and distance", async () => {
+    const { bearing, cardinal, guidance, fmtDistance } = await import("../src/core/nav");
+    expect(Math.round(bearing({ lat: 26, lng: 50 }, { lat: 27, lng: 50 }))).toBe(0);
+    expect(Math.round(bearing({ lat: 26, lng: 50 }, { lat: 26, lng: 51 }))).toBe(90);
+    expect(cardinal(181)).toBe("جنوب");
+    expect(cardinal(350)).toBe("شمال");
+    expect(fmtDistance(0.234)).toBe("230 م");
+    expect(fmtDistance(3.27)).toBe("3.3 كم");
+    const g = guidance({ lat: 26.1, lng: 50.55 }, { lat: 26.1003, lng: 50.5501 });
+    expect(g.arrived).toBe(true);
+  });
+});
