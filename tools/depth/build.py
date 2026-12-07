@@ -26,7 +26,18 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     if not os.path.exists("gebco.nc"):
         print("downloading", URL, flush=True)
-        urllib.request.urlretrieve(URL, "gebco.nc")
+        import time
+        for attempt in range(6):
+            try:
+                req = urllib.request.Request(URL, headers={"User-Agent": "gulf-angler-depth-builder/1.0 (github.com/omairsalii/specter-angler-bh)"})
+                with urllib.request.urlopen(req, timeout=300) as r, open("gebco.nc", "wb") as f:
+                    f.write(r.read())
+                break
+            except Exception as e:
+                print("retry", attempt, e, flush=True)
+                time.sleep(60 * (attempt + 1))
+        else:
+            sys.exit("download failed")
     ds = netCDF4.Dataset("gebco.nc")
     var = [v for v in ds.variables.values() if v.ndim == 2][0]
     lat = ds.variables["latitude"][:].astype(float)

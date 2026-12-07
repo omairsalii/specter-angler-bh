@@ -18,6 +18,10 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install numpy netCDF4 rasterio shapely matplotlib affine
+      - uses: actions/cache@v4
+        with:
+          path: gebco.nc
+          key: gebco-gulf-2020-v1
       - run: python tools/depth/build.py
       - name: Commit
         run: |
