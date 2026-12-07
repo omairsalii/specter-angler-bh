@@ -1,0 +1,34 @@
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { router, type Href } from "expo-router";
+import { H1, Screen } from "../../components/ui";
+import { C } from "../../theme";
+
+const ITEMS: { title: string; sub: string; href: Href }[] = [
+  { title: "العقد", sub: "متى تستعمل كل عقدة، مع مقاطع تعليمية", href: "/knots" },
+  { title: "نقاطي", sub: "نقاط الصيد الخاصة بك", href: "/spots" },
+  { title: "حسابي", sub: "اختياري: نسخ احتياطي ومزامنة", href: "/account" },
+];
+
+export function MoreScreen() {
+  return (
+    <Screen>
+      <H1>المزيد</H1>
+      {ITEMS.map((it) => (
+        <Pressable key={it.title} style={({ pressed }) => [st.row, pressed && { opacity: 0.7 }]} onPress={() => router.navigate(it.href)} accessibilityRole="link">
+          <View style={{ flex: 1 }}>
+            <Text style={st.t}>{it.title}</Text>
+            <Text style={st.s}>{it.sub}</Text>
+          </View>
+          <Text style={st.chev}>‹</Text>
+        </Pressable>
+      ))}
+    </Screen>
+  );
+}
+
+const st = StyleSheet.create({
+  row: { flexDirection: "row", alignItems: "center", backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 16 },
+  t: { color: C.text, fontSize: 16, fontWeight: "700", textAlign: "left" },
+  s: { color: C.mute, fontSize: 13, textAlign: "left", marginTop: 2 },
+  chev: { color: C.mute, fontSize: 24 },
+});

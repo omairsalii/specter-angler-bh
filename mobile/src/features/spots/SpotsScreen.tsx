@@ -45,7 +45,7 @@ export function SpotsScreen() {
   };
 
   return (
-    <Screen>
+    <Screen underHeader>
       <Card>
         <H2>أضف نقطتي</H2>
         <P mute>نقاطك محفوظة على جهازك فقط، ولا يراها أحد.</P>

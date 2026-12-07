@@ -18,7 +18,17 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <PlaceProvider>
         <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }} />
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
+          <Stack.Screen name="(tabs)" />
+          {/* Secondary pages open over the tabs with a back button. */}
+          {[["knots", "العقد"], ["spots", "نقاطي"], ["account", "حسابي"]].map(([name, title]) => (
+            <Stack.Screen
+              key={name}
+              name={name}
+              options={{ headerShown: true, title, headerStyle: { backgroundColor: C.card }, headerTintColor: C.text, headerTitleStyle: { fontWeight: "700" } }}
+            />
+          ))}
+        </Stack>
       </PlaceProvider>
     </SafeAreaProvider>
   );

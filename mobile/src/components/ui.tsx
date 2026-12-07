@@ -3,10 +3,11 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, R } from "../theme";
 
-export function Screen({ children }: { children: ReactNode }) {
+/** `underHeader`: the page sits below a navigation header, which already clears the status bar. */
+export function Screen({ children, underHeader }: { children: ReactNode; underHeader?: boolean }) {
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView style={s.screen} contentContainerStyle={[s.content, { paddingTop: insets.top + 12 }]}>
+    <ScrollView style={s.screen} contentContainerStyle={[s.content, { paddingTop: underHeader ? 12 : insets.top + 12 }]}>
       {children}
     </ScrollView>
   );
