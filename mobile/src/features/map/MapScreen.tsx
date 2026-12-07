@@ -17,14 +17,15 @@ export function MapScreen() {
   const loc = useMyLocation();
   const [pending, setPending] = useState<{ lat: number; lng: number } | null>(null);
   const [selected, setSelected] = useState<string | undefined>(place.spotId);
-  const [navId, setNavId] = useState<string | null>(null);
+  // Guidance target: a saved spot or any point tapped on the map.
+  const [navTo, setNavTo] = useState<{ lat: number; lng: number; name: string; spotId?: string } | null>(null);
   const [name, setName] = useState("");
   const [seamarks, setSeamarks] = useState(true);
   const [focus, setFocus] = useState<{ lat: number; lng: number; key: string } | null>(null);
   const [fit, setFit] = useState<{ a: { lat: number; lng: number }; b: { lat: number; lng: number }; key: string } | null>(null);
   const [fitPending, setFitPending] = useState(false);
   const sel = useMemo(() => spots.find((s) => s.id === selected), [spots, selected]);
-  const navSpot = useMemo(() => spots.find((s) => s.id === navId) ?? null, [spots, navId]);
+  const navSpot = navTo;
   const g = navSpot && loc.me ? guidance(loc.me, navSpot) : null;
 
   // First fix after pressing "my location": centre on it once.
@@ -41,10 +42,11 @@ export function MapScreen() {
     if (await loc.start()) setWantCentre(true);
   };
 
-  const startNav = async (id: string) => {
+  const startNav = async (to: { lat: number; lng: number; name: string; spotId?: string }) => {
     if (!(await loc.start())) return;
-    setNavId(id);
+    setNavTo(to);
     setSelected(undefined);
+    setPending(null);
     setFitPending(true);
   };
   // Once we know where the angler is, show both ends of the trip; after that the map follows the angler.
@@ -69,8 +71,8 @@ export function MapScreen() {
     <View style={st.wrap}>
       <SpotMap
         spots={spots}
-        selectedId={navId ?? selected}
-        pending={pending}
+        selectedId={navTo?.spotId ?? selected}
+        pending={pending ?? (navTo && !navTo.spotId ? navTo : null)}
         seamarks={seamarks}
         focus={focus}
         me={loc.me}
@@ -123,7 +125,7 @@ export function MapScreen() {
               <Button title="طريق السيارة" kind="ghost" onPress={() => Linking.openURL(drivingUrl(navSpot))} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button title="إنهاء" onPress={() => setNavId(null)} />
+              <Button title="إنهاء" onPress={() => setNavTo(null)} />
             </View>
           </View>
           <Text style={st.note}>للإرشاد فقط، وليس بديلا عن أدوات الملاحة البحرية المعتمدة.</Text>
@@ -158,12 +160,16 @@ export function MapScreen() {
           <Text style={st.title}>نقطة جديدة</Text>
           <Text style={st.coords}>{pending.lat.toFixed(5)}, {pending.lng.toFixed(5)}</Text>
           {!stationFor(pending) && <Text style={st.note}>المد الدقيق متاح حاليا لسواحل البحرين فقط. التقييم يعمل في كل مكان.</Text>}
-          <TextInput style={st.in} placeholder="اسم النقطة" placeholderTextColor={C.mute} value={name} onChangeText={setName} autoFocus />
+          <TextInput style={st.in} placeholder="اسم النقطة (للحفظ)" placeholderTextColor={C.mute} value={name} onChangeText={setName} />
+          {loc.me && <Text style={st.note}>{guidance(loc.me, pending).text} من موقعك</Text>}
           <View style={st.row}>
             <View style={{ flex: 1 }}><Button title="احفظ نقطتي" onPress={save} /></View>
-            <View style={{ flex: 1 }}><Button title="إلغاء" kind="ghost" onPress={() => setPending(null)} /></View>
+            <View style={{ flex: 1 }}>
+              <Button title="🧭 انطلق إليها" kind="ghost" onPress={() => startNav({ ...pending, name: name.trim() || "النقطة المحددة" })} />
+            </View>
           </View>
-          <Text style={st.note}>تحفظ على جهازك فقط، ولا يراها أحد.</Text>
+          <Pressable onPress={() => setPending(null)} accessibilityRole="button"><Text style={st.link}>إلغاء</Text></Pressable>
+          <Text style={st.note}>الحفظ على جهازك فقط، ولا يراها أحد. ويمكنك الانطلاق إليها دون حفظها.</Text>
         </View>
       )}
 
@@ -172,7 +178,7 @@ export function MapScreen() {
           <Text style={st.title}>{sel.name}</Text>
           <Text style={st.coords}>{sel.lat.toFixed(5)}, {sel.lng.toFixed(5)}</Text>
           {loc.me && <Text style={st.note}>{guidance(loc.me, sel).text} من موقعك</Text>}
-          <Button title="🧭 انطلق إليها" onPress={() => startNav(sel.id)} />
+          <Button title="🧭 انطلق إليها" onPress={() => startNav({ lat: sel.lat, lng: sel.lng, name: sel.name, spotId: sel.id })} />
           <View style={st.row}>
             <View style={{ flex: 1 }}>
               <Button title="تقييم الصيد هنا" kind="ghost" onPress={() => { choose(sel); router.navigate("/"); }} />
