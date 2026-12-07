@@ -1,29 +1,11 @@
 logged in
 folder /auxiliary/tide_model/fes2022b/ocean_tide_extrapolated
 files ['2n2_fes2022.nc.xz', 'eps2_fes2022.nc.xz', 'j1_fes2022.nc.xz', 'k1_fes2022.nc.xz', 'k2_fes2022.nc.xz', 'l2_fes2022.nc.xz', 'lambda2_fes2022.nc.xz', 'm2_fes2022.nc.xz', 'm3_fes2022.nc.xz', 'm4_fes2022.nc.xz', 'm6_fes2022.nc.xz', 'm8_fes2022.nc.xz', 'mask_fes2022B.nc.xz', 'mf_fes2022.nc.xz', 'mks2_fes2022.nc.xz', 'mm_fes2022.nc.xz', 'mn4_fes2022.nc.xz', 'ms4_fes2022.nc.xz', 'msf_fes2022.nc.xz', 'msqm_fes2022.nc.xz', 'mtm_fes2022.nc.xz', 'mu2_fes2022.nc.xz', 'n2_fes2022.nc.xz', 'n4_fes2022.nc.xz', 'nu2_fes2022.nc.xz', 'o1_fes2022.nc.xz', 'p1_fes2022.nc.xz', 'q1_fes2022.nc.xz', 'r2_fes2022.nc.xz', 's1_fes2022.nc.xz', 's2_fes2022.nc.xz', 's4_fes2022.nc.xz', 'sa_fes2022.nc.xz', 'ssa_fes2022.nc.xz', 't2_fes2022.nc.xz']
-downloading 2n2_fes2022.nc.xz
+opendap failed for 2n2_fes2022.nc.xz -> OSError(-68, 'NetCDF: I/O failure')
 grid {'lat0': 22.5, 'lon0': 47.5, 'dlat': 0.03333333333333144, 'dlon': 0.03333333333333333, 'nlat': 244, 'nlon': 376, 'amp_units_in': 'cm', 'variables': ['lat', 'lon', 'amplitude', 'phase']}
-ok 2N2
-downloading eps2_fes2022.nc.xz
-ok EPS2
-downloading j1_fes2022.nc.xz
-ok J1
-downloading k1_fes2022.nc.xz
-ok K1
-downloading k2_fes2022.nc.xz
-ok K2
-downloading l2_fes2022.nc.xz
-ok L2
-downloading lambda2_fes2022.nc.xz
-ok LAMBDA2
-downloading m2_fes2022.nc.xz
-ok M2
-downloading m3_fes2022.nc.xz
-ok M3
-downloading m4_fes2022.nc.xz
-ok M4
-downloading m6_fes2022.nc.xz
-ok M6
-downloading m8_fes2022.nc.xz
-ok M8
-downloading mask_fes2022B.nc.xz
+ok 2N2 ftp 348s
+opendap failed for eps2_fes2022.nc.xz -> OSError(-68, 'NetCDF: I/O failure')
+ok EPS2 ftp 333s
+opendap failed for j1_fes2022.nc.xz -> OSError(-68, 'NetCDF: I/O failure')
+ok J1 ftp 372s
+opendap failed for k1_fes2022.nc.xz -> OSError(-68, 'NetCDF: I/O failure')
