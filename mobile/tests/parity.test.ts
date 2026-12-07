@@ -100,3 +100,27 @@ describe("navigation", () => {
     expect(g.arrived).toBe(true);
   });
 });
+
+describe("rig advisor parity with the web app", () => {
+  it("same advice for every combination", async () => {
+    const { recommend } = await import("../src/core/rig");
+    const html = fs.readFileSync(path.join(web, "index.html"), "utf8");
+    const src = html.slice(html.indexOf("function recommend(c){"), html.indexOf("function rigHtml("));
+    const webRecommend = vm.runInNewContext(`(${src.replace("function recommend", "function")})`) as (c: object) => Record<string, unknown>;
+    const strip = (v: unknown): unknown =>
+      typeof v === "string" ? v.replace(/[ً-ْ]/g, "") : Array.isArray(v) ? v.map(strip) : v;
+    let n = 0;
+    for (const clarity of ["clear", "stained", "murky"] as const)
+      for (const light of ["low", "day", "cloudy", "night"] as const)
+        for (const bottom of ["sand", "rocks", "grass"] as const)
+          for (const depth of ["shallow", "mid", "deep"] as const)
+            for (const [wind, wave, sst] of [[8, 0.3, 25], [18, 0.6, 19], [24, 1.2, 31], [30, 1.6, 27]]) {
+              const c = { clarity, light, bottom, depth, wind, wave, sst };
+              const a = recommend(c), b = webRecommend(c);
+              for (const k of ["lure", "alt", "color", "weight", "retrieve", "main", "leader", "why", "knots", "keys"] as const)
+                expect(a[k] ?? "").toEqual(strip(b[k]) ?? "");
+              n++;
+            }
+    expect(n).toBe(432);
+  });
+});

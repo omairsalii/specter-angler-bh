@@ -21,7 +21,7 @@ export default function RootLayout() {
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
           <Stack.Screen name="(tabs)" />
           {/* Secondary pages open over the tabs with a back button. */}
-          {[["knots", "العقد"], ["spots", "نقاطي"], ["account", "حسابي"]].map(([name, title]) => (
+          {[["rig", "ماذا أربط؟"], ["knots", "العقد"], ["spots", "نقاطي"], ["account", "حسابي"]].map(([name, title]) => (
             <Stack.Screen
               key={name}
               name={name}

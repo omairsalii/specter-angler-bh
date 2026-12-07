@@ -6,6 +6,8 @@ import { moonName } from "../../core/astro";
 import { C } from "../../theme";
 import { currentHour, useConditions } from "../useConditions";
 import { PlacePicker } from "../spots/PlacePicker";
+import { router } from "expo-router";
+import { Button } from "../../components/ui";
 
 export function NowScreen() {
   const { state, reload, place } = useConditions();
@@ -39,6 +41,7 @@ function NowBody({ scored, placeName }: { scored: Scored[]; placeName: string })
             أفضل وقت اليوم: {fmtTime(bw.row.t)} إلى {fmtTime(+bw.row.t + 2 * 36e5)}
           </P>
         )}
+        <Button title="🎣 ماذا أربط الآن؟" onPress={() => router.navigate("/rig")} />
       </Card>
 
       <Card>

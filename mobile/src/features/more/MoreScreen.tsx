@@ -4,6 +4,7 @@ import { H1, Screen } from "../../components/ui";
 import { C } from "../../theme";
 
 const ITEMS: { title: string; sub: string; href: Href }[] = [
+  { title: "ماذا أربط؟", sub: "الطعم واللون والوزن والخيط حسب ظروف البحر الآن", href: "/rig" },
   { title: "العقد", sub: "متى تستعمل كل عقدة، مع مقاطع تعليمية", href: "/knots" },
   { title: "نقاطي", sub: "نقاط الصيد الخاصة بك", href: "/spots" },
   { title: "حسابي", sub: "اختياري: نسخ احتياطي ومزامنة", href: "/account" },
