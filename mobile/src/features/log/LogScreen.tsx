@@ -7,7 +7,7 @@ import { moonName } from "../../core/astro";
 import { scoreHex } from "../../core/score";
 import { tripsStore, type Trip } from "../../lib/local";
 import { PICKER_BASE64, dropPhoto, keepPhoto } from "../../lib/photos";
-import { C } from "../../theme";
+import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { PlacePicker } from "../spots/PlacePicker";
 import { currentHour, useConditions } from "../useConditions";
@@ -178,7 +178,7 @@ function Choice<T extends string>({ label, options, value, onChange, render = (v
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         {options.map((o) => (
           <Pressable key={o || "none"} onPress={() => onChange(o)} style={[st.opt, o === value && st.optOn]} accessibilityState={{ selected: o === value }}>
-            <Text style={[st.optT, o === value && { color: "#04121c" }]}>{render(o)}</Text>
+            <Text style={[st.optT, o === value && { color: "#1a1206" }]}>{render(o)}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -218,20 +218,20 @@ const TripCard = memo(function TripCard({ t, onDelete }: { t: Trip; onDelete: ()
 
 const st = StyleSheet.create({
   row: { flexDirection: "row", gap: 8, alignItems: "center" },
-  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontSize: 15, minHeight: 64, textAlign: "right" },
+  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, minHeight: 64, textAlign: "right" },
   opt: { borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: C.bg },
   optOn: { backgroundColor: C.accent, borderColor: C.accent },
-  optT: { color: C.text, fontSize: 13, fontWeight: "600" },
+  optT: { color: C.text, fontFamily: F.semi, fontSize: 13 },
   counter: { flexDirection: "row", alignItems: "center", gap: 12 },
   step: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.accent, alignItems: "center", justifyContent: "center" },
-  stepT: { color: C.accent, fontSize: 20, fontWeight: "700" },
-  count: { color: C.text, fontSize: 18, fontWeight: "700", minWidth: 24, textAlign: "center" },
+  stepT: { color: C.accent, fontFamily: F.bold, fontSize: 20 },
+  count: { color: C.text, fontFamily: F.bold, fontSize: 18, minWidth: 24, textAlign: "center" },
   thumbs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   thumb: { width: 72, height: 72, borderRadius: 10 },
-  x: { position: "absolute", top: 2, end: 6, color: "#fff", fontWeight: "800", textShadowColor: "#000", textShadowRadius: 3 },
+  x: { position: "absolute", top: 2, end: 6, color: "#fff", fontFamily: F.bold, textShadowColor: "#000", textShadowRadius: 3 },
   photo: { width: 96, height: 96, borderRadius: 10 },
-  title: { color: C.text, fontSize: 16, fontWeight: "700", textAlign: "left" },
-  sub: { color: C.mute, fontSize: 13, textAlign: "left" },
-  badge: { fontSize: 18, fontWeight: "800", borderWidth: 2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
-  del: { color: C.bad, fontWeight: "600", textAlign: "left", marginTop: 4 },
+  title: { color: C.text, fontFamily: F.bold, fontSize: 16, textAlign: "left" },
+  sub: { color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left" },
+  badge: { fontFamily: F.bold, fontSize: 18, borderWidth: 2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
+  del: { color: C.bad, fontFamily: F.semi, textAlign: "left", marginTop: 4 },
 });

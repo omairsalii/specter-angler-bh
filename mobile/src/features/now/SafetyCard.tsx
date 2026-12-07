@@ -1,9 +1,9 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { Card, P, fmtTime } from "../../components/ui";
+import { Card, P, fmtTime, tap } from "../../components/ui";
 import { CRAFT_NAME, LEVEL_TEXT, safeUntil, verdict, type Craft } from "../../core/safety";
 import { sunTimes } from "../../core/astro";
 import type { Scored } from "../../core/score";
-import { C } from "../../theme";
+import { C, F } from "../../theme";
 import { usePlace } from "../place";
 
 const COLOR = { go: C.good, caution: C.mid, nogo: C.bad } as const;
@@ -14,8 +14,8 @@ export function CraftPicker() {
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
       {(Object.keys(CRAFT_NAME) as Craft[]).map((c) => (
-        <Pressable key={c} onPress={() => setCraft(c)} style={[st.opt, c === craft && st.optOn]} accessibilityState={{ selected: c === craft }}>
-          <Text style={[st.optT, c === craft && { color: "#04121c" }]}>{CRAFT_NAME[c]}</Text>
+        <Pressable key={c} onPress={() => { tap(); setCraft(c); }} style={[st.opt, c === craft && st.optOn]} accessibilityState={{ selected: c === craft }}>
+          <Text style={[st.optT, c === craft && { color: "#1a1206" }]}>{CRAFT_NAME[c]}</Text>
         </Pressable>
       ))}
     </ScrollView>
@@ -56,9 +56,9 @@ export function SafetyCard({ scored, idx }: { scored: Scored[]; idx: number }) {
 const st = StyleSheet.create({
   opt: { borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 14, backgroundColor: C.card },
   optOn: { backgroundColor: C.accent, borderColor: C.accent },
-  optT: { color: C.text, fontSize: 13, fontWeight: "600" },
+  optT: { color: C.text, fontFamily: F.semi, fontSize: 13 },
   head: { flexDirection: "row", alignItems: "center", gap: 12 },
-  badge: { width: 34, height: 34, borderRadius: 17, textAlign: "center", lineHeight: 34, color: "#04121c", fontWeight: "900", fontSize: 18, overflow: "hidden" },
-  title: { fontSize: 17, fontWeight: "800", textAlign: "left" },
-  sub: { color: C.text, fontSize: 13, textAlign: "left", marginTop: 2 },
+  badge: { width: 34, height: 34, borderRadius: 17, textAlign: "center", lineHeight: 34, color: "#1a1206", fontFamily: F.bold, fontSize: 18, overflow: "hidden" },
+  title: { fontFamily: F.bold, fontSize: 17, textAlign: "left" },
+  sub: { color: C.text, fontFamily: F.reg, fontSize: 13, textAlign: "left", marginTop: 2 },
 });

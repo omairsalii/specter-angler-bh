@@ -1,26 +1,31 @@
+import { Redirect } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
-import { Text, type ColorValue } from "react-native";
-import { C } from "../../theme";
+import type { ColorValue } from "react-native";
+import { IconLog, IconMap, IconMore, IconNow, IconTide } from "../../components/icons";
+import { usePlace } from "../../features/place";
+import { C, F } from "../../theme";
 
-const icon = (glyph: string) => ({ color }: { color: ColorValue }) => <Text style={{ color, fontSize: 18 }}>{glyph}</Text>;
+type IconProps = { color: ColorValue };
 
 export default function TabsLayout() {
+  const { onboarded } = usePlace();
+  if (onboarded === false) return <Redirect href="/welcome" />;
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: C.accent,
-        tabBarInactiveTintColor: C.mute,
-        tabBarStyle: { backgroundColor: C.card, borderTopColor: C.line, height: 70, paddingTop: 4, paddingBottom: 8 },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: "600" },
+        tabBarInactiveTintColor: "#6f8192",
+        tabBarStyle: { backgroundColor: "#040c12", borderTopColor: "#12242e", height: 72, paddingTop: 6, paddingBottom: 8 },
+        tabBarLabelStyle: { fontFamily: F.semi, fontSize: 11 },
         tabBarItemStyle: { height: 58 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "الآن", tabBarIcon: icon("◉") }} />
-      <Tabs.Screen name="map" options={{ title: "الخريطة", tabBarIcon: icon("⌖") }} />
-      <Tabs.Screen name="tide" options={{ title: "المد", tabBarIcon: icon("〰") }} />
-      <Tabs.Screen name="log" options={{ title: "سجلي", tabBarIcon: icon("✎") }} />
-      <Tabs.Screen name="more" options={{ title: "المزيد", tabBarIcon: icon("☰") }} />
+      <Tabs.Screen name="index" options={{ title: "الآن", tabBarIcon: (p: IconProps) => <IconNow color={p.color} /> }} />
+      <Tabs.Screen name="map" options={{ title: "الخريطة", tabBarIcon: (p: IconProps) => <IconMap color={p.color} /> }} />
+      <Tabs.Screen name="tide" options={{ title: "المد", tabBarIcon: (p: IconProps) => <IconTide color={p.color} /> }} />
+      <Tabs.Screen name="log" options={{ title: "سجلي", tabBarIcon: (p: IconProps) => <IconLog color={p.color} /> }} />
+      <Tabs.Screen name="more" options={{ title: "المزيد", tabBarIcon: (p: IconProps) => <IconMore color={p.color} /> }} />
     </Tabs>
   );
 }

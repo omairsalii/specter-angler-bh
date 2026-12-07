@@ -4,7 +4,7 @@ import { fmtTime } from "../../components/ui";
 import type { LatLng } from "../../core/geo";
 import { whereText } from "../../core/route";
 import { CRAFT_NAME, LEVEL_TEXT } from "../../core/safety";
-import { C } from "../../theme";
+import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { useRouteCheck } from "./useRouteCheck";
 
@@ -64,10 +64,10 @@ export function RouteCard({ from, to }: { from: LatLng | null; to: LatLng & { na
 
 const st = StyleSheet.create({
   btn: { backgroundColor: C.cardHi, borderRadius: 12, padding: 12, gap: 4 },
-  btnT: { color: C.accent, fontWeight: "700", fontSize: 14, textAlign: "left" },
+  btnT: { color: C.accent, fontFamily: F.bold, fontSize: 14, textAlign: "left" },
   box: { borderWidth: 1.5, borderRadius: 12, padding: 12, gap: 4 },
-  head: { fontWeight: "800", fontSize: 16, textAlign: "left" },
-  v: { color: C.text, fontSize: 14, textAlign: "left" },
-  note: { color: C.mute, fontSize: 12, textAlign: "left", lineHeight: 18 },
-  link: { color: C.accent, fontWeight: "600", fontSize: 13, textAlign: "left" },
+  head: { fontFamily: F.bold, fontSize: 16, textAlign: "left" },
+  v: { color: C.text, fontFamily: F.reg, fontSize: 14, textAlign: "left" },
+  note: { color: C.mute, fontFamily: F.reg, fontSize: 12, textAlign: "left", lineHeight: 18 },
+  link: { color: C.accent, fontFamily: F.semi, fontSize: 13, textAlign: "left" },
 });

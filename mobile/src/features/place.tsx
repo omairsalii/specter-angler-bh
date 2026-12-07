@@ -16,6 +16,9 @@ type Ctx = {
   setCraft: (c: Craft) => void;
   country: Country;
   setCountry: (id: CountryId) => void;
+  /** null while reading the device; false until the welcome screen is done. */
+  onboarded: boolean | null;
+  finishWelcome: () => void;
 };
 
 const PlaceCtx = createContext<Ctx | null>(null);
@@ -32,6 +35,14 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
       setCountryState(c);
       setPlace((p) => (p.spotId ? p : home(c)));
     });
+  }, []);
+  const [onboarded, setOnboarded] = useState<boolean | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem("sa.onboarded").then((v) => setOnboarded(v === "1"));
+  }, []);
+  const finishWelcome = useCallback(() => {
+    setOnboarded(true);
+    AsyncStorage.setItem("sa.onboarded", "1");
   }, []);
   const setCountry = useCallback((id: CountryId) => {
     const c = countryById(id);
@@ -65,8 +76,8 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
   }, [country]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const value = useMemo(
-    () => ({ place, spots, choose, reloadSpots, craft, setCraft, country, setCountry }),
-    [place, spots, choose, reloadSpots, craft, setCraft, country, setCountry],
+    () => ({ place, spots, choose, reloadSpots, craft, setCraft, country, setCountry, onboarded, finishWelcome }),
+    [place, spots, choose, reloadSpots, craft, setCraft, country, setCountry, onboarded, finishWelcome],
   );
   return <PlaceCtx.Provider value={value}>{children}</PlaceCtx.Provider>;
 }

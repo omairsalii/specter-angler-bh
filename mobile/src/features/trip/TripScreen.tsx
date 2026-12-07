@@ -5,7 +5,7 @@ import { Button, Card, H2, P, Screen, fmtTime } from "../../components/ui";
 import { RANGE_DEFAULTS, fuelRange } from "../../core/boat";
 import { tripMessage } from "../../core/trip";
 import { activeReminder, cancelReturnReminder, scheduleReturnReminder } from "../../lib/reminder";
-import { C } from "../../theme";
+import { C, F } from "../../theme";
 import { CraftPicker } from "../now/SafetyCard";
 import { usePlace } from "../place";
 
@@ -79,7 +79,7 @@ export function TripScreen() {
         <View style={st.chips}>
           {spots.slice(0, 8).map((s) => (
             <Pressable key={s.id} style={[st.chip, s.name === to.name && st.chipOn]} onPress={() => setTo({ lat: s.lat, lng: s.lng, name: s.name })}>
-              <Text style={[st.chipT, s.name === to.name && { color: "#04121c" }]}>{s.name}</Text>
+              <Text style={[st.chipT, s.name === to.name && { color: "#1a1206" }]}>{s.name}</Text>
             </Pressable>
           ))}
         </View>
@@ -95,7 +95,7 @@ export function TripScreen() {
         <View style={st.chips}>
           {HOURS.map((h) => (
             <Pressable key={h} style={[st.chip, h === hours && st.chipOn]} onPress={() => setHours(h)}>
-              <Text style={[st.chipT, h === hours && { color: "#04121c" }]}>{h} {h <= 10 ? "ساعات" : "ساعة"}</Text>
+              <Text style={[st.chipT, h === hours && { color: "#1a1206" }]}>{h} {h <= 10 ? "ساعات" : "ساعة"}</Text>
             </Pressable>
           ))}
         </View>
@@ -164,21 +164,21 @@ const Field = ({ label, value, onChange }: { label: string; value: string; onCha
 );
 
 const st = StyleSheet.create({
-  v: { color: C.text, fontSize: 15, fontWeight: "600", textAlign: "left" },
-  k: { color: C.mute, fontSize: 13, textAlign: "left", marginTop: 6 },
+  v: { color: C.text, fontFamily: F.semi, fontSize: 15, textAlign: "left" },
+  k: { color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left", marginTop: 6 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: { backgroundColor: C.cardHi, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line },
   chipOn: { backgroundColor: C.accent, borderColor: C.accent },
-  chipT: { color: C.text, fontSize: 13, fontWeight: "600" },
+  chipT: { color: C.text, fontFamily: F.semi, fontSize: 13 },
   stepper: { flexDirection: "row", alignItems: "center", gap: 14 },
   step: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.cardHi, alignItems: "center", justifyContent: "center" },
-  stepT: { color: C.text, fontSize: 22, fontWeight: "700" },
-  num: { color: C.text, fontSize: 20, fontWeight: "800", minWidth: 28, textAlign: "center" },
-  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontSize: 14, textAlign: "right", marginTop: 6 },
-  link: { color: C.accent, fontWeight: "600", fontSize: 14, textAlign: "left" },
+  stepT: { color: C.text, fontFamily: F.bold, fontSize: 22 },
+  num: { color: C.text, fontFamily: F.bold, fontSize: 20, minWidth: 28, textAlign: "center" },
+  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 14, textAlign: "right", marginTop: 6 },
+  link: { color: C.accent, fontFamily: F.semi, fontSize: 14, textAlign: "left" },
   field: { flexDirection: "row", alignItems: "center", gap: 10 },
-  fk: { color: C.text, fontSize: 14, flex: 1, textAlign: "left" },
-  fin: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, width: 90, fontSize: 15, textAlign: "center" },
-  msg: { color: C.text, fontSize: 13, lineHeight: 21, textAlign: "left" },
-  big: { color: C.accent, fontSize: 16, fontWeight: "800", textAlign: "left", marginTop: 4 },
+  fk: { color: C.text, fontFamily: F.reg, fontSize: 14, flex: 1, textAlign: "left" },
+  fin: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 10, paddingVertical: 8, paddingHorizontal: 10, width: 90, fontFamily: F.reg, fontSize: 15, textAlign: "center" },
+  msg: { color: C.text, fontFamily: F.reg, fontSize: 13, lineHeight: 21, textAlign: "left" },
+  big: { color: C.accent, fontFamily: F.bold, fontSize: 16, textAlign: "left", marginTop: 4 },
 });

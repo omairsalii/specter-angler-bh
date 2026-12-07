@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { H1, Screen } from "../../components/ui";
-import { C } from "../../theme";
+import { C, F } from "../../theme";
 import { usePlace } from "../place";
 
 const ITEMS: { title: string; sub: string; href: Href }[] = [
@@ -34,7 +34,7 @@ export function MoreScreen() {
 
 const st = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 16 },
-  t: { color: C.text, fontSize: 16, fontWeight: "700", textAlign: "left" },
-  s: { color: C.mute, fontSize: 13, textAlign: "left", marginTop: 2 },
-  chev: { color: C.mute, fontSize: 24 },
+  t: { color: C.text, fontFamily: F.bold, fontSize: 16, textAlign: "left" },
+  s: { color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left", marginTop: 2 },
+  chev: { color: C.mute, fontFamily: F.reg, fontSize: 24 },
 });

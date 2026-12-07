@@ -1,36 +1,107 @@
-import { memo } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { Card, ErrorBox, H2, Loading, P, Screen, fmtTime } from "../../components/ui";
+import { memo, useEffect, useRef } from "react";
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Circle, Defs, LinearGradient, Path, Stop } from "react-native-svg";
+import { router } from "expo-router";
+import { Button, Card, ErrorBox, H2, Loading, P, Rise, fmtTime } from "../../components/ui";
 import { bestWindow, scoreHex, scoreLabel, type Scored } from "../../core/score";
 import { moonName } from "../../core/astro";
-import { C } from "../../theme";
+import { CRAFT_NAME, verdict } from "../../core/safety";
+import { C, F } from "../../theme";
 import { currentHour, useConditions } from "../useConditions";
 import { PlacePicker } from "../spots/PlacePicker";
 import { CraftPicker, SafetyCard } from "./SafetyCard";
-import { CRAFT_NAME, verdict } from "../../core/safety";
 import { usePlace } from "../place";
-import { router } from "expo-router";
-import { Button } from "../../components/ui";
+import { HeroScene, phaseAt } from "../scene/HeroScene";
+
+const DAY = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { weekday: "long", day: "numeric", month: "long" });
 
 export function NowScreen() {
+  const insets = useSafeAreaInsets();
   const { state, reload, place } = useConditions();
+  const { country } = usePlace();
+  const now = new Date();
+  const cur = state.status === "ready" ? currentHour(state.scored) : null;
+  const bw = state.status === "ready" ? bestWindow(state.scored) : null;
 
   return (
-    <Screen>
-      <PlacePicker />
-      <CraftPicker />
-      {state.status === "loading" && <Loading label="أقرأ حالة البحر..." />}
-      {state.status === "error" && <ErrorBox message={state.message} onRetry={reload} />}
-      {state.status === "ready" && <NowBody scored={state.scored} placeName={place.name} />}
-    </Screen>
+    <ScrollView style={st.screen} contentContainerStyle={{ paddingBottom: 40 }}>
+      <HeroScene country={country.id} phase={phaseAt(now, place.lat, place.lng)} height={360 + insets.top}>
+        <View style={[st.top, { paddingTop: insets.top + 14 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={st.date}>{DAY.format(now)}</Text>
+            <Text style={st.place} numberOfLines={1}>{place.name}</Text>
+          </View>
+          <Pressable style={st.round} onPress={() => router.navigate("/map")} accessibilityRole="button" accessibilityLabel="اختر مكانا من الخريطة">
+            <Svg width={20} height={20} viewBox="0 0 24 24">
+              <Path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" stroke="#fdf6ea" strokeWidth={1.6} fill="none" />
+              <Circle cx="12" cy="9.5" r="2.5" stroke="#fdf6ea" strokeWidth={1.6} fill="none" />
+            </Svg>
+          </Pressable>
+        </View>
+        <View style={st.glassWrap}>
+          <View style={st.glass}>
+            {cur ? <ScoreRing score={cur.score} /> : <View style={st.ringEmpty} />}
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={st.verdict}>{cur ? `يوم صيد ${scoreLabel(cur.score)}` : state.status === "error" ? "تعذر جلب البيانات" : "أقرأ حالة البحر..."}</Text>
+              {bw && <Text style={st.best}>أفضل وقت {fmtTime(bw.row.t)} إلى {fmtTime(+bw.row.t + 2 * 36e5)}</Text>}
+            </View>
+          </View>
+        </View>
+      </HeroScene>
+
+      <View style={st.body}>
+        <PlacePicker />
+        <CraftPicker />
+        {state.status === "loading" && <Loading label="أقرأ حالة البحر..." />}
+        {state.status === "error" && <ErrorBox message={state.message} onRetry={reload} />}
+        {state.status === "ready" && <NowBody scored={state.scored} />}
+      </View>
+    </ScrollView>
   );
 }
 
-function NowBody({ scored, placeName }: { scored: Scored[]; placeName: string }) {
+/** Gold ring that fills to the score when the screen opens. */
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
+function ScoreRing({ score }: { score: number }) {
+  const r = 30, len = 2 * Math.PI * r;
+  const v = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    v.setValue(0);
+    Animated.timing(v, { toValue: score / 100, duration: 1100, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [score, v]);
+  return (
+    <View style={st.ring} accessibilityLabel={`تقييم الصيد ${score} من 100`}>
+      <Svg width={76} height={76} viewBox="0 0 76 76">
+        <Defs>
+          <LinearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+            <Stop offset="0" stopColor={C.accentHi} />
+            <Stop offset="1" stopColor="#a9803e" />
+          </LinearGradient>
+        </Defs>
+        <Circle cx={38} cy={38} r={r} stroke="rgba(253,246,234,0.18)" strokeWidth={6} fill="rgba(6,18,26,0.55)" />
+        <AnimatedCircle
+          cx={38}
+          cy={38}
+          r={r}
+          stroke="url(#gold)"
+          strokeWidth={6}
+          strokeLinecap="round"
+          fill="none"
+          strokeDasharray={`${len} ${len}`}
+          strokeDashoffset={v.interpolate({ inputRange: [0, 1], outputRange: [len, 0] })}
+          transform="rotate(-90 38 38)"
+        />
+      </Svg>
+      <Text style={st.ringN}>{score}</Text>
+    </View>
+  );
+}
+
+function NowBody({ scored }: { scored: Scored[] }) {
   const { craft } = usePlace();
   const cur = currentHour(scored);
   if (!cur) return <P mute>لا توجد بيانات لهذه الساعة.</P>;
-  const bw = bestWindow(scored);
   const start = scored.indexOf(cur);
   const next = scored.slice(Math.max(0, start - 2), start + 30);
   const r = cur.row;
@@ -39,18 +110,16 @@ function NowBody({ scored, placeName }: { scored: Scored[]; placeName: string })
   return (
     <>
       <SafetyCard scored={scored} idx={start} />
-      <Card style={{ alignItems: "center" }}>
-        <P mute>تقييم الصيد الآن في {placeName}</P>
-        <Text style={[st.score, { color: scoreHex(cur.score) }]}>{cur.score}</Text>
-        <Text style={[st.label, { color: scoreHex(cur.score) }]}>{scoreLabel(cur.score)}</Text>
-        {unsafe && <P>للسمك، لكن البحر الآن غير مناسب لـ{CRAFT_NAME[craft]}.</P>}
-        {bw && (
-          <P>
-            أفضل وقت اليوم: {fmtTime(bw.row.t)} إلى {fmtTime(+bw.row.t + 2 * 36e5)}
-          </P>
-        )}
-        <Button title="🎣 ماذا أربط الآن؟" onPress={() => router.navigate("/rig")} />
-      </Card>
+      {unsafe && <P>للسمك وقت جيد، لكن البحر الآن غير مناسب لـ{CRAFT_NAME[craft]}.</P>}
+
+      <Rise delay={80} style={st.tiles}>
+        <Tile k="الريح" v={r.wind != null ? `${Math.round(r.wind)}` : "—"} u="كم/س" />
+        <Tile k="الموج" v={r.wave != null ? r.wave.toFixed(1) : "—"} u="متر" />
+        <Tile k="المد" v={cur.tideState.split(" (")[0].split(":")[0]} />
+        <Tile k="الماء" v={r.sst != null ? `${Math.round(r.sst)}°` : "—"} u="مئوية" />
+      </Rise>
+
+      <Button title="ماذا أربط الآن؟" onPress={() => router.navigate("/rig")} />
 
       <Card>
         <H2>الساعات القادمة</H2>
@@ -68,7 +137,7 @@ function NowBody({ scored, placeName }: { scored: Scored[]; placeName: string })
             ) : null,
           )}
         </View>
-        <P mute>الأخضر وقت ممتاز، والأصفر متوسط، والأحمر ضعيف. العمود المحاط بإطار هو الساعة الحالية.</P>
+        <P mute>الأخضر وقت ممتاز، والذهبي متوسط، والأحمر ضعيف. العمود المضيء هو الساعة الحالية.</P>
       </Card>
 
       <Card>
@@ -83,26 +152,27 @@ function NowBody({ scored, placeName }: { scored: Scored[]; placeName: string })
       </Card>
 
       <Card>
-        <H2>حالة البحر</H2>
+        <H2>تفاصيل البحر</H2>
         <View style={st.chips}>
-          <Chip k="المد" v={cur.tideState} />
-          <Chip k="الريح" v={r.wind != null ? `${Math.round(r.wind)} كم/س` : "—"} />
-          <Chip k="الموج" v={r.wave != null ? `${r.wave.toFixed(1)} م` : "—"} />
-          <Chip k="حرارة الماء" v={r.sst != null ? `${Math.round(r.sst)}°` : "—"} />
           <Chip k="الضغط" v={cur.p3 != null ? `${cur.p3 > 0 ? "+" : ""}${cur.p3.toFixed(1)} خلال 3 س` : "—"} />
           <Chip k="القمر" v={moonName(cur.moon)} />
+          <Chip k="الهبات" v={r.gust != null ? `${Math.round(r.gust)} كم/س` : "—"} />
         </View>
       </Card>
     </>
   );
 }
 
+const Tile = ({ k, v, u }: { k: string; v: string; u?: string }) => (
+  <View style={st.tile}>
+    <Text style={st.tileK}>{k}</Text>
+    <Text style={st.tileV} numberOfLines={1} adjustsFontSizeToFit>{v}</Text>
+    {!!u && <Text style={st.tileU}>{u}</Text>}
+  </View>
+);
+
 const Bar = memo(function Bar({ s, now }: { s: Scored; now: boolean }) {
-  return (
-    <View
-      style={[st.bar, { height: Math.max(6, s.score * 0.7), backgroundColor: scoreHex(s.score) }, now && st.barNow]}
-    />
-  );
+  return <View style={[st.bar, { height: Math.max(6, s.score * 0.7), backgroundColor: scoreHex(s.score), opacity: now ? 1 : 0.7 }, now && st.barNow]} />;
 });
 
 const Chip = ({ k, v }: { k: string; v: string }) => (
@@ -112,16 +182,39 @@ const Chip = ({ k, v }: { k: string; v: string }) => (
   </View>
 );
 
+const glassBg = "rgba(6,18,26,0.42)";
 const st = StyleSheet.create({
-  score: { fontSize: 72, fontWeight: "800", lineHeight: 84 },
-  label: { fontSize: 18, fontWeight: "700" },
+  screen: { flex: 1, backgroundColor: C.bg },
+  top: { flexDirection: "row", alignItems: "flex-start", paddingHorizontal: 20, gap: 12 },
+  date: { color: "rgba(253,246,234,0.85)", fontFamily: F.reg, fontSize: 13, textAlign: "left" },
+  place: { color: "#fdf6ea", fontFamily: F.display, fontSize: 30, lineHeight: 44, textAlign: "left" },
+  round: {
+    width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: "rgba(253,246,234,0.4)",
+    backgroundColor: "rgba(253,246,234,0.12)", alignItems: "center", justifyContent: "center",
+  },
+  glassWrap: { position: "absolute", left: 18, right: 18, bottom: 20 },
+  glass: {
+    flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 26,
+    backgroundColor: glassBg, borderWidth: 1, borderColor: "rgba(253,246,234,0.28)",
+  },
+  ring: { width: 76, height: 76, alignItems: "center", justifyContent: "center" },
+  ringEmpty: { width: 76, height: 76, borderRadius: 38, borderWidth: 6, borderColor: "rgba(253,246,234,0.18)" },
+  ringN: { position: "absolute", color: "#fdf6ea", fontFamily: F.display, fontSize: 26 },
+  verdict: { color: "#fdf6ea", fontFamily: F.display, fontSize: 21, lineHeight: 32, textAlign: "left" },
+  best: { color: "rgba(253,246,234,0.9)", fontFamily: F.reg, fontSize: 13, textAlign: "left" },
+  body: { padding: 16, gap: 12 },
+  tiles: { flexDirection: "row", gap: 8 },
+  tile: { flex: 1, backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, paddingVertical: 12, paddingHorizontal: 6, alignItems: "center", gap: 2 },
+  tileK: { color: C.mute, fontFamily: F.reg, fontSize: 12 },
+  tileV: { color: C.text, fontFamily: F.display, fontSize: 22, lineHeight: 32 },
+  tileU: { color: C.mute, fontFamily: F.reg, fontSize: 10 },
   bars: { flexDirection: "row", direction: "ltr", alignItems: "flex-end", gap: 2, height: 76 },
-  bar: { flex: 1, borderRadius: 2 },
-  barNow: { borderWidth: 2, borderColor: "#fff" },
+  bar: { flex: 1, borderRadius: 3 },
+  barNow: { borderWidth: 1.5, borderColor: C.accentHi },
   ticks: { height: 16, direction: "ltr" },
-  tick: { position: "absolute", color: C.mute, fontSize: 11 },
+  tick: { position: "absolute", color: C.mute, fontFamily: F.reg, fontSize: 11 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { backgroundColor: C.cardHi, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, minWidth: "30%" },
-  chipK: { color: C.mute, fontSize: 12, textAlign: "left" },
-  chipV: { color: C.text, fontSize: 14, fontWeight: "600", textAlign: "left" },
+  chip: { flexGrow: 1, backgroundColor: C.cardHi, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, minWidth: "30%" },
+  chipK: { color: C.mute, fontFamily: F.reg, fontSize: 12, textAlign: "left" },
+  chipV: { color: C.text, fontFamily: F.semi, fontSize: 14, textAlign: "left" },
 });

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Alert, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { Button, Card, H2, P, Screen } from "../../components/ui";
 import { spotsStore } from "../../lib/local";
-import { C } from "../../theme";
+import { C, F } from "../../theme";
 import { usePlace } from "../place";
 
 // Coordinates are typed or pasted for now; picking on the map arrives with the MapLibre map.
@@ -83,8 +83,8 @@ export function SpotsScreen() {
 }
 
 const st = StyleSheet.create({
-  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontSize: 15, textAlign: "right" },
+  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, textAlign: "right" },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
-  name: { color: C.text, fontSize: 16, fontWeight: "700", textAlign: "left" },
-  coords: { color: C.mute, fontSize: 13, textAlign: "left", writingDirection: "ltr" },
+  name: { color: C.text, fontFamily: F.bold, fontSize: 16, textAlign: "left" },
+  coords: { color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left", writingDirection: "ltr" },
 });

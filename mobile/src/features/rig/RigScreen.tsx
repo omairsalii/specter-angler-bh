@@ -6,7 +6,7 @@ import { RIG_LABELS, recommend, type Bottom, type Clarity, type Depth, type Ligh
 import { KNOTS } from "../../core/knots";
 import { boatTips } from "../../core/boat";
 import { CRAFT_NAME } from "../../core/safety";
-import { C } from "../../theme";
+import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { currentHour, useConditions } from "../useConditions";
 
@@ -76,7 +76,7 @@ export function RigScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {[3, 5, 10, 15, 20, 30, 40].map((m) => (
               <Pressable key={m} onPress={() => setBoatDepth(m)} style={[st.opt, m === boatDepth && st.optOn]} accessibilityState={{ selected: m === boatDepth }}>
-                <Text style={[st.optT, m === boatDepth && { color: "#04121c" }]}>{m} م</Text>
+                <Text style={[st.optT, m === boatDepth && { color: "#1a1206" }]}>{m} م</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -112,7 +112,7 @@ function Seg({ k, value, onChange }: { k: keyof typeof RIG_LABELS; value: string
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         {Object.entries(L.opts).map(([v, label]) => (
           <Pressable key={v} onPress={() => onChange(v)} style={[st.opt, v === value && st.optOn]} accessibilityState={{ selected: v === value }}>
-            <Text style={[st.optT, v === value && { color: "#04121c" }]}>{label}</Text>
+            <Text style={[st.optT, v === value && { color: "#1a1206" }]}>{label}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -131,14 +131,14 @@ const Row = ({ k, v }: { k: string; v: string }) => (
 );
 
 const st = StyleSheet.create({
-  segT: { color: C.mute, fontSize: 13, textAlign: "left" },
+  segT: { color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left" },
   opt: { borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12, backgroundColor: C.card },
   optOn: { backgroundColor: C.accent, borderColor: C.accent },
-  optT: { color: C.text, fontSize: 13, fontWeight: "600" },
-  lure: { color: C.accent, fontSize: 18, fontWeight: "800", textAlign: "left" },
+  optT: { color: C.text, fontFamily: F.semi, fontSize: 13 },
+  lure: { color: C.accent, fontFamily: F.bold, fontSize: 18, textAlign: "left" },
   row: { flexDirection: "row", gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line },
-  k: { color: C.mute, width: 56, fontSize: 14, textAlign: "left" },
-  v: { color: C.text, flex: 1, fontSize: 14, lineHeight: 22, textAlign: "left" },
-  link: { color: C.accent, fontWeight: "700", fontSize: 14, textAlign: "left" },
-  tipT: { color: C.accent, fontSize: 15, fontWeight: "800", textAlign: "left" },
+  k: { color: C.mute, width: 56, fontFamily: F.reg, fontSize: 14, textAlign: "left" },
+  v: { color: C.text, flex: 1, fontFamily: F.reg, fontSize: 14, lineHeight: 22, textAlign: "left" },
+  link: { color: C.accent, fontFamily: F.bold, fontSize: 14, textAlign: "left" },
+  tipT: { color: C.accent, fontFamily: F.bold, fontSize: 15, textAlign: "left" },
 });

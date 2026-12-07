@@ -117,5 +117,5 @@ export function bestWindow(scored: Scored[], day: Date = new Date()): Scored | n
 }
 
 /** Same thresholds as the web app: green ≥ 70, yellow ≥ 50, red below. */
-export const scoreHex = (s: number) => (s >= 70 ? "#2ecc71" : s >= 50 ? "#f1c40f" : "#e74c3c");
+export const scoreHex = (s: number) => (s >= 70 ? "#5fd39a" : s >= 50 ? "#f0b44c" : "#e5675a");
 export const scoreLabel = (s: number) => (s >= 70 ? "وقت ممتاز" : s >= 50 ? "وقت متوسط" : "وقت ضعيف");

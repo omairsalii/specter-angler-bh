@@ -14,7 +14,7 @@
     "android": {
       "package": "com.spaceexcel.gulfangler",
       "adaptiveIcon": {
-        "backgroundColor": "#0b1e2d",
+        "backgroundColor": "#0f4c5c",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -55,7 +55,15 @@
           "isAndroidBackgroundLocationEnabled": false
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "backgroundColor": "#06121a"
+        }
+      ]
     ],
     "extra": {
       "supportsRTL": true,

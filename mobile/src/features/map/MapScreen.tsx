@@ -10,7 +10,7 @@ import { CRUISE_KN } from "../../core/route";
 import { CRAFT_NAME, type Craft } from "../../core/safety";
 import { LEG_ICON, crossesLand, edgeIndex, lineSamples, needsLaunch, planLegs, type End, type Leg, type Pt } from "../../core/plan";
 import type { LatLng } from "../../core/geo";
-import { C } from "../../theme";
+import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import SpotMap from "./SpotMap";
 import type { SpotMapHandle } from "./mapConfig";
@@ -463,7 +463,7 @@ export function MapScreen() {
 function Pill({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[st.pill, on && st.pillOn]} accessibilityRole="switch" accessibilityState={{ checked: on }}>
-      <Text style={[st.pillT, on && { color: "#04121c" }]}>{label}</Text>
+      <Text style={[st.pillT, on && { color: "#1a1206" }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -471,7 +471,7 @@ function Pill({ on, label, onPress }: { on: boolean; label: string; onPress: () 
 function Chip({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[st.chip, on && st.chipOn]} accessibilityState={{ selected: on }}>
-      <Text style={[st.chipT, on && { color: "#04121c" }]}>{label}</Text>
+      <Text style={[st.chipT, on && { color: "#1a1206" }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -491,33 +491,33 @@ const st = StyleSheet.create({
   top: { position: "absolute", end: 12, flexDirection: "row", gap: 8 },
   pill: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
   pillOn: { backgroundColor: C.accent, borderColor: C.accent },
-  pillT: { color: C.text, fontWeight: "600" },
+  pillT: { color: C.text, fontFamily: F.semi, fontSize: 13 },
   mob: { position: "absolute", end: 12, backgroundColor: C.bad, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, alignItems: "center" },
-  mobT: { color: "#fff", fontWeight: "900", fontSize: 16 },
-  mobS: { color: "#fff", fontSize: 10 },
+  mobT: { color: "#fff", fontFamily: F.bold, fontSize: 16 },
+  mobS: { color: "#fff", fontFamily: F.reg, fontSize: 10 },
   toast: { position: "absolute", start: 12, end: 12, backgroundColor: C.card, borderRadius: 12, padding: 10, borderWidth: 1, borderColor: C.line },
-  toastT: { color: C.text, fontSize: 13, textAlign: "left" },
+  toastT: { color: C.text, fontFamily: F.reg, fontSize: 13, textAlign: "left" },
   sheet: {
     position: "absolute", start: 12, end: 12, bottom: 12, backgroundColor: C.card, borderRadius: 18,
     borderWidth: 1, borderColor: C.line, padding: 16, gap: 8,
   },
-  hint: { color: C.text, fontSize: 15, textAlign: "left" },
-  ask: { color: C.mid, fontSize: 14, fontWeight: "700", textAlign: "left" },
-  link: { color: C.accent, fontSize: 14, fontWeight: "600", textAlign: "left" },
-  title: { color: C.text, fontSize: 18, fontWeight: "700", textAlign: "left" },
-  step: { color: C.accent, fontSize: 12, fontWeight: "700", textAlign: "left" },
-  big: { color: C.text, fontSize: 22, fontWeight: "800", textAlign: "left" },
-  coords: { color: C.mute, fontSize: 13, textAlign: "left", writingDirection: "ltr" },
-  note: { color: C.mute, fontSize: 13, textAlign: "left", lineHeight: 19 },
-  k: { color: C.mute, fontSize: 13, textAlign: "left" },
-  v: { color: C.text, fontSize: 14, textAlign: "left", lineHeight: 21 },
+  hint: { color: C.text, fontFamily: F.reg, fontSize: 15, textAlign: "left" },
+  ask: { color: C.mid, fontFamily: F.bold, fontSize: 14, textAlign: "left" },
+  link: { color: C.accent, fontFamily: F.semi, fontSize: 14, textAlign: "left" },
+  title: { color: C.text, fontFamily: F.bold, fontSize: 18, textAlign: "left" },
+  step: { color: C.accent, fontFamily: F.bold, fontSize: 12, textAlign: "left" },
+  big: { color: C.text, fontFamily: F.bold, fontSize: 22, textAlign: "left" },
+  coords: { color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left", writingDirection: "ltr" },
+  note: { color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left", lineHeight: 19 },
+  k: { color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left" },
+  v: { color: C.text, fontFamily: F.reg, fontSize: 14, textAlign: "left", lineHeight: 21 },
   box: { backgroundColor: C.bg, borderRadius: 12, padding: 10, gap: 4 },
-  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontSize: 15, textAlign: "right" },
+  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, textAlign: "right" },
   row: { flexDirection: "row", gap: 8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: { backgroundColor: C.cardHi, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line },
   chipOn: { backgroundColor: C.accent, borderColor: C.accent },
-  chipT: { color: C.text, fontSize: 13, fontWeight: "600" },
+  chipT: { color: C.text, fontFamily: F.semi, fontSize: 13 },
   ground: { flexDirection: "row", alignItems: "center", gap: 6 },
-  gk: { color: C.text, fontSize: 14, width: 56, textAlign: "left" },
+  gk: { color: C.text, fontFamily: F.reg, fontSize: 14, width: 56, textAlign: "left" },
 });

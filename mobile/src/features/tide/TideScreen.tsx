@@ -4,7 +4,7 @@ import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { Card, H2, P, Screen, fmtTime } from "../../components/ui";
 import { ensureFes, tideModelFor, type TideModel } from "../../core/tide";
 import { Loading } from "../../components/ui";
-import { C } from "../../theme";
+import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { PlacePicker } from "../spots/PlacePicker";
 
@@ -134,9 +134,9 @@ function Curve({ dayStart, now, off, model }: { dayStart: number; now: number; o
 }
 
 const st = StyleSheet.create({
-  big: { color: C.text, fontSize: 32, fontWeight: "800" },
+  big: { color: C.text, fontFamily: F.bold, fontSize: 32 },
   row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line },
-  kind: { fontWeight: "700", width: 70, textAlign: "left" },
-  time: { color: C.text, fontSize: 16, fontWeight: "600" },
+  kind: { fontFamily: F.bold, width: 70, textAlign: "left" },
+  time: { color: C.text, fontFamily: F.semi, fontSize: 16 },
   h: { color: C.mute, width: 80, textAlign: "right" },
 });

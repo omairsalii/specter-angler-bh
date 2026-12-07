@@ -1,7 +1,7 @@
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { Button, Card, H2, P, Screen } from "../../components/ui";
 import { KNOTS, youtubeSearch } from "../../core/knots";
-import { C } from "../../theme";
+import { C, F } from "../../theme";
 
 export function KnotsScreen() {
   return (
@@ -27,5 +27,5 @@ export function KnotsScreen() {
 
 const st = StyleSheet.create({
   head: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  level: { color: C.mute, borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, fontSize: 12 },
+  level: { color: C.mute, borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3, fontFamily: F.reg, fontSize: 12 },
 });

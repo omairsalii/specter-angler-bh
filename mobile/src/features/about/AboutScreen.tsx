@@ -1,10 +1,10 @@
 import { Linking, Text } from "react-native";
 import { Card, H2, P, Screen } from "../../components/ui";
 import { FES_ATTRIBUTION } from "../../core/tide";
-import { C } from "../../theme";
+import { C, F } from "../../theme";
 
 const Link = ({ label, url }: { label: string; url: string }) => (
-  <Text style={{ color: C.accent, fontWeight: "600", textAlign: "left" }} onPress={() => Linking.openURL(url)} accessibilityRole="link">
+  <Text style={{ color: C.accent, fontFamily: F.semi, textAlign: "left" }} onPress={() => Linking.openURL(url)} accessibilityRole="link">
     {label}
   </Text>
 );

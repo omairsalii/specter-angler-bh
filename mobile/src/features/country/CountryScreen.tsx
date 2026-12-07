@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { P, Screen } from "../../components/ui";
 import { COUNTRIES } from "../../core/countries";
-import { C } from "../../theme";
+import { C, F } from "../../theme";
 import { usePlace } from "../place";
 
 export function CountryScreen() {
@@ -35,7 +35,7 @@ export function CountryScreen() {
 const st = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center", backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 16 },
   rowOn: { borderColor: C.accent },
-  t: { color: C.text, fontSize: 16, fontWeight: "700", textAlign: "left" },
-  s: { color: C.mute, fontSize: 12, textAlign: "left", marginTop: 4, lineHeight: 18 },
-  check: { color: C.accent, fontSize: 20, fontWeight: "800" },
+  t: { color: C.text, fontFamily: F.bold, fontSize: 16, textAlign: "left" },
+  s: { color: C.mute, fontFamily: F.reg, fontSize: 12, textAlign: "left", marginTop: 4, lineHeight: 18 },
+  check: { color: C.accent, fontFamily: F.bold, fontSize: 20 },
 });
