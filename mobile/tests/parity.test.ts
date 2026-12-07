@@ -124,3 +124,19 @@ describe("rig advisor parity with the web app", () => {
     expect(n).toBe(432);
   });
 });
+
+describe("FES grid interpolation", () => {
+  it("interpolates constants and handles the 0/360 phase wrap", async () => {
+    const { FesGrid } = await import("../src/core/fesGrid");
+    // 2×2 grid, all sea; one constituent; phases 350° and 10° must average near 0°, not 180°.
+    const idx = { grid: { lat0: 26, lon0: 50, dlat: 0.1, dlon: 0.1, nlat: 2, nlon: 2 }, constituents: ["M2"], sea_runs: [[0, 4]] as [number, number][] };
+    const rec = (amp: number, ph: number) => [amp, Math.round(ph * 50)];
+    const data = new Int16Array([...rec(500, 350), ...rec(500, 10), ...rec(500, 350), ...rec(500, 10)]);
+    const g = new FesGrid(idx, data);
+    const c = g.constituentsAt(26.05, 50.05)![0];
+    expect(c.name).toBe("M2");
+    expect(c.amplitude).toBeGreaterThan(0.49);
+    expect(Math.min(c.phase, 360 - c.phase)).toBeLessThan(0.5);
+    expect(g.constituentsAt(30, 55)).toBeNull();
+  });
+});
