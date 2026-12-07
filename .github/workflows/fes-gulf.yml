@@ -1,35 +1,77 @@
 name: FES2022 Gulf tides
 
-# Runs when this workflow or the extractor changes on the Gulf branch, or by hand.
+# Fetches the 34 global constituent files in parallel, crops the Gulf, merges into a small file for the app.
 on:
   workflow_dispatch:
   push:
     branches: [gulf-v1-foundation]
     paths: [".github/workflows/fes-gulf.yml", "tools/fes/**"]
 
+concurrency:
+  group: fes-gulf
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
 jobs:
-  extract:
+  list:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    outputs:
+      files: ${{ steps.ls.outputs.files }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - id: ls
+        env:
+          AVISO_USER: ${{ secrets.AVISO_USER }}
+          AVISO_PASS: ${{ secrets.AVISO_PASS }}
+        run: echo "files=$(python tools/fes/gulf_extract.py list)" >> "$GITHUB_OUTPUT"
+
+  crop:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        file: ${{ fromJson(needs.list.outputs.files) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install numpy netCDF4
-      - name: Extract Gulf constituents
-        env:
+      - env:
           AVISO_USER: ${{ secrets.AVISO_USER }}
           AVISO_PASS: ${{ secrets.AVISO_PASS }}
-        run: python tools/fes/gulf_extract.py
-      - name: Save log even on failure
-        if: always()
-        run: |
+        run: python tools/fes/gulf_extract.py one "${{ matrix.file }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crop-${{ matrix.file }}
+          path: crops/
+          retention-days: 3
+
+  merge:
+    needs: crop
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install numpy
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: crop-*
+          path: crops/
+          merge-multiple: true
+      - run: python tools/fes/gulf_extract.py merge
+      - run: |
           git config user.name "fes-bot"
           git config user.email "actions@github.com"
-          git add mobile/src/data/fes-gulf || true
+          git add mobile/src/data/fes-gulf
           git commit -m "FES2022 Gulf extract (automated)" || echo "nothing to commit"
-          git pull --rebase -q origin gulf-v1-foundation || true
+          git pull --rebase -q origin gulf-v1-foundation
           git push origin HEAD:gulf-v1-foundation
