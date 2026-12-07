@@ -6,6 +6,9 @@ import { moonName } from "../../core/astro";
 import { C } from "../../theme";
 import { currentHour, useConditions } from "../useConditions";
 import { PlacePicker } from "../spots/PlacePicker";
+import { CraftPicker, SafetyCard } from "./SafetyCard";
+import { CRAFT_NAME, verdict } from "../../core/safety";
+import { usePlace } from "../place";
 import { router } from "expo-router";
 import { Button } from "../../components/ui";
 
@@ -15,6 +18,7 @@ export function NowScreen() {
   return (
     <Screen>
       <PlacePicker />
+      <CraftPicker />
       {state.status === "loading" && <Loading label="أقرأ حالة البحر..." />}
       {state.status === "error" && <ErrorBox message={state.message} onRetry={reload} />}
       {state.status === "ready" && <NowBody scored={state.scored} placeName={place.name} />}
@@ -23,19 +27,23 @@ export function NowScreen() {
 }
 
 function NowBody({ scored, placeName }: { scored: Scored[]; placeName: string }) {
+  const { craft } = usePlace();
   const cur = currentHour(scored);
   if (!cur) return <P mute>لا توجد بيانات لهذه الساعة.</P>;
   const bw = bestWindow(scored);
   const start = scored.indexOf(cur);
   const next = scored.slice(Math.max(0, start - 2), start + 30);
   const r = cur.row;
+  const unsafe = craft !== "shore" && verdict(r, craft, cur.lightK === "night").level === "nogo";
 
   return (
     <>
+      <SafetyCard scored={scored} idx={start} />
       <Card style={{ alignItems: "center" }}>
         <P mute>تقييم الصيد الآن في {placeName}</P>
         <Text style={[st.score, { color: scoreHex(cur.score) }]}>{cur.score}</Text>
         <Text style={[st.label, { color: scoreHex(cur.score) }]}>{scoreLabel(cur.score)}</Text>
+        {unsafe && <P>للسمك، لكن البحر الآن غير مناسب لـ{CRAFT_NAME[craft]}.</P>}
         {bw && (
           <P>
             أفضل وقت اليوم: {fmtTime(bw.row.t)} إلى {fmtTime(+bw.row.t + 2 * 36e5)}

@@ -158,3 +158,19 @@ describe("Gulf-wide tide model", () => {
     expect(tideModelFor({ lat: 24.7, lng: 46.7 })).toBeNull(); // Riyadh
   });
 });
+
+describe("craft safety", () => {
+  it("grades by craft and finds when it worsens", async () => {
+    const { verdict, safeUntil } = await import("../src/core/safety");
+    const row = (wind: number, wave: number, h = 0) => ({ t: new Date(Date.UTC(2026, 11, 7, h)), air: 22, p: 1015, cloud: 0, wind, wdir: 0, gust: wind * 1.3, wave, sst: 24, sl: 0, cur: 0 });
+    const calm = row(10, 0.2);
+    expect(verdict(calm, "kayak").level).toBe("go");
+    expect(verdict(row(16, 0.2), "kayak").level).toBe("caution");
+    expect(verdict(row(16, 0.2), "boat").level).toBe("go");
+    expect(verdict(row(30, 1.0), "jetski").level).toBe("nogo");
+    expect(verdict(calm, "kayak", true).level).toBe("caution");
+    const rows = [row(8, 0.2, 0), row(9, 0.2, 1), row(16, 0.3, 2), row(22, 0.6, 3)];
+    expect(safeUntil(rows, 0, "kayak", () => false)?.getUTCHours()).toBe(2);
+    expect(safeUntil(rows, 0, "boat", () => false)).toBeNull();
+  });
+});

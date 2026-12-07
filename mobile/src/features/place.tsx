@@ -2,6 +2,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { DEFAULT_POINT } from "../lib/config";
 import { spotsStore, tideCalStore, type Spot } from "../lib/local";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import type { Craft } from "../core/safety";
 
 type Place = { name: string; lat: number; lng: number; spotId?: string; tideOffsetMin: number };
 
@@ -10,6 +12,8 @@ type Ctx = {
   spots: Spot[];
   choose: (s: Spot | null) => void;
   reloadSpots: () => Promise<void>;
+  craft: Craft;
+  setCraft: (c: Craft) => void;
 };
 
 const PlaceCtx = createContext<Ctx | null>(null);
@@ -19,6 +23,18 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
   const [place, setPlace] = useState<Place>({ ...DEFAULT_POINT, tideOffsetMin: 0 });
 
   const reloadSpots = useCallback(async () => setSpots(await spotsStore.all()), []);
+
+  // How the angler goes out (shore, boat, jet ski, kayak): remembered on the device.
+  const [craft, setCraftState] = useState<Craft>("shore");
+  useEffect(() => {
+    AsyncStorage.getItem("sa.craft").then((c) => {
+      if (c === "shore" || c === "boat" || c === "jetski" || c === "kayak") setCraftState(c);
+    });
+  }, []);
+  const setCraft = useCallback((c: Craft) => {
+    setCraftState(c);
+    AsyncStorage.setItem("sa.craft", c);
+  }, []);
   useEffect(() => {
     reloadSpots();
   }, [reloadSpots]);
@@ -30,7 +46,7 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const value = useMemo(() => ({ place, spots, choose, reloadSpots }), [place, spots, choose, reloadSpots]);
+  const value = useMemo(() => ({ place, spots, choose, reloadSpots, craft, setCraft }), [place, spots, choose, reloadSpots, craft, setCraft]);
   return <PlaceCtx.Provider value={value}>{children}</PlaceCtx.Provider>;
 }
 
