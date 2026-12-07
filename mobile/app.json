@@ -1,18 +1,18 @@
 {
   "expo": {
     "name": "Specter Angler",
-    "slug": "specter-angler",
-    "scheme": "specterangler",
+    "slug": "gulf-angler",
+    "scheme": "gulfangler",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.spaceexcel.specterangler"
+      "bundleIdentifier": "com.spaceexcel.gulfangler"
     },
     "android": {
-      "package": "com.spaceexcel.specterangler",
+      "package": "com.spaceexcel.gulfangler",
       "adaptiveIcon": {
         "backgroundColor": "#0b1e2d",
         "foregroundImage": "./assets/android-icon-foreground.png",
