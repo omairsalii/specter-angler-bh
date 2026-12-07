@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { crossesLand, edgeIndex, lineSamples, needsLaunch, planLegs } from "../src/core/plan";
+import { crossTrack, fmtDM, xteText, fmtDuration, etaMinutes } from "../src/core/nav";
+import { COUNTRIES, countryById } from "../src/core/countries";
+
+const A = { lat: 26.0, lng: 50.5, name: "البيت" }, L = { lat: 26.0, lng: 50.6, name: "المرفأ" }, B = { lat: 26.1, lng: 50.8, name: "فشت" };
+
+describe("trip legs", () => {
+  it("land to sea goes by car to the launch point, then by sea", () => {
+    const legs = planLegs({ ...A, land: true }, { ...B, land: false }, L)!;
+    expect(legs.map((l) => l.mode)).toEqual(["car", "sea"]);
+    expect(legs[0].to).toBe(L);
+    expect(legs[1].from).toBe(L);
+    expect(legs[1].nm).toBeGreaterThan(10);
+  });
+  it("needs a launch point only when the ground changes", () => {
+    expect(planLegs({ ...A, land: true }, { ...B, land: false }, null)).toBeNull();
+    expect(needsLaunch({ ...A, land: false }, { ...B, land: false })).toBe(false);
+    expect(planLegs({ ...A, land: false }, { ...B, land: false }, null)!.map((l) => l.mode)).toEqual(["sea"]);
+    expect(planLegs({ ...B, land: false }, { ...A, land: true }, L)!.map((l) => l.mode)).toEqual(["sea", "car"]);
+  });
+  it("finds the water's edge and land in the way", () => {
+    expect(edgeIndex([false, false, true, true])).toBe(2);
+    expect(edgeIndex([true, null, false])).toBe(2);
+    expect(edgeIndex([null, null])).toBeNull();
+    expect(crossesLand([true, true, true, false, true, true, true])).toBe(true);
+    expect(crossesLand([false, true, true, true, true, true, false])).toBe(false);
+    expect(lineSamples(A, B, 5)).toHaveLength(5);
+  });
+});
+
+describe("navigation helpers", () => {
+  it("cross-track: right is positive", () => {
+    const a = { lat: 26, lng: 50 }, b = { lat: 27, lng: 50 }; // due north
+    expect(crossTrack(a, b, { lat: 26.5, lng: 50.01 })).toBeGreaterThan(0.9); // east = right
+    expect(crossTrack(a, b, { lat: 26.5, lng: 49.99 })).toBeLessThan(-0.9);
+    expect(xteText(0.01)).toBe("على المسار");
+    expect(xteText(-0.25)).toContain("يسار");
+  });
+  it("marine radio coordinates", () => {
+    expect(fmtDM({ lat: 26.1, lng: 50.55 })).toBe("26°06.000'N 050°33.000'E");
+  });
+  it("durations", () => {
+    expect(fmtDuration(45)).toBe("45 دقيقة");
+    expect(fmtDuration(90)).toBe("1 س 30 د");
+    expect(etaMinutes(18.52, 20)).toBeCloseTo(30, 5);
+  });
+  it("countries", () => {
+    expect(COUNTRIES.map((c) => c.id)).toEqual(["bh", "kw", "sa", "qa", "ae", "om"]);
+    expect(countryById("zz").id).toBe("bh");
+  });
+});

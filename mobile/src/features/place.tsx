@@ -1,9 +1,9 @@
 // The place every screen is looking at: one of the angler's spots, or the default.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { DEFAULT_POINT } from "../lib/config";
 import { spotsStore, tideCalStore, type Spot } from "../lib/local";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Craft } from "../core/safety";
+import { countryById, type Country, type CountryId } from "../core/countries";
 
 type Place = { name: string; lat: number; lng: number; spotId?: string; tideOffsetMin: number };
 
@@ -14,13 +14,31 @@ type Ctx = {
   reloadSpots: () => Promise<void>;
   craft: Craft;
   setCraft: (c: Craft) => void;
+  country: Country;
+  setCountry: (id: CountryId) => void;
 };
 
 const PlaceCtx = createContext<Ctx | null>(null);
 
 export function PlaceProvider({ children }: { children: ReactNode }) {
   const [spots, setSpots] = useState<Spot[]>([]);
-  const [place, setPlace] = useState<Place>({ ...DEFAULT_POINT, tideOffsetMin: 0 });
+  const [country, setCountryState] = useState<Country>(countryById("bh"));
+  const home = (c: Country): Place => ({ name: c.name, lat: c.lat, lng: c.lng, tideOffsetMin: 0 });
+  const [place, setPlace] = useState<Place>(home(countryById("bh")));
+  useEffect(() => {
+    AsyncStorage.getItem("sa.country").then((id) => {
+      if (!id) return;
+      const c = countryById(id);
+      setCountryState(c);
+      setPlace((p) => (p.spotId ? p : home(c)));
+    });
+  }, []);
+  const setCountry = useCallback((id: CountryId) => {
+    const c = countryById(id);
+    setCountryState(c);
+    AsyncStorage.setItem("sa.country", id);
+    setPlace((p) => (p.spotId ? p : home(c)));
+  }, []);
 
   const reloadSpots = useCallback(async () => setSpots(await spotsStore.all()), []);
 
@@ -40,13 +58,16 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
   }, [reloadSpots]);
 
   const choose = useCallback((s: Spot | null) => {
-    if (!s) return setPlace({ ...DEFAULT_POINT, tideOffsetMin: 0 });
+    if (!s) return setPlace(home(country));
     tideCalStore.offsetAt(s.lat, s.lng).then((off) =>
       setPlace({ name: s.name, lat: s.lat, lng: s.lng, spotId: s.id, tideOffsetMin: off }),
     );
-  }, []);
+  }, [country]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const value = useMemo(() => ({ place, spots, choose, reloadSpots, craft, setCraft }), [place, spots, choose, reloadSpots, craft, setCraft]);
+  const value = useMemo(
+    () => ({ place, spots, choose, reloadSpots, craft, setCraft, country, setCountry }),
+    [place, spots, choose, reloadSpots, craft, setCraft, country, setCountry],
+  );
   return <PlaceCtx.Provider value={value}>{children}</PlaceCtx.Provider>;
 }
 

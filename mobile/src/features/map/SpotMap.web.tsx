@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { View } from "react-native";
 import * as maplibregl from "maplibre-gl";
 import type { GeoJSONSource, Map as MLMap, MapMouseEvent } from "maplibre-gl";
@@ -6,6 +6,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import {
   ATTRIBUTION, BASE_STYLE, DEPTH_TILES, GULF_START, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
+  CAR_FILTER, SEA_FILTER, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
 // Arabic labels need the RTL text plugin in maplibre-gl JS (native SDKs shape Arabic themselves).
@@ -22,9 +23,24 @@ function ensureRtl() {
   }
 }
 
-export default function SpotMap({ spots, selectedId, pending, seamarks, depth, focus, me, route, follow, fit, onPressMap, onPressSpot }: SpotMapProps) {
+export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
+  { spots, selectedId, pending, seamarks, depth, focus, home, me, route, follow, fit, legs, marks, onPressMap, onPressSpot },
+  ref,
+) {
   const host = useRef<HTMLDivElement | null>(null);
   const map = useRef<MLMap | null>(null);
+  useImperativeHandle(ref, () => ({
+    waterAt: async (pts) => {
+      const m = map.current;
+      if (!m || !ready.current || !m.getLayer(WATER_LAYER)) return pts.map(() => null);
+      const { clientWidth: w, clientHeight: h } = m.getContainer();
+      return pts.map((p) => {
+        const px = m.project([p.lng, p.lat]);
+        if (px.x < 0 || px.y < 0 || px.x > w || px.y > h) return null;
+        return m.queryRenderedFeatures(px, { layers: [WATER_LAYER] }).length > 0;
+      });
+    },
+  }));
   const ready = useRef(false);
   const syncRef = useRef<() => void>(() => {});
   const cb = useRef({ onPressMap, onPressSpot });
@@ -36,8 +52,8 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, depth, f
     const m = new maplibregl.Map({
       container: host.current,
       style: BASE_STYLE,
-      center: GULF_START.center,
-      zoom: GULF_START.zoom,
+      center: home ? [home.lng, home.lat] : GULF_START.center,
+      zoom: home?.zoom ?? GULF_START.zoom,
       attributionControl: false,
     });
     m.addControl(new maplibregl.NavigationControl({ showCompass: true }), "top-left");
@@ -48,6 +64,11 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, depth, f
       m.addLayer({ id: "depth-layer", type: "raster", source: "depth", paint: { "raster-opacity": 0.55 }, layout: { visibility: "none" } });
       m.addSource("seamarks", { type: "raster", tiles: SEAMARK_TILES, tileSize: 256, maxzoom: 18 });
       m.addLayer({ id: "seamarks-layer", type: "raster", source: "seamarks" });
+      m.addSource("legs", { type: "geojson", data: legsGeoJSON([]) });
+      m.addLayer({ id: "legs-car", type: "line", source: "legs", filter: CAR_FILTER as never, paint: CAR_LINE_PAINT as never });
+      m.addLayer({ id: "legs-sea", type: "line", source: "legs", filter: SEA_FILTER as never, paint: SEA_LINE_PAINT as never });
+      m.addSource("marks", { type: "geojson", data: marksGeoJSON([]) });
+      m.addLayer({ id: "marks-circle", type: "circle", source: "marks", paint: MARK_CIRCLE_PAINT as never });
       m.addSource("route", { type: "geojson", data: routeGeoJSON(null) });
       m.addLayer({ id: "route-line", type: "line", source: "route", paint: ROUTE_LINE_PAINT as never });
       m.addSource("pending", { type: "geojson", data: pendingGeoJSON(null) });
@@ -90,12 +111,14 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, depth, f
       (m.getSource("pending") as GeoJSONSource | undefined)?.setData(pendingGeoJSON(pending));
       (m.getSource("me") as GeoJSONSource | undefined)?.setData(meGeoJSON(me));
       (m.getSource("route") as GeoJSONSource | undefined)?.setData(routeGeoJSON(route));
+      (m.getSource("legs") as GeoJSONSource | undefined)?.setData(legsGeoJSON(legs));
+      (m.getSource("marks") as GeoJSONSource | undefined)?.setData(marksGeoJSON(marks));
       m.setLayoutProperty("seamarks-layer", "visibility", seamarks ? "visible" : "none");
       m.setLayoutProperty("depth-layer", "visibility", depth ? "visible" : "none");
     };
     syncRef.current = sync;
     sync();
-  }, [spots, selectedId, pending, seamarks, depth, me, route]);
+  }, [spots, selectedId, pending, seamarks, depth, me, route, legs, marks]);
 
   useEffect(() => {
     if (fit) map.current?.fitBounds(fitBox(fit) as [number, number, number, number], { padding: FIT_PADDING, duration: 800 });
@@ -107,7 +130,7 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, depth, f
   }, [me]);
 
   useEffect(() => {
-    if (focus) map.current?.flyTo({ center: [focus.lng, focus.lat], zoom: 13, duration: 800 });
+    if (focus) map.current?.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom ?? 13, duration: 800 });
   }, [focus]);
 
   return (
@@ -115,4 +138,4 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, depth, f
       <div ref={host} style={{ position: "absolute", inset: 0 }} />
     </View>
   );
-}
+});

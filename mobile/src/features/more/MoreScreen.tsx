@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
 import { H1, Screen } from "../../components/ui";
 import { C } from "../../theme";
+import { usePlace } from "../place";
 
 const ITEMS: { title: string; sub: string; href: Href }[] = [
   { title: "ماذا أربط؟", sub: "الطعم واللون والوزن والخيط حسب ظروف البحر الآن", href: "/rig" },
@@ -13,10 +14,12 @@ const ITEMS: { title: string; sub: string; href: Href }[] = [
 ];
 
 export function MoreScreen() {
+  const { country } = usePlace();
+  const items = [{ title: "الدولة", sub: country.name, href: "/country" as Href }, ...ITEMS];
   return (
     <Screen>
       <H1>المزيد</H1>
-      {ITEMS.map((it) => (
+      {items.map((it) => (
         <Pressable key={it.title} style={({ pressed }) => [st.row, pressed && { opacity: 0.7 }]} onPress={() => router.navigate(it.href)} accessibilityRole="link">
           <View style={{ flex: 1 }}>
             <Text style={st.t}>{it.title}</Text>

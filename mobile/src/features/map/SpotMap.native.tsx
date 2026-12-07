@@ -1,15 +1,35 @@
-import { useEffect, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { StyleSheet } from "react-native";
-import { Camera, GeoJSONSource, Layer, Map, RasterSource, type CameraRef } from "@maplibre/maplibre-react-native";
+import { Camera, GeoJSONSource, Layer, Map, RasterSource, type CameraRef, type MapRef } from "@maplibre/maplibre-react-native";
 import {
   BASE_STYLE, DEPTH_TILES, GULF_START, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
+  CAR_FILTER, SEA_FILTER, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
-export default function SpotMap({ spots, selectedId, pending, seamarks, depth, focus, me, route, follow, fit, onPressMap, onPressSpot }: SpotMapProps) {
+export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
+  { spots, selectedId, pending, seamarks, depth, focus, home, me, route, follow, fit, legs, marks, onPressMap, onPressSpot },
+  ref,
+) {
   const cam = useRef<CameraRef>(null);
+  const map = useRef<MapRef>(null);
+  useImperativeHandle(ref, () => ({
+    waterAt: async (pts) =>
+      Promise.all(
+        pts.map(async (p) => {
+          try {
+            const px = await map.current?.project([p.lng, p.lat]);
+            if (!px) return null;
+            const f = await map.current?.queryRenderedFeatures(px, { layers: [WATER_LAYER] });
+            return f ? f.length > 0 : null;
+          } catch {
+            return null;
+          }
+        }),
+      ),
+  }));
   useEffect(() => {
-    if (focus) cam.current?.flyTo({ center: [focus.lng, focus.lat], zoom: 13, duration: 800 });
+    if (focus) cam.current?.flyTo({ center: [focus.lng, focus.lat], zoom: focus.zoom ?? 13, duration: 800 });
   }, [focus]);
   useEffect(() => {
     if (fit) cam.current?.fitBounds(fitBox(fit), { padding: FIT_PADDING, duration: 800 });
@@ -22,6 +42,7 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, depth, f
 
   return (
     <Map
+      ref={map}
       style={StyleSheet.absoluteFill}
       mapStyle={BASE_STYLE}
       // Under RTL the native SDK mirrors left/right, so we keep everything on the same (start) edge,
@@ -37,7 +58,7 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, depth, f
         onPressMap({ lat, lng });
       }}
     >
-      <Camera ref={cam} initialViewState={{ center: GULF_START.center, zoom: GULF_START.zoom }} />
+      <Camera ref={cam} initialViewState={{ center: home ? [home.lng, home.lat] : GULF_START.center, zoom: home?.zoom ?? GULF_START.zoom }} />
       {depth && (
         <RasterSource id="depth" tiles={DEPTH_TILES} tileSize={256} maxzoom={12}>
           <Layer id="depth-layer" type="raster" paint={{ "raster-opacity": 0.55 }} />
@@ -48,6 +69,13 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, depth, f
           <Layer id="seamarks-layer" type="raster" paint={{ "raster-opacity": 1 }} />
         </RasterSource>
       )}
+      <GeoJSONSource id="legs" data={legsGeoJSON(legs)}>
+        <Layer id="legs-car" type="line" filter={CAR_FILTER as never} paint={CAR_LINE_PAINT as never} />
+        <Layer id="legs-sea" type="line" filter={SEA_FILTER as never} paint={SEA_LINE_PAINT as never} />
+      </GeoJSONSource>
+      <GeoJSONSource id="marks" data={marksGeoJSON(marks)}>
+        <Layer id="marks-circle" type="circle" paint={MARK_CIRCLE_PAINT as never} />
+      </GeoJSONSource>
       <GeoJSONSource id="route" data={routeGeoJSON(route)}>
         <Layer id="route-line" type="line" paint={ROUTE_LINE_PAINT as never} />
       </GeoJSONSource>
@@ -75,4 +103,4 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, depth, f
       </GeoJSONSource>
     </Map>
   );
-}
+});

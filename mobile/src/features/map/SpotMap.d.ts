@@ -1,4 +1,5 @@
 // Platform files: SpotMap.native.tsx (MapLibre Native) and SpotMap.web.tsx (maplibre-gl).
-import type { SpotMapProps } from "./mapConfig";
-declare const SpotMap: (props: SpotMapProps) => React.JSX.Element;
+import type { ForwardRefExoticComponent, RefAttributes } from "react";
+import type { SpotMapHandle, SpotMapProps } from "./mapConfig";
+declare const SpotMap: ForwardRefExoticComponent<SpotMapProps & RefAttributes<SpotMapHandle>>;
 export default SpotMap;

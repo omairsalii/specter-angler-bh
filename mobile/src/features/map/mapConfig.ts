@@ -25,7 +25,9 @@ export type SpotMapProps = {
   pending?: { lat: number; lng: number } | null;
   seamarks: boolean;
   depth: boolean;
-  focus?: { lat: number; lng: number; key: string } | null;
+  focus?: { lat: number; lng: number; key: string; zoom?: number } | null;
+  /** Where the map opens (the chosen country). */
+  home?: { lat: number; lng: number; zoom: number };
   /** Live position of the angler, drawn as a blue dot. */
   me?: { lat: number; lng: number } | null;
   /** While guiding to a spot: a dashed line from the angler to it, and the camera follows the angler. */
@@ -33,6 +35,10 @@ export type SpotMapProps = {
   follow?: boolean;
   /** Fit both points on screen once (start of guidance). */
   fit?: { a: { lat: number; lng: number }; b: { lat: number; lng: number }; key: string } | null;
+  /** Planned legs: car legs dashed grey, sea legs solid. */
+  legs?: { from: { lat: number; lng: number }; to: { lat: number; lng: number }; mode: "car" | "sea" }[];
+  /** Start, launch point and man-overboard marks. */
+  marks?: { lat: number; lng: number; kind: "start" | "launch" | "mob" }[];
   onPressMap: (p: { lat: number; lng: number }) => void;
   onPressSpot: (id: string) => void;
 };
@@ -105,3 +111,41 @@ export const fitBox = (f: NonNullable<SpotMapProps["fit"]>): [number, number, nu
 ];
 // Room for the pills on top and the guidance sheet at the bottom.
 export const FIT_PADDING = { top: 220, right: 40, bottom: 300, left: 40 };
+
+export function legsGeoJSON(legs: SpotMapProps["legs"]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: (legs ?? []).map((l) => ({
+      type: "Feature",
+      properties: { mode: l.mode },
+      geometry: { type: "LineString", coordinates: [[l.from.lng, l.from.lat], [l.to.lng, l.to.lat]] },
+    })),
+  };
+}
+
+export function marksGeoJSON(marks: SpotMapProps["marks"]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: (marks ?? []).map((m) => ({ type: "Feature", properties: { kind: m.kind }, geometry: { type: "Point", coordinates: [m.lng, m.lat] } })),
+  };
+}
+
+export const CAR_FILTER = ["==", ["get", "mode"], "car"] as const;
+export const SEA_FILTER = ["==", ["get", "mode"], "sea"] as const;
+export const CAR_LINE_PAINT = { "line-color": "#8aa4b8", "line-width": 3, "line-dasharray": [1, 1.5] } as const;
+export const SEA_LINE_PAINT = { "line-color": "#2bb3c0", "line-width": 4 } as const;
+export const MARK_CIRCLE_PAINT = {
+  "circle-radius": 8,
+  "circle-color": ["match", ["get", "kind"], "start", "#ffffff", "launch", "#f39c12", "mob", "#e74c3c", "#ffffff"],
+  "circle-stroke-width": 3,
+  "circle-stroke-color": ["match", ["get", "kind"], "start", "#3b82f6", "#ffffff"],
+} as const;
+
+/** Base-map layer that holds sea, lakes and lagoons (OpenMapTiles "water"). */
+export const WATER_LAYER = "water";
+
+/** What the map component can answer for the screen. */
+export type SpotMapHandle = {
+  /** For each point: is it water on the base map? null when it is off screen or not drawn yet. */
+  waterAt: (pts: { lat: number; lng: number }[]) => Promise<(boolean | null)[]>;
+};
