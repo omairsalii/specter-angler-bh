@@ -49,7 +49,15 @@ def main():
     cls = np.full(grid.shape, -1, dtype=np.int16)
     for i in range(len(BANDS) - 1):
         cls[(grid > 0) & (grid >= BANDS[i]) & (grid < BANDS[i + 1])] = i
+    # Shoals that dry at low water (GEBCO elevation 0..+3 m): fasht and sandbanks. On real land
+    # this band sits under the base map's land colour, so only the sea-side shoals stand out.
+    zr = z[::-1]
+    cls[(grid <= 0) & (zr >= 0) & (zr <= 3)] = 99
     feats = []
+    dry = [shape(g) for g, v in rasterio.features.shapes(cls, mask=(cls == 99), transform=tr) if v == 99]
+    if dry:
+        u = unary_union(dry).simplify(0.003, preserve_topology=True)
+        feats.append({"type": "Feature", "properties": {"b": -1, "from": -3, "to": 0}, "geometry": round_geom(mapping(u))})
     for i in range(len(BANDS) - 1):
         polys = [shape(g) for g, v in rasterio.features.shapes(cls, mask=(cls == i), transform=tr) if v == i]
         if not polys:
