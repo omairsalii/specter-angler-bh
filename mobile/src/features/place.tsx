@@ -28,7 +28,7 @@ export function PlaceProvider({ children }: { children: ReactNode }) {
   const [craft, setCraftState] = useState<Craft>("shore");
   useEffect(() => {
     AsyncStorage.getItem("sa.craft").then((c) => {
-      if (c === "shore" || c === "boat" || c === "jetski" || c === "kayak") setCraftState(c);
+      if (c === "shore" || c === "boat" || c === "yacht" || c === "jetski" || c === "kayak") setCraftState(c);
     });
   }, []);
   const setCraft = useCallback((c: Craft) => {

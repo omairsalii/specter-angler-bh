@@ -168,6 +168,9 @@ describe("craft safety", () => {
     expect(verdict(row(16, 0.2), "kayak").level).toBe("caution");
     expect(verdict(row(16, 0.2), "boat").level).toBe("go");
     expect(verdict(row(30, 1.0), "jetski").level).toBe("nogo");
+    expect(verdict(row(30, 1.0), "yacht").level).toBe("go");
+    expect(verdict(row(40, 1.6), "yacht").level).toBe("caution");
+    expect(verdict(row(65, 1.0), "yacht").level).toBe("nogo");
     expect(verdict(calm, "kayak", true).level).toBe("caution");
     const rows = [row(8, 0.2, 0), row(9, 0.2, 1), row(16, 0.3, 2), row(22, 0.6, 3)];
     expect(safeUntil(rows, 0, "kayak", () => false)?.getUTCHours()).toBe(2);

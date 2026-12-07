@@ -2,11 +2,12 @@
 // and the angler must still check the official marine forecast before going out.
 import type { Row } from "./conditions";
 
-export type Craft = "shore" | "boat" | "jetski" | "kayak";
+export type Craft = "shore" | "boat" | "yacht" | "jetski" | "kayak";
 
 export const CRAFT_NAME: Record<Craft, string> = {
   shore: "من الشاطئ",
   boat: "قارب",
+  yacht: "يخت",
   jetski: "جتسكي",
   kayak: "كاياك",
 };
@@ -19,6 +20,7 @@ type Limits = { wind: [number, number]; gust: [number, number]; wave: [number, n
 export const LIMITS: Record<Craft, Limits> = {
   shore: { wind: [30, 45], gust: [45, 60], wave: [1.2, 1.8] }, // rocks and breakwaters get dangerous in big swell
   boat: { wind: [25, 35], gust: [35, 45], wave: [0.9, 1.5] }, // small open boat (under ~8 m)
+  yacht: { wind: [37, 63], gust: [50, 75], wave: [1.5, 2.5] }, // larger vessel: caution from 20 kn (small-craft advisory), no-go from 34 kn (gale)
   jetski: { wind: [20, 28], gust: [28, 38], wave: [0.5, 0.9] },
   kayak: { wind: [12, 18], gust: [18, 25], wave: [0.3, 0.5] },
 };
