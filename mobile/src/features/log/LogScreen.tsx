@@ -1,0 +1,237 @@
+import { memo, useCallback, useEffect, useState } from "react";
+import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import * as ImagePicker from "expo-image-picker";
+import { Button, Card, H2, P, Screen } from "../../components/ui";
+import { COLORS, FISH, LURES, MAX_PHOTOS, fishName } from "../../core/catalog";
+import { moonName } from "../../core/astro";
+import { scoreHex } from "../../core/score";
+import { tripsStore, type Trip } from "../../lib/local";
+import { PICKER_BASE64, dropPhoto, keepPhoto } from "../../lib/photos";
+import { C } from "../../theme";
+import { usePlace } from "../place";
+import { PlacePicker } from "../spots/PlacePicker";
+import { currentHour, useConditions } from "../useConditions";
+
+const fmtDate = (t: number) =>
+  new Date(t).toLocaleString("ar-BH-u-nu-latn", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+export function LogScreen() {
+  const [trips, setTrips] = useState<Trip[]>([]);
+  const [open, setOpen] = useState(false);
+  const reload = useCallback(async () => setTrips(await tripsStore.all()), []);
+  useEffect(() => {
+    reload();
+  }, [reload]);
+
+  const remove = (t: Trip) => {
+    const go = async () => {
+      const gone = await tripsStore.remove(t.id);
+      gone?.photos.forEach(dropPhoto);
+      reload();
+    };
+    if (Platform.OS === "web") return void go();
+    Alert.alert("حذف الرحلة", "تحذف الرحلة وصورها من جهازك. هل أنت متأكد؟", [
+      { text: "إلغاء", style: "cancel" },
+      { text: "حذف", style: "destructive", onPress: go },
+    ]);
+  };
+
+  const caught = trips.reduce((n, t) => n + (t.fish ? t.count : 0), 0);
+
+  return (
+    <Screen>
+      <H2>سجلي</H2>
+      {!open ? (
+        <Button title="+ سجل رحلة" onPress={() => setOpen(true)} />
+      ) : (
+        <NewTrip onDone={() => { setOpen(false); reload(); }} onCancel={() => setOpen(false)} />
+      )}
+
+      {trips.length > 0 && (
+        <P mute>
+          عدد الرحلات: {trips.length} · الأسماك المسجلة: {caught}
+        </P>
+      )}
+      {trips.length === 0 && !open && <P mute>لا توجد رحلات بعد. سجل رحلتك القادمة، وتحفظ ظروف البحر معها تلقائيا.</P>}
+      {trips.map((t) => (
+        <TripCard key={t.id} t={t} onDelete={() => remove(t)} />
+      ))}
+    </Screen>
+  );
+}
+
+function NewTrip({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
+  const { place } = usePlace();
+  const { state } = useConditions();
+  const [lure, setLure] = useState(LURES[0]);
+  const [color, setColor] = useState(COLORS[0]);
+  const [fish, setFish] = useState("");
+  const [count, setCount] = useState(0);
+  const [note, setNote] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  const addPhotos = async (camera: boolean) => {
+    const left = MAX_PHOTOS - photos.length;
+    if (left <= 0) return;
+    if (camera && Platform.OS !== "web") {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert("الكاميرا", "اسمح للتطبيق باستخدام الكاميرا من إعدادات الجوال لالتقاط صور الرحلة.");
+        return;
+      }
+    }
+    const opts: ImagePicker.ImagePickerOptions = {
+      mediaTypes: ["images"],
+      quality: 0.6,
+      base64: PICKER_BASE64,
+      allowsMultipleSelection: !camera,
+      selectionLimit: left,
+    };
+    const res = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+    if (res.canceled) return;
+    const kept = await Promise.all(
+      res.assets.slice(0, left).map((a) => keepPhoto(PICKER_BASE64 && a.base64 ? `data:${a.mimeType ?? "image/jpeg"};base64,${a.base64}` : a.uri)),
+    );
+    setPhotos((p) => [...p, ...kept].slice(0, MAX_PHOTOS));
+  };
+
+  const save = async () => {
+    setBusy(true);
+    const cur = state.status === "ready" ? currentHour(state.scored) : null;
+    await tripsStore.add({
+      at: Date.now(),
+      spotId: place.spotId,
+      spotName: place.name,
+      lat: place.lat,
+      lng: place.lng,
+      lure, color, fish, count: fish ? Math.max(1, count) : 0, note: note.trim(), photos,
+      conditions: cur
+        ? { score: cur.score, tideState: cur.tideState, wind: cur.row.wind, wave: cur.row.wave, sst: cur.row.sst, moon: moonName(cur.moon) }
+        : undefined,
+    });
+    setBusy(false);
+    onDone();
+  };
+
+  return (
+    <Card>
+      <H2>رحلة جديدة</H2>
+      <P mute>المكان</P>
+      <PlacePicker />
+      <Choice label="نوع الطعم" options={LURES} value={lure} onChange={setLure} />
+      <Choice label="اللون" options={COLORS} value={color} onChange={setColor} />
+      <Choice
+        label="النوع المصطاد"
+        options={["", ...FISH.map((f) => f.id), "other"]}
+        render={fishName}
+        value={fish}
+        onChange={(v) => { setFish(v); if (v && !count) setCount(1); }}
+      />
+      {!!fish && (
+        <View style={st.counter}>
+          <P>العدد</P>
+          <Pressable style={st.step} onPress={() => setCount((c) => Math.max(1, c - 1))} accessibilityLabel="أنقص"><Text style={st.stepT}>−</Text></Pressable>
+          <Text style={st.count}>{Math.max(1, count)}</Text>
+          <Pressable style={st.step} onPress={() => setCount((c) => Math.max(1, c) + 1)} accessibilityLabel="زد"><Text style={st.stepT}>+</Text></Pressable>
+        </View>
+      )}
+      <P mute>ملاحظات</P>
+      <TextInput
+        style={st.in}
+        multiline
+        placeholder="مثلا: ضربات قرب نهاية الكاسر مع بداية المد"
+        placeholderTextColor={C.mute}
+        value={note}
+        onChangeText={setNote}
+      />
+      <P mute>صور الرحلة (حتى {MAX_PHOTOS})</P>
+      <View style={st.row}>
+        <View style={{ flex: 1 }}><Button title="📷 التقط صورة" kind="ghost" onPress={() => addPhotos(true)} /></View>
+        <View style={{ flex: 1 }}><Button title="🖼️ من الألبوم" kind="ghost" onPress={() => addPhotos(false)} /></View>
+      </View>
+      {photos.length > 0 && (
+        <View style={st.thumbs}>
+          {photos.map((u, i) => (
+            <Pressable key={u.slice(-40) + i} onPress={() => { dropPhoto(u); setPhotos((p) => p.filter((_, j) => j !== i)); }} accessibilityLabel="احذف الصورة">
+              <Image source={{ uri: u }} style={st.thumb} />
+              <Text style={st.x}>✕</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
+      <P mute>تحفظ ظروف البحر لحظة التسجيل تلقائيا مع الرحلة.</P>
+      <View style={st.row}>
+        <View style={{ flex: 1 }}><Button title={busy ? "جار الحفظ..." : "احفظ الرحلة"} onPress={busy ? () => {} : save} /></View>
+        <View style={{ flex: 1 }}><Button title="إلغاء" kind="ghost" onPress={() => { photos.forEach(dropPhoto); onCancel(); }} /></View>
+      </View>
+    </Card>
+  );
+}
+
+function Choice<T extends string>({ label, options, value, onChange, render = (v) => v }: {
+  label: string; options: T[]; value: T; onChange: (v: T) => void; render?: (v: T) => string;
+}) {
+  return (
+    <View style={{ gap: 6 }}>
+      <P mute>{label}</P>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+        {options.map((o) => (
+          <Pressable key={o || "none"} onPress={() => onChange(o)} style={[st.opt, o === value && st.optOn]} accessibilityState={{ selected: o === value }}>
+            <Text style={[st.optT, o === value && { color: "#04121c" }]}>{render(o)}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+const TripCard = memo(function TripCard({ t, onDelete }: { t: Trip; onDelete: () => void }) {
+  const c = t.conditions;
+  return (
+    <Card>
+      <View style={st.row}>
+        <View style={{ flex: 1 }}>
+          <Text style={st.title}>{t.spotName}</Text>
+          <Text style={st.sub}>{fmtDate(t.at)}</Text>
+        </View>
+        {c && <Text style={[st.badge, { color: scoreHex(c.score), borderColor: scoreHex(c.score) }]}>{c.score}</Text>}
+      </View>
+      <P>
+        {t.fish ? `${fishName(t.fish)} × ${t.count}` : "لم أصطد شيئا"} · {t.lure} · {t.color}
+      </P>
+      {!!t.note && <P mute>{t.note}</P>}
+      {c && (
+        <P mute>
+          {c.tideState} · ريح {c.wind != null ? Math.round(c.wind) : "—"} كم/س · موج {c.wave != null ? c.wave.toFixed(1) : "—"} م · {c.moon}
+        </P>
+      )}
+      {t.photos.length > 0 && (
+        <View style={st.thumbs}>
+          {t.photos.map((u, i) => <Image key={i} source={{ uri: u }} style={st.photo} />)}
+        </View>
+      )}
+      <Pressable onPress={onDelete} accessibilityRole="button"><Text style={st.del}>حذف</Text></Pressable>
+    </Card>
+  );
+});
+
+const st = StyleSheet.create({
+  row: { flexDirection: "row", gap: 8, alignItems: "center" },
+  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontSize: 15, minHeight: 64, textAlign: "right" },
+  opt: { borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: C.bg },
+  optOn: { backgroundColor: C.accent, borderColor: C.accent },
+  optT: { color: C.text, fontSize: 13, fontWeight: "600" },
+  counter: { flexDirection: "row", alignItems: "center", gap: 12 },
+  step: { width: 36, height: 36, borderRadius: 18, borderWidth: 1, borderColor: C.accent, alignItems: "center", justifyContent: "center" },
+  stepT: { color: C.accent, fontSize: 20, fontWeight: "700" },
+  count: { color: C.text, fontSize: 18, fontWeight: "700", minWidth: 24, textAlign: "center" },
+  thumbs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  thumb: { width: 72, height: 72, borderRadius: 10 },
+  x: { position: "absolute", top: 2, end: 6, color: "#fff", fontWeight: "800", textShadowColor: "#000", textShadowRadius: 3 },
+  photo: { width: 96, height: 96, borderRadius: 10 },
+  title: { color: C.text, fontSize: 16, fontWeight: "700", textAlign: "left" },
+  sub: { color: C.mute, fontSize: 13, textAlign: "left" },
+  badge: { fontSize: 18, fontWeight: "800", borderWidth: 2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
+  del: { color: C.bad, fontWeight: "600", textAlign: "left", marginTop: 4 },
+});

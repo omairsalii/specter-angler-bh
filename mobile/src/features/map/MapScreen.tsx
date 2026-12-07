@@ -56,6 +56,9 @@ export function MapScreen() {
       {!pending && !sel && (
         <View style={st.sheet}>
           <Text style={st.hint}>اضغط على الخريطة في أي مكان لتضيف نقطة صيد خاصة بك.</Text>
+          <Pressable onPress={() => router.navigate("/spots")} accessibilityRole="link">
+            <Text style={st.link}>إدارة نقاطي ({spots.length})</Text>
+          </Pressable>
           {spots.length > 0 && (
             <View style={st.chips}>
               {spots.slice(0, 6).map((s) => (
@@ -112,6 +115,7 @@ const st = StyleSheet.create({
     borderWidth: 1, borderColor: C.line, padding: 16, gap: 8,
   },
   hint: { color: C.text, fontSize: 15, textAlign: "left" },
+  link: { color: C.accent, fontSize: 14, fontWeight: "600", textAlign: "left" },
   title: { color: C.text, fontSize: 18, fontWeight: "700", textAlign: "left" },
   coords: { color: C.mute, fontSize: 13, textAlign: "left", writingDirection: "ltr" },
   note: { color: C.mute, fontSize: 13, textAlign: "left" },

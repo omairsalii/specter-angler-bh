@@ -40,7 +40,14 @@
         }
       ],
       "expo-secure-store",
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "يستخدم التطبيق الكاميرا لالتقاط صور رحلات الصيد في سجلك.",
+          "photosPermission": "يستخدم التطبيق صورك لإضافة صور رحلات الصيد إلى سجلك."
+        }
+      ]
     ],
     "extra": {
       "supportsRTL": true,

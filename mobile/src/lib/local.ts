@@ -51,3 +51,46 @@ export const tideCalStore = {
     return Math.round(c.offs.reduce((a, b) => a + b, 0) / c.offs.length);
   },
 };
+
+// ---------------------------------------------------------------- trip log
+export type TripConditions = {
+  score: number;
+  tideState: string;
+  wind: number | null;
+  wave: number | null;
+  sst: number | null;
+  moon: string;
+};
+
+export type Trip = {
+  id: string;
+  at: number; // when the trip happened
+  spotId?: string;
+  spotName: string;
+  lat: number;
+  lng: number;
+  lure: string;
+  color: string;
+  fish: string; // species id, "other" or "" (nothing caught)
+  count: number;
+  note: string;
+  photos: string[]; // local file URIs (data URLs on web preview)
+  conditions?: TripConditions;
+  createdAt: number;
+};
+
+export const tripsStore = {
+  all: () => read<Trip[]>("sa.trips", []),
+  async add(t: Omit<Trip, "id" | "createdAt">) {
+    const trip: Trip = { ...t, id: newId(), createdAt: Date.now() };
+    const list = await tripsStore.all();
+    await write("sa.trips", [trip, ...list].sort((a, b) => b.at - a.at));
+    return trip;
+  },
+  async remove(id: string) {
+    const list = await tripsStore.all();
+    const gone = list.find((t) => t.id === id);
+    await write("sa.trips", list.filter((t) => t.id !== id));
+    return gone;
+  },
+};

@@ -19,7 +19,8 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: "الآن", tabBarIcon: icon("◉") }} />
       <Tabs.Screen name="map" options={{ title: "الخريطة", tabBarIcon: icon("⌖") }} />
       <Tabs.Screen name="tide" options={{ title: "المد", tabBarIcon: icon("〰") }} />
-      <Tabs.Screen name="spots" options={{ title: "نقاطي", tabBarIcon: icon("⚑") }} />
+      <Tabs.Screen name="log" options={{ title: "سجلي", tabBarIcon: icon("✎") }} />
+      <Tabs.Screen name="spots" options={{ href: null, title: "نقاطي" }} />
       <Tabs.Screen name="account" options={{ title: "حسابي", tabBarIcon: icon("☺") }} />
     </Tabs>
   );

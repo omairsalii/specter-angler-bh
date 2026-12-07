@@ -11,6 +11,8 @@
     "@types/geojson": "^7946.0.16",
     "expo": "~58.1.1",
     "expo-constants": "~58.0.16",
+    "expo-file-system": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
     "expo-linking": "~58.0.17",
     "expo-localization": "~58.0.5",
     "expo-router": "~58.0.34",
