@@ -140,3 +140,21 @@ describe("FES grid interpolation", () => {
     expect(g.constituentsAt(30, 55)).toBeNull();
   });
 });
+
+describe("Gulf-wide tide model", () => {
+  it("gauge in Bahrain, FES elsewhere in the Gulf, nothing inland", async () => {
+    const { ensureFes, tideModelFor } = await import("../src/core/tide");
+    await ensureFes();
+    expect(tideModelFor({ lat: 26.2, lng: 50.6 })?.kind).toBe("gauge");
+    const dubai = tideModelFor({ lat: 25.27, lng: 55.28 });
+    expect(dubai?.kind).toBe("model");
+    const a = Date.parse("2026-12-07T00:00:00+04:00");
+    const ex = dubai!.extremes(a, a + 864e5);
+    expect(ex.length).toBeGreaterThanOrEqual(3);
+    expect(ex.length).toBeLessThanOrEqual(5);
+    const range = Math.max(...ex.map((e) => e.h)) - Math.min(...ex.map((e) => e.h));
+    expect(range).toBeGreaterThan(0.3);
+    expect(range).toBeLessThan(3);
+    expect(tideModelFor({ lat: 24.7, lng: 46.7 })).toBeNull(); // Riyadh
+  });
+});

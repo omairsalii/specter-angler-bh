@@ -1,8 +1,9 @@
-// Harmonic tide prediction. Today: Mina Salman (TICON-4, 50 constituents) for the Bahrain coast.
-// Later: FES2022 grid for the whole Gulf, behind the same interface.
+// Harmonic tide prediction: Mina Salman gauge (TICON-4, 50 constituents) for the Bahrain coast,
+// FES2022 grid for the rest of the Gulf. Screens use tideModelFor(); the Mina-only helpers stay for tests.
 import { createTidePredictor } from "@neaps/tide-predictor";
 import mina from "../data/mina-salman.json";
 import { kmBetween, type LatLng } from "./geo";
+import type { FesGrid } from "./fesGrid";
 
 export type TideExtreme = { type: "high" | "low"; t: Date; h: number };
 
@@ -50,3 +51,66 @@ export function tideCoefficient(dayStart: number, yearRange: { min: number; max:
 }
 
 export const distanceToStation = (p: LatLng, s: TideStation = MINA_SALMAN) => kmBetween(p, s);
+
+// ---------------------------------------------------------------- Gulf-wide model
+// One interface for every place: the Mina Salman gauge where it applies (most accurate for Bahrain),
+// otherwise the FES2022 grid (whole Gulf and Gulf of Oman, offline). Per-spot calibration shifts either.
+
+export type TideModel = {
+  kind: "gauge" | "model";
+  name: string;
+  km?: number; // distance to the gauge
+  level: (t: Date | number, offMin?: number) => number;
+  extremes: (start: Date | number, end: Date | number, offMin?: number) => TideExtreme[];
+};
+
+type Predictor = ReturnType<typeof createTidePredictor>;
+
+function wrap(p: Predictor, kind: TideModel["kind"], name: string, km?: number): TideModel {
+  return {
+    kind, name, km,
+    level: (t, off = 0) => p.getWaterLevelAtTime({ time: new Date(+t - off * 6e4) }).level,
+    extremes: (a, b, off = 0) => {
+      const n = off * 6e4;
+      return p
+        .getExtremesPrediction({ start: new Date(+a - n), end: new Date(+b - n) })
+        .map((s: { high: boolean; time: Date; level: number }) => ({ type: s.high ? "high" : "low", t: new Date(+s.time + n), h: s.level }));
+    },
+  };
+}
+
+const GAUGE_MODEL = wrap(minaPredictor, "gauge", MINA_SALMAN.name);
+
+let fes: FesGrid | null = null;
+let fesLoading: Promise<FesGrid | null> | null = null;
+const fesCache = new Map<string, TideModel | null>();
+
+/** Load the FES grid once (bundled with the app). Safe to call many times. */
+export function ensureFes(): Promise<FesGrid | null> {
+  if (fes) return Promise.resolve(fes);
+  if (!fesLoading) {
+    fesLoading = import("./fesLoad")
+      .then((m) => m.loadFes())
+      .then((g) => (fes = g))
+      .catch(() => {
+        fesLoading = null; // retry next time
+        return null;
+      });
+  }
+  return fesLoading;
+}
+
+export const FES_ATTRIBUTION =
+  "المد خارج البحرين من نموذج FES2022 الذي أنتجته LEGOS وNOVELTIS وCLS بتمويل من CNES، ويوزعه AVISO+ (aviso.altimetry.fr). عدلناه بقص منطقة الخليج وتقريب القيم.";
+
+/** The tide model for a place, or null (inland, outside the Gulf, or FES not loaded yet). */
+export function tideModelFor(p: LatLng): TideModel | null {
+  if (MINA_SALMAN.covers(p)) return { ...GAUGE_MODEL, km: kmBetween(p, MINA_SALMAN) };
+  if (!fes) return null;
+  const key = `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`;
+  if (!fesCache.has(key)) {
+    const c = fes.constituentsAt(p.lat, p.lng);
+    fesCache.set(key, c ? wrap(createTidePredictor(c), "model", "نموذج FES2022") : null);
+  }
+  return fesCache.get(key) ?? null;
+}

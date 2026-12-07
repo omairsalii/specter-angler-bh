@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import { Button } from "../../components/ui";
 import { spotsStore } from "../../lib/local";
-import { stationFor } from "../../core/tide";
+import { tideModelFor } from "../../core/tide";
 import { drivingUrl, guidance } from "../../core/nav";
 import { C } from "../../theme";
 import { usePlace } from "../place";
@@ -159,7 +159,7 @@ export function MapScreen() {
         <View style={st.sheet}>
           <Text style={st.title}>نقطة جديدة</Text>
           <Text style={st.coords}>{pending.lat.toFixed(5)}, {pending.lng.toFixed(5)}</Text>
-          {!stationFor(pending) && <Text style={st.note}>المد الدقيق متاح حاليا لسواحل البحرين فقط. التقييم يعمل في كل مكان.</Text>}
+          {!tideModelFor(pending) && <Text style={st.note}>لا تتوفر أوقات المد لهذه النقطة، وقد تكون على اليابسة. التقييم يعمل في كل مكان.</Text>}
           <TextInput style={st.in} placeholder="اسم النقطة (للحفظ)" placeholderTextColor={C.mute} value={name} onChangeText={setName} />
           {loc.me && <Text style={st.note}>{guidance(loc.me, pending).text} من موقعك</Text>}
           <View style={st.row}>

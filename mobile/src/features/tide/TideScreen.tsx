@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { Card, H2, P, Screen, fmtTime } from "../../components/ui";
-import { stationFor, tideExtremes, tideLevel, distanceToStation } from "../../core/tide";
+import { ensureFes, tideModelFor, type TideModel } from "../../core/tide";
+import { Loading } from "../../components/ui";
 import { C } from "../../theme";
 import { usePlace } from "../place";
 import { PlacePicker } from "../spots/PlacePicker";
@@ -11,37 +12,45 @@ const DAY = 864e5;
 
 export function TideScreen() {
   const { place } = usePlace();
-  const station = stationFor(place);
+  const [fesReady, setFesReady] = useState(false);
+  useEffect(() => {
+    ensureFes().then(() => setFesReady(true));
+  }, []);
+  const model = useMemo(() => tideModelFor(place), [place, fesReady]); // eslint-disable-line react-hooks/exhaustive-deps
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const h = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(h);
   }, []);
 
-  if (!station) {
+  if (!model) {
     return (
       <Screen>
         <PlacePicker />
-        <Card>
-          <H2>المد والجزر</H2>
-          <P>التوقع الدقيق متاح حاليا لسواحل البحرين. تغطية الخليج كاملا قادمة مع بيانات FES2022.</P>
-        </Card>
+        {!fesReady ? (
+          <Loading label="أجهز بيانات المد..." />
+        ) : (
+          <Card>
+            <H2>المد والجزر</H2>
+            <P>لا تتوفر أوقات المد لهذا المكان. قد يكون على اليابسة أو خارج الخليج وبحر عمان.</P>
+          </Card>
+        )}
       </Screen>
     );
   }
-  return <TideBody now={now} off={place.tideOffsetMin} km={distanceToStation(place, station)} stationName={station.name} />;
+  return <TideBody now={now} off={place.tideOffsetMin} model={model} />;
 }
 
-function TideBody({ now, off, km, stationName }: { now: number; off: number; km: number; stationName: string }) {
+function TideBody({ now, off, model }: { now: number; off: number; model: TideModel }) {
   const dayStart = useMemo(() => {
     const d = new Date(now);
     d.setHours(0, 0, 0, 0);
     return +d;
   }, [now]);
-  const ex = useMemo(() => tideExtremes(dayStart - DAY / 4, dayStart + DAY * 1.25, off), [dayStart, off]);
+  const ex = useMemo(() => model.extremes(dayStart - DAY / 4, dayStart + DAY * 1.25, off), [model, dayStart, off]);
   const today = ex.filter((e) => +e.t >= dayStart && +e.t < dayStart + DAY);
   const next = ex.find((e) => +e.t > now);
-  const level = tideLevel(now, off);
+  const level = model.level(now, off);
   const rising = next?.type === "high";
   const mins = next ? Math.round((+next.t - now) / 6e4) : 0;
 
@@ -64,7 +73,7 @@ function TideBody({ now, off, km, stationName }: { now: number; off: number; km:
 
       <Card>
         <H2>منحنى اليوم</H2>
-        <Curve dayStart={dayStart} now={now} off={off} />
+        <Curve dayStart={dayStart} now={now} off={off} model={model} />
       </Card>
 
       <Card>
@@ -80,25 +89,28 @@ function TideBody({ now, off, km, stationName }: { now: number; off: number; km:
           </View>
         ))}
         <P mute>
-          المصدر: محطة {stationName} (TICON-4)، على بعد {km.toFixed(0)} كم.{off ? ` تصحيح نقطتك: ${off > 0 ? "+" : ""}${off} دقيقة.` : ""}
+          {model.kind === "gauge"
+            ? `المصدر: محطة ${model.name} (TICON-4)، على بعد ${(model.km ?? 0).toFixed(0)} كم.`
+            : "المصدر: نموذج FES2022 لكامل الخليج. الأوقات تقريبية بفارق قد يصل إلى نصف ساعة قرب السواحل الضحلة."}
+          {off ? ` تصحيح نقطتك: ${off > 0 ? "+" : ""}${off} دقيقة.` : ""}
         </P>
       </Card>
     </Screen>
   );
 }
 
-function Curve({ dayStart, now, off }: { dayStart: number; now: number; off: number }) {
+function Curve({ dayStart, now, off, model }: { dayStart: number; now: number; off: number; model: TideModel }) {
   const { width } = useWindowDimensions();
   const W = Math.min(width - 64, 640), H = 150, pad = 8;
   const pts = useMemo(() => Array.from({ length: 97 }, (_, i) => {
     const t = dayStart + (i * DAY) / 96;
-    return { t, v: tideLevel(t, off) };
-  }), [dayStart, off]);
+    return { t, v: model.level(t, off) };
+  }), [model, dayStart, off]);
   const min = Math.min(...pts.map((p) => p.v)), max = Math.max(...pts.map((p) => p.v));
   const x = (t: number) => pad + ((t - dayStart) / DAY) * (W - 2 * pad);
   const y = (v: number) => pad + (1 - (v - min) / Math.max(0.01, max - min)) * (H - 2 * pad - 14);
   const d = pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
-  const nx = x(now), ny = y(tideLevel(now, off));
+  const nx = x(now), ny = y(model.level(now, off));
   return (
     // Time runs left to right on charts, also in Arabic.
     <View style={{ direction: "ltr", alignItems: "center" }}>
