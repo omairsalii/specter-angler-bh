@@ -48,6 +48,15 @@ function NowBody({ scored, placeName }: { scored: Scored[]; placeName: string })
             <Bar key={+x.row.t} s={x} now={x === cur} />
           ))}
         </View>
+        <View style={st.ticks}>
+          {next.map((x, i) =>
+            i % 6 === 0 ? (
+              <Text key={+x.row.t} style={[st.tick, { left: `${(i / next.length) * 100}%` }]}>
+                {x.row.t.getHours()}:00
+              </Text>
+            ) : null,
+          )}
+        </View>
         <P mute>الأخضر وقت ممتاز، والأصفر متوسط، والأحمر ضعيف. العمود المحاط بإطار هو الساعة الحالية.</P>
       </Card>
 
@@ -98,6 +107,8 @@ const st = StyleSheet.create({
   bars: { flexDirection: "row", direction: "ltr", alignItems: "flex-end", gap: 2, height: 76 },
   bar: { flex: 1, borderRadius: 2 },
   barNow: { borderWidth: 2, borderColor: "#fff" },
+  ticks: { height: 16, direction: "ltr" },
+  tick: { position: "absolute", color: C.mute, fontSize: 11 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { backgroundColor: C.cardHi, borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, minWidth: "30%" },
   chipK: { color: C.mute, fontSize: 12, textAlign: "left" },

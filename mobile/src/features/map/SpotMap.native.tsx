@@ -16,13 +16,14 @@ export default function SpotMap({ spots, selectedId, pending, seamarks, focus, o
     <Map
       style={StyleSheet.absoluteFill}
       mapStyle={BASE_STYLE}
+      // Under RTL the native SDK mirrors left/right, so we keep everything on the same (start) edge,
+      // stacked below the sea-marks pill, and leave the bottom free for the sheet.
       compass
-      compassPosition={{ top: 60, left: 12 }}
-      scaleBar
-      scaleBarPosition={{ top: 16, left: 60 }}
+      compassPosition={{ top: 120, left: 12 }}
+      scaleBar={false}
       attribution
-      attributionPosition={{ top: 110, left: 8 }}
-      logoPosition={{ top: 140, left: 8 }}
+      attributionPosition={{ top: 180, left: 12 }}
+      logoPosition={{ top: 210, left: 12 }}
       onPress={(e) => {
         const [lng, lat] = e.nativeEvent.lngLat;
         onPressMap({ lat, lng });

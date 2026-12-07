@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Svg, { Circle, Line, Path } from "react-native-svg";
+import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
 import { Card, H2, P, Screen, fmtTime } from "../../components/ui";
 import { stationFor, tideExtremes, tideLevel, distanceToStation } from "../../core/tide";
 import { C } from "../../theme";
@@ -89,14 +89,14 @@ function TideBody({ now, off, km, stationName }: { now: number; off: number; km:
 
 function Curve({ dayStart, now, off }: { dayStart: number; now: number; off: number }) {
   const { width } = useWindowDimensions();
-  const W = Math.min(width - 64, 640), H = 140, pad = 8;
+  const W = Math.min(width - 64, 640), H = 150, pad = 8;
   const pts = useMemo(() => Array.from({ length: 97 }, (_, i) => {
     const t = dayStart + (i * DAY) / 96;
     return { t, v: tideLevel(t, off) };
   }), [dayStart, off]);
   const min = Math.min(...pts.map((p) => p.v)), max = Math.max(...pts.map((p) => p.v));
   const x = (t: number) => pad + ((t - dayStart) / DAY) * (W - 2 * pad);
-  const y = (v: number) => pad + (1 - (v - min) / Math.max(0.01, max - min)) * (H - 2 * pad);
+  const y = (v: number) => pad + (1 - (v - min) / Math.max(0.01, max - min)) * (H - 2 * pad - 14);
   const d = pts.map((p, i) => `${i ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.v).toFixed(1)}`).join(" ");
   const nx = x(now), ny = y(tideLevel(now, off));
   return (
@@ -111,6 +111,11 @@ function Curve({ dayStart, now, off }: { dayStart: number; now: number; off: num
             <Circle cx={nx} cy={ny} r={5} fill="#fff" />
           </>
         )}
+        {[0, 6, 12, 18, 24].map((h) => (
+          <SvgText key={h} x={x(dayStart + h * 36e5)} y={H - 2} fill={C.mute} fontSize={10} textAnchor={h === 0 ? "start" : h === 24 ? "end" : "middle"}>
+            {h === 24 ? "24" : `${h}:00`}
+          </SvgText>
+        ))}
       </Svg>
     </View>
   );
