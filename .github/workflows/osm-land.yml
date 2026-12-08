@@ -1,0 +1,37 @@
+name: OSM land for the Gulf (depth mask)
+
+# Cuts the OpenStreetMap land polygons (osmdata.openstreetmap.de, ODbL) to the Gulf box, so the
+# depth layer can be clipped to today's coastline, reclaimed land included.
+on:
+  workflow_dispatch:
+  push:
+    branches: [gulf-v1-foundation]
+    paths: [.github/workflows/osm-land.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  land:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq gdal-bin
+      - name: Download and clip
+        run: |
+          for i in 1 2 3; do
+            curl -fsSL --retry 3 -o land.zip https://osmdata.openstreetmap.de/download/land-polygons-split-4326.zip && break
+            sleep 30
+          done
+          unzip -q land.zip
+          ogr2ogr -f GeoJSON -spat 47.5 22.5 60 30.6 -clipsrc 47.5 22.5 60 30.6 -lco COORDINATE_PRECISION=5 \
+            tools/depth/land-gulf.geojson land-polygons-split-4326/land_polygons.shp
+          ls -la tools/depth/land-gulf.geojson
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tools/depth/land-gulf.geojson
+          git commit -m "OSM land polygons for the Gulf box (automated, © OpenStreetMap contributors, ODbL)" || exit 0
+          git pull --rebase -q && git push
