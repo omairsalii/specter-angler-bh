@@ -170,7 +170,7 @@ export type SpotMapHandle = {
 const DC = ["-1", "#e2cf9c", "0", "#cfeff0", "1", "#a9e1e6", "2", "#7fcbd6", "3", "#55afc4", "4", "#3790ae", "5", "#237396", "6", "#165a7e", "7", "#0d4466"];
 export const DEPTH_FILL_PAINT = {
   "fill-color": ["match", ["to-string", ["get", "b"]], ...DC, "#0d4466"],
-  "fill-opacity": 0.72,
+  "fill-opacity": 0.85,
   "fill-antialias": true,
 } as const;
 export const CONTOUR_PAINT = { "line-color": "#0f4c5c", "line-width": 0.8, "line-opacity": 0.55 } as const;

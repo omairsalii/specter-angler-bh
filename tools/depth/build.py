@@ -53,32 +53,35 @@ def main():
     print("grid", z.shape, lat[0], lat[-1], lon[0], lon[-1], flush=True)
     depth = np.where(z < 0, -z, 0.0)  # metres below sea level, 0 on land
 
-    # Light smoothing so the bands are not pixel stairs (3x3 mean on sea cells).
-    pad = np.pad(depth, 1, mode="edge")
-    sm = sum(pad[1 + dy:1 + dy + depth.shape[0], 1 + dx:1 + dx + depth.shape[1]] for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9
-    sm = np.where(depth > 0, np.maximum(sm, 0.1), 0)
-
-    dlat, dlon = lat[1] - lat[0], lon[1] - lon[0]
+    # Smooth outlines: double the resolution, then a gentle Gaussian blur, so bands follow
+    # the seabed in curves instead of pixel stairs and angular simplified polygons.
+    from scipy import ndimage
+    UP = 2
+    zs = ndimage.gaussian_filter(ndimage.zoom(z, UP, order=1), sigma=1.4)
+    dlat, dlon = (lat[1] - lat[0]) / UP, (lon[1] - lon[0]) / UP
+    lat0, lon1 = lat[0] - (lat[1] - lat[0]) / 2 + dlat / 2, lon[0] - (lon[1] - lon[0]) / 2 + dlon / 2
+    sm = np.where(zs < 0, np.maximum(-zs, 0.1), 0)
     # Raster rows go north -> south for rasterio.
     grid = sm[::-1]
-    tr = Affine(dlon, 0, lon[0] - dlon / 2, 0, -dlat, lat[-1] + dlat / 2)
+    tr = Affine(dlon, 0, lon1 - dlon / 2, 0, -dlat, lat0 + dlat * grid.shape[0] - dlat / 2)
     cls = np.full(grid.shape, -1, dtype=np.int16)
     for i in range(len(BANDS) - 1):
         cls[(grid > 0) & (grid >= BANDS[i]) & (grid < BANDS[i + 1])] = i
-    # Shoals that dry at low water (GEBCO elevation 0..+3 m): fasht and sandbanks. On real land
-    # this band sits under the base map's land colour, so only the sea-side shoals stand out.
-    zr = z[::-1]
-    cls[(grid <= 0) & (zr >= 0) & (zr <= 3)] = 99
+    # Shoals that dry at low water (elevation 0..+3 m) next to the sea: fasht, sandbanks and
+    # tidal flats. Low land farther than ~400 m from water is left out so towns stay clear.
+    zr = zs[::-1]
+    near_sea = ndimage.binary_dilation(zr < 0, iterations=3 * UP)
+    cls[(grid <= 0) & (zr >= 0) & (zr <= 3) & near_sea] = 99
     feats = []
     dry = [shape(g) for g, v in rasterio.features.shapes(cls, mask=(cls == 99), transform=tr) if v == 99]
     if dry:
-        u = unary_union(dry).simplify(0.003, preserve_topology=True)
+        u = unary_union(dry).simplify(0.0012, preserve_topology=True)
         feats.append({"type": "Feature", "properties": {"b": -1, "from": -3, "to": 0}, "geometry": round_geom(mapping(u))})
     for i in range(len(BANDS) - 1):
         polys = [shape(g) for g, v in rasterio.features.shapes(cls, mask=(cls == i), transform=tr) if v == i]
         if not polys:
             continue
-        u = unary_union(polys).simplify(0.004, preserve_topology=True)
+        u = unary_union(polys).simplify(0.0015, preserve_topology=True)
         if u.is_empty:
             continue
         geom = mapping(u)
@@ -86,18 +89,19 @@ def main():
         print("band", i, len(polys), flush=True)
     dump(f"{OUT}/bands.geojson", feats)
 
-    cs = plt.contour(lon, lat, sm, levels=LINES)
+    cs = plt.contour(lon1 + np.arange(sm.shape[1]) * dlon, lat0 + np.arange(sm.shape[0]) * dlat, sm, levels=LINES)
     lines = []
     for lev, segs in zip(cs.levels, cs.allsegs):
-        parts = [LineString(s) for s in segs if len(s) > 8]
+        parts = [LineString(s) for s in segs if len(s) > 16]
         if not parts:
             continue
-        m = MultiLineString(parts).simplify(0.004)
+        m = MultiLineString(parts).simplify(0.0015)
         lines.append({"type": "Feature", "properties": {"d": int(lev), "label": f"{int(lev)} m"}, "geometry": round_geom(mapping(m))})
     dump(f"{OUT}/contours.geojson", lines)
 
     # 30 arc-second lookup grid (every second cell), whole metres, 0 = land.
     g = np.clip(np.round(depth[::2, ::2]), 0, 255).astype(np.uint8)
+    dlat, dlon = lat[1] - lat[0], lon[1] - lon[0]
     g.tofile(f"{OUT}/grid.bin")
     json.dump({"s": float(lat[0]), "w": float(lon[0]), "dlat": float(dlat * 2), "dlon": float(dlon * 2),
                "rows": int(g.shape[0]), "cols": int(g.shape[1]), "source": "GEBCO Compilation Group (2026) GEBCO 2026 Grid (doi: 10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa)"},
