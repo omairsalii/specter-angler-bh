@@ -32,7 +32,7 @@ export function EmergencyCard({ country, compact = false }: { country: Country; 
       )}
       {!compact && (
         <Text style={st.note}>
-          أنظمة الصيد ومواسم المنع والأحجام الدنيا والتراخيص: {country.fisheries}. تحقق منها قبل الصيد، فهي تتغير.
+          الالتزام بأنظمة الصيد في {country.name} ومواسم المنع والأحجام والتراخيص مسؤولية المستخدم، والجهة المختصة بها: {country.fisheries}.
         </Text>
       )}
     </View>
