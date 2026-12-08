@@ -63,7 +63,9 @@
           "imageWidth": 200,
           "backgroundColor": "#06121a"
         }
-      ]
+      ],
+      "expo-sqlite",
+      "expo-apple-authentication"
     ],
     "extra": {
       "supportsRTL": true,
@@ -72,6 +74,14 @@
         "projectId": "bd828bc0-3e9a-4c3f-af6b-e7e4f7a89575"
       }
     },
-    "owner": "space-excel-for-ai-wll"
+    "owner": "space-excel-for-ai-wll",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/bd828bc0-3e9a-4c3f-af6b-e7e4f7a89575",
+      "fallbackToCacheTimeout": 0,
+      "checkAutomatically": "ON_LOAD"
+    }
   }
 }

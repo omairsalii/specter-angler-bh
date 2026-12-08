@@ -17,6 +17,10 @@ import { usePlace } from "../place";
 import SpotMap from "./SpotMap";
 import type { SpotMapHandle } from "./mapConfig";
 import { RouteCard } from "./RouteCard";
+import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
+import { addFix, backLegs, driftM, trackKm } from "../../core/track";
+import { tracksStore } from "../../lib/local";
+import { alertNow } from "../../lib/reminder";
 import { EmergencyCard } from "../country/EmergencyCard";
 import { useMyLocation } from "./useMyLocation";
 
@@ -61,6 +65,11 @@ export function MapScreen() {
   const [plan, setPlan] = useState<Plan | null>(null);
   const [picking, setPicking] = useState<null | "start" | "launch">(null);
   const [trip, setTrip] = useState<Trip | null>(null);
+  // The way out, recorded while a trip runs, so the angler can come back the same way.
+  const [rec, setRec] = useState<{ startedAt: number; points: LatLng[] } | null>(null);
+  // Anchor watch: where the anchor went down and how far the boat may swing.
+  const [anchor, setAnchor] = useState<{ at: LatLng; r: number } | null>(null);
+  const [anchorPick, setAnchorPick] = useState(false);
   const sel = useMemo(() => spots.find((s) => s.id === selected), [spots, selected]);
 
   // Changing the country moves the map there.
@@ -156,7 +165,60 @@ export function MapScreen() {
     nav.setOptions({ tabBarStyle: trip ? { display: "none" } : { backgroundColor: "#040c12", borderTopColor: "#12242e", height: 72, paddingTop: 6, paddingBottom: 8 } });
   }, [trip, nav]);
   // Course over ground once moving; until then the map faces the destination.
-  const heading = loc.me?.heading != null && speed != null && speed > 2 ? loc.me.heading : null;
+  const moving = speed != null && speed > 2;
+  const heading = loc.me?.heading != null && moving ? loc.me.heading : null;
+  // Arrow on the dot: course over ground when moving, the phone's compass when still.
+  const arrow = heading ?? loc.compass ?? null;
+
+  // Keep the screen on while navigating or watching the anchor.
+  const awake = !!trip || !!anchor;
+  useEffect(() => {
+    if (!awake) return;
+    activateKeepAwakeAsync("nav").catch(() => {});
+    return () => {
+      deactivateKeepAwake("nav").catch(() => {});
+    };
+  }, [awake]);
+
+  // Record fixes while a trip runs.
+  useEffect(() => {
+    if (!trip || !loc.me) return;
+    setRec((r) => (r ? { ...r, points: addFix(r.points, loc.me!) } : { startedAt: Date.now(), points: [{ lat: loc.me!.lat, lng: loc.me!.lng }] }));
+  }, [trip, loc.me]);
+
+  const endTrip = async () => {
+    if (rec && rec.points.length > 3) {
+      await tracksStore.save({ name: trip?.legs[trip.legs.length - 1].to.name ?? "رحلة", startedAt: rec.startedAt, points: rec.points });
+    }
+    setTrip(null);
+    setMore(false);
+    setRec(null);
+  };
+  const backOnTrack = () => {
+    if (!rec || rec.points.length < 3 || !loc.me) return;
+    const legs = backLegs(rec.points, loc.me);
+    if (legs.length) setTrip({ legs, i: 0, launch: trip?.launch ?? null });
+    setMore(false);
+  };
+
+  // Anchor alarm.
+  const drift = anchor && loc.me ? driftM(anchor.at, loc.me) : null;
+  const dragging = drift != null && anchor != null && drift > anchor.r;
+  const alerted = useRef(false);
+  useEffect(() => {
+    if (dragging) {
+      Vibration.vibrate([0, 800, 400], true);
+      if (!alerted.current) {
+        alerted.current = true;
+        alertNow("المرساة تنجرف", `ابتعد القارب ${Math.round(drift!)} م عن موضع المرساة.`);
+      }
+    } else {
+      Vibration.cancel();
+      alerted.current = false;
+    }
+    return () => Vibration.cancel();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragging]);
   const driveBearing = trip && g ? Math.round((heading ?? g.deg) / 5) * 5 : null;
   const turn = (() => {
     if (!g) return { rotate: 0, text: "أحدد موقعك..." };
@@ -166,6 +228,16 @@ export function MapScreen() {
     if (Math.abs(rel) < 12) return { rotate: rel, text: `إلى الأمام · ${dir}` };
     return { rotate: rel, text: `انعطف ${rel > 0 ? "يمينا" : "يسارا"} ${Math.round(Math.abs(rel))}° · ${dir}` };
   })();
+
+  useEffect(() => {
+    if (!trip || !g?.arrived || !leg || leg.mode !== "sea") return;
+    const nx = trip.legs[trip.i + 1];
+    if (nx && nx.mode === "sea") {
+      const t = setTimeout(() => setTrip((tr) => (tr && tr.i === trip.i ? { ...tr, i: tr.i + 1 } : tr)), 1200);
+      return () => clearTimeout(t);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [g?.arrived, trip?.i]);
 
   const nextLeg = () => setTrip((t) => (t && t.i < t.legs.length - 1 ? { ...t, i: t.i + 1 } : null));
   const backToLaunch = () => {
@@ -209,6 +281,7 @@ export function MapScreen() {
     ...(plan?.start ? [{ ...plan.start, kind: "start" as const }] : []),
     ...(launchMark ? [{ ...launchMark, kind: "launch" as const }] : []),
     ...(trip?.mob ? [{ ...trip.legs[0].to, kind: "mob" as const }] : []),
+    ...(anchor ? [{ ...anchor.at, kind: "anchor" as const }] : []),
   ];
   const dest = trip && !trip.mob ? trip.legs[trip.legs.length - 1].to : plan?.dest;
 
@@ -243,7 +316,9 @@ export function MapScreen() {
         route={leg && loc.me && leg.mode === "sea" ? { from: loc.me, to: leg.to } : null}
         follow={!!trip}
         drive={driveBearing != null ? { bearing: driveBearing } : null}
-        heading={heading}
+        heading={arrow}
+        track={rec?.points}
+        ring={anchor ? { center: anchor.at, radiusM: anchor.r, alarm: dragging } : null}
         fit={fit}
         legs={drawLegs}
         marks={marks}
@@ -329,12 +404,16 @@ export function MapScreen() {
                 <View style={{ flex: 1 }}><Button title="العودة" kind="ghost" onPress={backToLaunch} /></View>
               )}
               <View style={{ flex: 1 }}><Button title={more ? "أقل" : "المزيد"} kind="ghost" onPress={() => setMore((v) => !v)} /></View>
-              <View style={{ flex: 1 }}><Button title="إنهاء" kind="danger" onPress={() => { setTrip(null); setMore(false); }} /></View>
+              <View style={{ flex: 1 }}><Button title="إنهاء" kind="danger" onPress={endTrip} /></View>
             </View>
             {more && (
               <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 8 }}>
                 {leg.mode === "sea" && !trip.mob && <RouteCard from={loc.me} to={leg.to} />}
                 {!trip.mob && <EmergencyCard country={country} compact />}
+                {rec && rec.points.length >= 3 && leg.mode === "sea" && (
+                  <Button title={`العودة على مساري (${fmtDistance(trackKm(rec.points))})`} kind="ghost" onPress={backOnTrack} />
+                )}
+                {loc.me && !anchor && <Button title="منبه المرساة هنا" kind="ghost" onPress={() => setAnchorPick(true)} />}
                 {loc.me && (
                   <Pressable onPress={sharePosition} accessibilityRole="button">
                     <Text style={st.coords}>{fmtDM(loc.me)}</Text>
@@ -346,6 +425,37 @@ export function MapScreen() {
             )}
           </View>
         </>
+      )}
+
+      {/* ---------- anchor watch ---------- */}
+      {anchorPick && loc.me && (
+        <View style={[st.anchorBox, { top: insets.top + (trip ? 180 : 60) }]}>
+          <Text style={st.title}>منبه المرساة</Text>
+          <Text style={st.note}>نحفظ موضعك الآن موضعا للمرساة، وننبهك إن ابتعد القارب أكثر من:</Text>
+          <View style={st.chips}>
+            {[30, 50, 80, 120].map((r) => (
+              <Chip key={r} on={false} label={`${r} م`} onPress={() => { setAnchor({ at: { lat: loc.me!.lat, lng: loc.me!.lng }, r }); setAnchorPick(false); }} />
+            ))}
+          </View>
+          <Text style={st.note}>يبقى الجوال مضيئا والتطبيق مفتوحا أثناء المراقبة. اترك هامشا لطول حبل المرساة.</Text>
+          <Pressable onPress={() => setAnchorPick(false)} accessibilityRole="button"><Text style={st.link}>إلغاء</Text></Pressable>
+        </View>
+      )}
+      {anchor && !anchorPick && (
+        <View style={[st.anchorBox, { top: insets.top + (trip ? 180 : 60) }, dragging && st.anchorAlarm]}>
+          <Text style={[st.title, dragging && { color: "#fff" }]}>{dragging ? "المرساة تنجرف!" : "المرساة تحت المراقبة"}</Text>
+          <Text style={[st.v, dragging && { color: "#fff" }]}>
+            {drift != null ? `${Math.round(drift)} م من موضع المرساة` : "أحدد موقعك..."} · الحد {anchor.r} م
+          </Text>
+          <View style={st.row}>
+            <Pressable onPress={() => setAnchor(null)} accessibilityRole="button"><Text style={[st.link, dragging && { color: "#fff" }]}>أوقف المنبه</Text></Pressable>
+            {dragging && (
+              <Pressable onPress={() => loc.me && setAnchor({ at: { lat: loc.me.lat, lng: loc.me.lng }, r: anchor.r })} accessibilityRole="button">
+                <Text style={[st.link, { color: "#fff" }]}>أعدت الإرساء هنا</Text>
+              </Pressable>
+            )}
+          </View>
+        </View>
       )}
 
       {/* ---------- planning ---------- */}
@@ -467,6 +577,9 @@ export function MapScreen() {
               </Pressable>
               <Pressable style={{ flex: 1 }} onPress={sharePosition} accessibilityRole="button">
                 <Text style={st.link}>أرسل موقعي</Text>
+              </Pressable>
+              <Pressable style={{ flex: 1 }} onPress={() => setAnchorPick(true)} accessibilityRole="button">
+                <Text style={st.link}>منبه المرساة</Text>
               </Pressable>
             </View>
           )}
@@ -595,6 +708,11 @@ const st = StyleSheet.create({
   legendItem: { flex: 1, alignItems: "center", gap: 2 },
   legendSw: { height: 10, alignSelf: "stretch", borderRadius: 2 },
   legendT: { color: C.mute, fontFamily: F.reg, fontSize: 9 },
+  anchorBox: {
+    position: "absolute", start: 12, end: 12, backgroundColor: "rgba(4,12,18,0.95)", borderRadius: 18, borderWidth: 1,
+    borderColor: "rgba(217,179,108,0.35)", padding: 14, gap: 6,
+  },
+  anchorAlarm: { backgroundColor: C.bad, borderColor: "#fff" },
   hint: { color: C.text, fontFamily: F.reg, fontSize: 15, textAlign: "left" },
   ask: { color: C.mid, fontFamily: F.bold, fontSize: 14, textAlign: "left" },
   link: { color: C.accent, fontFamily: F.semi, fontSize: 14, textAlign: "left" },

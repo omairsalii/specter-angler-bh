@@ -42,3 +42,18 @@ export async function activeReminder(): Promise<Date | null> {
   const at = new Date(JSON.parse(raw).at);
   return +at > Date.now() ? at : null;
 }
+
+/** An alert right now (anchor dragging), loud even if the screen is dimmed. */
+export async function alertNow(title: string, body: string): Promise<void> {
+  try {
+    let perm = await Notifications.getPermissionsAsync();
+    if (!perm.granted) perm = await Notifications.requestPermissionsAsync();
+    if (!perm.granted) return;
+    if (Platform.OS === "android") {
+      await Notifications.setNotificationChannelAsync("alarm", { name: "منبه المرساة", importance: Notifications.AndroidImportance.MAX, vibrationPattern: [0, 800, 400, 800] });
+    }
+    await Notifications.scheduleNotificationAsync({ content: { title, body, sound: true }, trigger: Platform.OS === "android" ? { channelId: "alarm" } : null });
+  } catch {
+    /* the on-screen alarm still runs */
+  }
+}

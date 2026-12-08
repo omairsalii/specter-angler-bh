@@ -9,10 +9,15 @@ export function useMyLocation() {
   const [status, setStatus] = useState<Status>("off");
   const [me, setMe] = useState<Me | null>(null);
   const sub = useRef<Location.LocationSubscription | null>(null);
+  const hsub = useRef<Location.LocationSubscription | null>(null);
+  /** Compass heading (where the phone's top points), for when the boat is still. */
+  const [compass, setCompass] = useState<number | null>(null);
 
   const stop = useCallback(() => {
     sub.current?.remove();
     sub.current = null;
+    hsub.current?.remove();
+    hsub.current = null;
     setStatus("off");
   }, []);
 
@@ -37,6 +42,14 @@ export function useMyLocation() {
           }),
       );
       setStatus("on");
+      try {
+        hsub.current = await Location.watchHeadingAsync((h) => {
+          const v = h.trueHeading >= 0 ? h.trueHeading : h.magHeading;
+          if (v >= 0) setCompass((c) => (c == null || Math.abs(((v - c + 540) % 360) - 180) >= 4 ? Math.round(v) : c));
+        });
+      } catch {
+        /* no compass on this device or on the web */
+      }
       return true;
     } catch {
       setStatus("error");
@@ -44,6 +57,12 @@ export function useMyLocation() {
     }
   }, []);
 
-  useEffect(() => () => sub.current?.remove(), []);
-  return { status, me, start, stop };
+  useEffect(
+    () => () => {
+      sub.current?.remove();
+      hsub.current?.remove();
+    },
+    [],
+  );
+  return { status, me, compass, start, stop };
 }

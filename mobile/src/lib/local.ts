@@ -94,3 +94,19 @@ export const tripsStore = {
     return gone;
   },
 };
+
+export type Track = { id: string; name: string; startedAt: number; points: { lat: number; lng: number }[] };
+
+/** Recorded tracks (the way out), newest first; the last 20 are kept. */
+export const tracksStore = {
+  all: () => read<Track[]>("sa.tracks", []),
+  async save(t: Omit<Track, "id"> & { id?: string }) {
+    const list = await tracksStore.all();
+    const track: Track = { ...t, id: t.id ?? newId() };
+    await write("sa.tracks", [track, ...list.filter((x) => x.id !== track.id)].slice(0, 20));
+    return track;
+  },
+  async remove(id: string) {
+    await write("sa.tracks", (await tracksStore.all()).filter((x) => x.id !== id));
+  },
+};

@@ -1,14 +1,15 @@
+import { circle } from "../../core/track";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { StyleSheet } from "react-native";
 import { Camera, GeoJSONSource, Layer, Map, RasterSource, type CameraRef, type MapRef } from "@maplibre/maplibre-react-native";
 import {
   BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
-  CAR_FILTER, SEA_FILTER, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
+  CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
-  { spots, selectedId, pending, seamarks, depth, depthData, focus, home, me, route, follow, fit, legs, marks, drive, heading, onPressMap, onPressSpot },
+  { spots, selectedId, pending, seamarks, depth, depthData, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot },
   ref,
 ) {
   const cam = useRef<CameraRef>(null);
@@ -89,6 +90,13 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
           <Layer id="seamarks-layer" type="raster" paint={{ "raster-opacity": 1 }} />
         </RasterSource>
       )}
+      <GeoJSONSource id="ring" data={ringGeoJSON(ring, circle)}>
+        <Layer id="ring-fill" type="fill" paint={RING_FILL_PAINT as never} />
+        <Layer id="ring-line" type="line" paint={RING_LINE_PAINT as never} />
+      </GeoJSONSource>
+      <GeoJSONSource id="track" data={trackGeoJSON(track)}>
+        <Layer id="track-line" type="line" paint={TRACK_PAINT as never} />
+      </GeoJSONSource>
       <GeoJSONSource id="legs" data={legsGeoJSON(legs)}>
         <Layer id="legs-car" type="line" filter={CAR_FILTER as never} paint={CAR_LINE_PAINT as never} />
         <Layer id="legs-sea" type="line" filter={SEA_FILTER as never} paint={SEA_LINE_PAINT as never} />

@@ -1,3 +1,4 @@
+import { circle } from "../../core/track";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { View } from "react-native";
 import * as maplibregl from "maplibre-gl";
@@ -6,7 +7,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import {
   ATTRIBUTION, BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
-  CAR_FILTER, SEA_FILTER, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
+  CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
 // Arabic labels need the RTL text plugin in maplibre-gl JS (native SDKs shape Arabic themselves).
@@ -24,7 +25,7 @@ function ensureRtl() {
 }
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
-  { spots, selectedId, pending, seamarks, depth, depthData, focus, home, me, route, follow, fit, legs, marks, drive, heading, onPressMap, onPressSpot },
+  { spots, selectedId, pending, seamarks, depth, depthData, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot },
   ref,
 ) {
   const host = useRef<HTMLDivElement | null>(null);
@@ -68,6 +69,11 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       m.addLayer({ id: "depth-label", type: "symbol", source: "depth-lines", minzoom: 10, layout: { ...(CONTOUR_LABEL_LAYOUT as object), visibility: "none" } as never, paint: CONTOUR_LABEL_PAINT as never });
       m.addSource("seamarks", { type: "raster", tiles: SEAMARK_TILES, tileSize: 256, maxzoom: 18 });
       m.addLayer({ id: "seamarks-layer", type: "raster", source: "seamarks" });
+      m.addSource("ring", { type: "geojson", data: ringGeoJSON(null, circle) });
+      m.addLayer({ id: "ring-fill", type: "fill", source: "ring", paint: RING_FILL_PAINT as never });
+      m.addLayer({ id: "ring-line", type: "line", source: "ring", paint: RING_LINE_PAINT as never });
+      m.addSource("track", { type: "geojson", data: trackGeoJSON([]) });
+      m.addLayer({ id: "track-line", type: "line", source: "track", paint: TRACK_PAINT as never });
       m.addSource("legs", { type: "geojson", data: legsGeoJSON([]) });
       m.addLayer({ id: "legs-car", type: "line", source: "legs", filter: CAR_FILTER as never, paint: CAR_LINE_PAINT as never });
       m.addLayer({ id: "legs-sea", type: "line", source: "legs", filter: SEA_FILTER as never, paint: SEA_LINE_PAINT as never });
@@ -117,6 +123,8 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       (m.getSource("me") as GeoJSONSource | undefined)?.setData(meGeoJSON(me, heading));
       (m.getSource("route") as GeoJSONSource | undefined)?.setData(routeGeoJSON(route));
       (m.getSource("legs") as GeoJSONSource | undefined)?.setData(legsGeoJSON(legs));
+      (m.getSource("track") as GeoJSONSource | undefined)?.setData(trackGeoJSON(track));
+      (m.getSource("ring") as GeoJSONSource | undefined)?.setData(ringGeoJSON(ring, circle));
       (m.getSource("marks") as GeoJSONSource | undefined)?.setData(marksGeoJSON(marks));
       m.setLayoutProperty("seamarks-layer", "visibility", seamarks ? "visible" : "none");
       const vis = depth && depthData ? "visible" : "none";
@@ -129,7 +137,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
     };
     syncRef.current = sync;
     sync();
-  }, [spots, selectedId, pending, seamarks, depth, depthData, me, heading, route, legs, marks]);
+  }, [spots, selectedId, pending, seamarks, depth, depthData, me, heading, route, legs, marks, track, ring]);
 
   useEffect(() => {
     if (fit) map.current?.fitBounds(fitBox(fit) as [number, number, number, number], { padding: FIT_PADDING, duration: 800 });

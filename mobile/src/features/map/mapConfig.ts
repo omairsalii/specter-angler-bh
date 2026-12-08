@@ -34,8 +34,12 @@ export type SpotMapProps = {
   heading?: number | null;
   /** Planned legs: car legs dashed grey, sea legs solid. */
   legs?: { from: { lat: number; lng: number }; to: { lat: number; lng: number }; mode: "car" | "sea" }[];
+  /** The way actually travelled, drawn dotted. */
+  track?: { lat: number; lng: number }[];
+  /** Anchor swing circle; red when the boat has dragged outside it. */
+  ring?: { center: { lat: number; lng: number }; radiusM: number; alarm: boolean } | null;
   /** Start, launch point and man-overboard marks. */
-  marks?: { lat: number; lng: number; kind: "start" | "launch" | "mob" }[];
+  marks?: { lat: number; lng: number; kind: "start" | "launch" | "mob" | "anchor" }[];
   onPressMap: (p: { lat: number; lng: number }) => void;
   onPressSpot: (id: string) => void;
 };
@@ -147,7 +151,7 @@ export const CAR_LINE_PAINT = { "line-color": "#8aa4b8", "line-width": 3, "line-
 export const SEA_LINE_PAINT = { "line-color": "#2bb3c0", "line-width": 4 } as const;
 export const MARK_CIRCLE_PAINT = {
   "circle-radius": 8,
-  "circle-color": ["match", ["get", "kind"], "start", "#ffffff", "launch", "#f39c12", "mob", "#e74c3c", "#ffffff"],
+  "circle-color": ["match", ["get", "kind"], "start", "#ffffff", "launch", "#f39c12", "mob", "#e74c3c", "anchor", "#d9b36c", "#ffffff"],
   "circle-stroke-width": 3,
   "circle-stroke-color": ["match", ["get", "kind"], "start", "#3b82f6", "#ffffff"],
 } as const;
@@ -176,3 +180,20 @@ export const CONTOUR_LABEL_LAYOUT = {
 } as const;
 export const CONTOUR_LABEL_PAINT = { "text-color": "#0f4c5c", "text-halo-color": "#ffffff", "text-halo-width": 1.2 } as const;
 export const EMPTY_FC: GeoJSON.FeatureCollection = { type: "FeatureCollection", features: [] };
+
+export function trackGeoJSON(t: SpotMapProps["track"]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: t && t.length > 1 ? [{ type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: t.map((p) => [p.lng, p.lat]) } }] : [],
+  };
+}
+export const TRACK_PAINT = { "line-color": "#ffffff", "line-width": 2.5, "line-opacity": 0.85, "line-dasharray": [0.5, 1.6] } as const;
+
+export function ringGeoJSON(r: SpotMapProps["ring"], ringFn: (c: { lat: number; lng: number }, m: number) => [number, number][]): GeoJSON.FeatureCollection {
+  return {
+    type: "FeatureCollection",
+    features: r ? [{ type: "Feature", properties: { alarm: r.alarm ? 1 : 0 }, geometry: { type: "Polygon", coordinates: [ringFn(r.center, r.radiusM)] } }] : [],
+  };
+}
+export const RING_FILL_PAINT = { "fill-color": ["case", ["==", ["get", "alarm"], 1], "#e5675a", "#d9b36c"], "fill-opacity": 0.14 } as const;
+export const RING_LINE_PAINT = { "line-color": ["case", ["==", ["get", "alarm"], 1], "#e5675a", "#d9b36c"], "line-width": 2 } as const;

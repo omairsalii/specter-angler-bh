@@ -1,0 +1,35 @@
+name: Live update (EAS Update)
+
+# Sends JavaScript-only changes straight to installed apps, without a new build.
+# Needs the repository secret EXPO_TOKEN (expo.dev > Account settings > Access tokens).
+on:
+  workflow_dispatch:
+    inputs:
+      message: { description: "What changed", required: false, default: "update" }
+  push:
+    branches: [gulf-v1-foundation]
+    paths: [mobile/src/**, mobile/assets/**]
+
+concurrency: { group: eas-update, cancel-in-progress: true }
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - name: Skip when no token
+        id: tok
+        working-directory: .
+        run: echo "ok=${{ secrets.EXPO_TOKEN != '' }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        if: steps.tok.outputs.ok == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.tok.outputs.ok == 'true'
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - if: steps.tok.outputs.ok == 'true'
+        run: npm ci
+      - if: steps.tok.outputs.ok == 'true'
+        run: npx --yes eas-cli@latest update --channel preview --message "$MSG" --non-interactive
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          MSG: ${{ github.event.inputs.message || github.event.head_commit.message }}
