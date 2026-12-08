@@ -10,7 +10,7 @@ const t0 = Date.now() - 10 * 60e3;
 const snap = {
   place: "البحرين",
   at: t0,
-  hours: [0, 1, 2, 3].map((h) => ({ t: t0 + h * 36e5, s: 50 + h * 10, go: (h === 1 ? 1 : 0) as 0 | 1 })),
+  hours: [0, 1, 2, 3, 4, 5, 6].map((h) => ({ t: t0 + h * 36e5, s: 50 + h * 10, go: (h === 1 ? 1 : 0) as 0 | 1 })),
   tides: [{ t: t0 + 2 * 36e5, high: true }, { t: t0 + 8 * 36e5, high: false }],
 };
 const texts = (n: { type: string; props: unknown; children?: unknown[] }): string[] =>
@@ -24,6 +24,7 @@ describe("home-screen widget", () => {
     expect(all).toContain("الصيد الآن متوسط");
     expect(all).toContain("أفضل وقت اليوم");
     expect(all).toContain("مد عال");
+    expect(all).toContain("الآن |");
   });
   it("asks to open the app when there is nothing saved", () => {
     expect(texts(buildWidgetTree(<FishingWidget snap={null} /> as never) as never).join()).toContain("افتح التطبيق");

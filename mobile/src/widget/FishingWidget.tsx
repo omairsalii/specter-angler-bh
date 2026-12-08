@@ -7,6 +7,29 @@ const T = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { hour: "numeric", minute: 
 const word = (s: number) => (s >= 70 ? "ممتاز" : s >= 50 ? "متوسط" : "ضعيف");
 const hex = (s: number) => (s >= 70 ? "#5fd39a" : s >= 50 ? "#f0b44c" : "#e5675a");
 const SEA = ["", "البحر: انتبه", "البحر غير مناسب"];
+const H = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { hour: "numeric" });
+const hourLabel = (t: number) => H.format(t).replace(/\s*([صم])$/, "$1");
+
+/** One column per coming hour; the bar grows with the score, red when the sea is not fit. */
+function Bars({ hours }: { hours: Snap["hours"] }) {
+  return (
+    <FlexWidget style={{ width: "match_parent", flex: 1, flexDirection: "row", alignItems: "flex-end", paddingVertical: 6 }}>
+      {hours.map((h, i) => (
+        <FlexWidget key={h.t} style={{ flex: 1, height: "match_parent", flexDirection: "column", justifyContent: "flex-end", alignItems: "center" }}>
+          <FlexWidget
+            style={{
+              width: 10,
+              height: 6 + Math.round((Math.max(0, Math.min(100, h.s)) / 100) * 34),
+              borderRadius: 5,
+              backgroundColor: (h.go === 2 ? "#e5675a" : hex(h.s)) as `#${string}`,
+            }}
+          />
+          <TextWidget text={i === 0 ? "الآن" : i % 3 === 0 ? hourLabel(h.t) : " "} style={{ fontSize: 10, color: "#8fa3b0", marginTop: 3 }} maxLines={1} />
+        </FlexWidget>
+      ))}
+    </FlexWidget>
+  );
+}
 
 const Line = ({ text, size = 13, color = "#c9d4dc", bold }: { text: string; size?: number; color?: `#${string}`; bold?: boolean }) => (
   <TextWidget text={text} style={{ width: "match_parent", textAlign: "right", fontSize: size, color, fontWeight: bold ? "700" : "400" }} maxLines={1} truncate="END" />
@@ -43,6 +66,7 @@ export function FishingWidget({ snap, now = Date.now() }: { snap: Snap | null; n
             />
             {r.cur.go > 0 && <Line text={SEA[r.cur.go]} color={r.cur.go === 2 ? "#e5675a" : "#f0b44c"} />}
           </FlexWidget>,
+          r.ahead.length > 3 ? <Bars key="bars" hours={r.ahead} /> : null,
           <FlexWidget key="bottom" style={{ width: "match_parent", flexDirection: "column" }}>
             {r.best && r.best.s > r.cur.s && <Line text={`أفضل وقت اليوم ${T.format(r.best.t)} (${r.best.s})`} color="#fdf6ea" />}
             <Line

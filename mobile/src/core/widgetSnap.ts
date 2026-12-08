@@ -51,5 +51,6 @@ export function readSnap(s: Snap, now = Date.now()) {
     if (!best || h.s > best.s) best = h;
   }
   const next = s.tides.filter((x) => x.t > now);
-  return { cur, best, high: next.find((x) => x.high) ?? null, low: next.find((x) => !x.high) ?? null };
+  const ahead = cur ? s.hours.filter((h) => h.t >= cur!.t).slice(0, 12) : [];
+  return { cur, best, ahead, high: next.find((x) => x.high) ?? null, low: next.find((x) => !x.high) ?? null };
 }
