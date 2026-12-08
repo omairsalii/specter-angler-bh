@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import * as AppleAuthentication from "expo-apple-authentication";
+import * as Linking from "expo-linking";
 import type { Session } from "@supabase/supabase-js";
 import { Button, Card, H2, P, Screen } from "../../components/ui";
 import { AUTH } from "../../lib/config";
@@ -18,6 +19,16 @@ export function AccountScreen() {
   const [step, setStep] = useState<"email" | "code">("email");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+
+  // The sign-in link in the email opens the app here with the session in the address.
+  const url = Linking.useURL();
+  useEffect(() => {
+    if (!url) return;
+    const frag = url.split("#")[1] ?? url.split("?")[1] ?? "";
+    const q = new URLSearchParams(frag);
+    const access_token = q.get("access_token"), refresh_token = q.get("refresh_token");
+    if (access_token && refresh_token) supabase.auth.setSession({ access_token, refresh_token }).then(() => setMsg(""));
+  }, [url]);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => setSession(data.session));
@@ -46,11 +57,14 @@ export function AccountScreen() {
     const e = email.trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(e)) return setMsg("اكتب بريدا صحيحا.");
     setBusy(true);
-    const { error } = await supabase.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
+    const { error } = await supabase.auth.signInWithOtp({
+      email: e,
+      options: { shouldCreateUser: true, emailRedirectTo: Linking.createURL("/account") },
+    });
     setBusy(false);
     if (error) return setMsg("تعذر إرسال الرمز. حاول بعد قليل.");
     setStep("code");
-    setMsg("أرسلنا رمزا من 6 أرقام إلى بريدك.");
+    setMsg("أرسلنا رسالة إلى بريدك: افتحها من هذا الجوال واضغط الرابط، أو اكتب الرمز إن وجدته فيها.");
   };
 
   const verify = async () => {
@@ -128,7 +142,7 @@ export function AccountScreen() {
 
       {AUTH.email && (
         <Card>
-          <H2>الدخول برمز إلى بريدك</H2>
+          <H2>الدخول عبر بريدك</H2>
           {step === "email" ? (
             <>
               <TextInput
@@ -141,7 +155,7 @@ export function AccountScreen() {
                 value={email}
                 onChangeText={setEmail}
               />
-              <Button title={busy ? "أرسل..." : "أرسل الرمز"} onPress={sendCode} />
+              <Button title={busy ? "أرسل..." : "أرسل رابط الدخول"} onPress={sendCode} />
             </>
           ) : (
             <>
