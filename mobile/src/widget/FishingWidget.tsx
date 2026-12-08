@@ -1,3 +1,4 @@
+"use no memo";
 // The home-screen widget (Android): the score now, the best time left today, the next tides.
 import { FlexWidget, TextWidget } from "react-native-android-widget";
 import { readSnap, type Snap } from "../core/widgetSnap";
@@ -32,8 +33,8 @@ export function FishingWidget({ snap, now = Date.now() }: { snap: Snap | null; n
           <Line text="افتح التطبيق مرة ليظهر هنا تقييم الصيد" size={14} color="#fdf6ea" />
         </FlexWidget>
       ) : (
-        <>
-          <FlexWidget style={{ width: "match_parent", flexDirection: "column" }}>
+        [
+          <FlexWidget key="top" style={{ width: "match_parent", flexDirection: "column" }}>
             <Line text={snap.place} color="#e7c27d" bold />
             <TextWidget
               text={`${r.cur.s}  الصيد الآن ${word(r.cur.s)}`}
@@ -41,14 +42,14 @@ export function FishingWidget({ snap, now = Date.now() }: { snap: Snap | null; n
               maxLines={1}
             />
             {r.cur.go > 0 && <Line text={SEA[r.cur.go]} color={r.cur.go === 2 ? "#e5675a" : "#f0b44c"} />}
-          </FlexWidget>
-          <FlexWidget style={{ width: "match_parent", flexDirection: "column" }}>
+          </FlexWidget>,
+          <FlexWidget key="bottom" style={{ width: "match_parent", flexDirection: "column" }}>
             {r.best && r.best.s > r.cur.s && <Line text={`أفضل وقت اليوم ${T.format(r.best.t)} (${r.best.s})`} color="#fdf6ea" />}
             <Line
               text={[r.high && `مد عال ${T.format(r.high.t)}`, r.low && `جزر ${T.format(r.low.t)}`].filter(Boolean).join("  ·  ") || " "}
             />
-          </FlexWidget>
-        </>
+          </FlexWidget>,
+        ]
       )}
     </FlexWidget>
   );

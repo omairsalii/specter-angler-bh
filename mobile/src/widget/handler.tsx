@@ -1,3 +1,4 @@
+"use no memo";
 // Runs in the background when Android asks the widget to draw (added, every 30 minutes, resized).
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { WidgetTaskHandlerProps } from "react-native-android-widget";
