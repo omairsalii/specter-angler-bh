@@ -1,10 +1,9 @@
 name: Gulf depth layer (GEBCO)
 
+# By hand only: the bundled layer is now built from the GEBCO 2026 file, and this
+# workflow can only fetch GEBCO 2020 from ERDDAP.
 on:
   workflow_dispatch:
-  push:
-    branches: [gulf-v1-foundation]
-    paths: [tools/depth/**, .github/workflows/depth-gulf.yml]
 
 permissions:
   contents: write
