@@ -18,6 +18,7 @@ import { usePlace } from "../place";
 import SpotMap from "./SpotMap";
 import type { SpotMapHandle } from "./mapConfig";
 import { MapSearch } from "./MapSearch";
+import { satelliteCredit, satelliteReady, satelliteSource, zoomFromBounds, type SatSource } from "../../lib/satellite";
 import { RouteCard } from "./RouteCard";
 import { usePro } from "../pro/pro";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
@@ -53,6 +54,46 @@ export function MapScreen() {
   const [selected, setSelected] = useState<string | undefined>(place.spotId);
   const [name, setName] = useState("");
   const [seamarks, setSeamarks] = useState(true);
+  const [sat, setSat] = useState<SatSource | null>(null);
+  const [satBusy, setSatBusy] = useState(false);
+  const [credit, setCredit] = useState("");
+  const [satMsg, setSatMsg] = useState("");
+  useEffect(() => {
+    if (!satMsg) return;
+    const t = setTimeout(() => setSatMsg(""), 5000);
+    return () => clearTimeout(t);
+  }, [satMsg]);
+  const toggleSat = async () => {
+    if (sat) return setSat(null);
+    if (!satelliteReady()) {
+      setSatMsg("صور الأقمار الصناعية تعمل قريبا، بعد ربط حساب مزود الصور.");
+      return;
+    }
+    setSatBusy(true);
+    try {
+      setSat(await satelliteSource());
+    } catch {
+      setSatMsg("تعذر تحميل صور الأقمار الصناعية الآن. تأكد من الإنترنت وحاول مرة أخرى.");
+    } finally {
+      setSatBusy(false);
+    }
+  };
+  // Google asks to show the imagery credit for the area on screen.
+  useEffect(() => {
+    if (!sat) return setCredit("");
+    let last = "";
+    const tick = async () => {
+      const b = await mapRef.current?.bounds();
+      if (!b) return;
+      const k = b.map((n) => n.toFixed(2)).join();
+      if (k === last) return;
+      last = k;
+      setCredit(await satelliteCredit(b, zoomFromBounds(b)));
+    };
+    tick();
+    const id = setInterval(tick, 4000);
+    return () => clearInterval(id);
+  }, [sat]);
   const [depth, setDepth] = useState(false);
   const { gate } = usePro();
   const [depthData, setDepthData] = useState<DepthData | null>(null);
@@ -348,6 +389,7 @@ export function MapScreen() {
         selectedId={dest?.spotId ?? selected}
         pending={pending ?? (dest && !dest.spotId ? dest : null)}
         seamarks={seamarks}
+        satellite={sat}
         depth={depth}
         depthData={depthData}
         focus={focus}
@@ -373,10 +415,24 @@ export function MapScreen() {
       />
 
       {!trip && <View style={[st.top, { top: insets.top + 66 }]} pointerEvents="box-none">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }} keyboardShouldPersistTaps="handled">
+        <Pill on={!!sat} label={satBusy ? "..." : "قمر صناعي"} onPress={toggleSat} />
         <Pill on={seamarks} label="العلامات البحرية" onPress={() => setSeamarks((v) => !v)} />
         <Pill on={depth} label="الأعماق" onPress={() => (depth ? setDepth(false) : gate("depth") && setDepth(true))} />
         <Pill on={loc.status === "on"} label={loc.status === "asking" ? "..." : "موقعي"} onPress={myLocation} />
+        </ScrollView>
       </View>}
+      {!!satMsg && !trip && (
+        <View style={[st.satMsg, { top: insets.top + 118 }]} pointerEvents="none">
+          <Text style={st.satMsgT}>{satMsg}</Text>
+        </View>
+      )}
+      {sat && (
+        <View style={[st.credit, { top: insets.top + (trip ? 60 : 122) }]} pointerEvents="none">
+          <Text style={st.google}>Google</Text>
+          {!!credit && <Text style={st.creditT} numberOfLines={1}>{credit}</Text>}
+        </View>
+      )}
       {!trip && <View style={[st.search, { top: insets.top + 10 }]} pointerEvents="box-none">
         <MapSearch
           spots={spots}
@@ -763,7 +819,12 @@ function Ground({ label, value, onChange }: { label: string; value: boolean | nu
 
 const st = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: C.bg },
-  top: { position: "absolute", end: 12, flexDirection: "row", gap: 8 },
+  top: { position: "absolute", start: 0, end: 0 },
+  satMsg: { position: "absolute", start: 12, end: 12, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 14, padding: 10 },
+  satMsgT: { color: C.text, fontFamily: F.reg, fontSize: 13, lineHeight: 22, textAlign: "left" },
+  credit: { position: "absolute", start: 12, end: 12, flexDirection: "row", alignItems: "center", gap: 6 },
+  creditT: { color: "#fff", fontSize: 10, textShadowColor: "#000", textShadowRadius: 3, flexShrink: 1, textAlign: "left" },
+  google: { color: "#fff", fontSize: 13, fontWeight: "700", textShadowColor: "#000", textShadowRadius: 3 },
   search: { position: "absolute", start: 12, end: 12, zIndex: 5, elevation: 5 },
   pill: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
   pillOn: { backgroundColor: C.accent, borderColor: C.accent },

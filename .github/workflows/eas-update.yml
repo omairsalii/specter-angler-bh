@@ -32,4 +32,6 @@ jobs:
         run: npx --yes eas-cli@latest update --channel preview --message "$MSG" --non-interactive
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          # Satellite imagery key (Map Tiles API only, with a daily cap); empty = button says "soon".
+          EXPO_PUBLIC_GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
           MSG: ${{ github.event.inputs.message || github.event.head_commit.message }}

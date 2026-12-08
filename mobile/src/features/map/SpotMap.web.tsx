@@ -25,7 +25,7 @@ function ensureRtl() {
 }
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
-  { spots, selectedId, pending, seamarks, depth, depthData, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot },
+  { spots, selectedId, pending, seamarks, depth, depthData, satellite, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot },
   ref,
 ) {
   const host = useRef<HTMLDivElement | null>(null);
@@ -131,6 +131,16 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       (m.getSource("ring") as GeoJSONSource | undefined)?.setData(ringGeoJSON(ring, circle));
       (m.getSource("marks") as GeoJSONSource | undefined)?.setData(marksGeoJSON(marks));
       m.setLayoutProperty("seamarks-layer", "visibility", seamarks ? "visible" : "none");
+      const satUrl = satellite?.tiles[0] ?? "";
+      const cur = m.getSource("satellite") as { tiles?: string[] } | undefined;
+      if (cur && cur.tiles?.[0] !== satUrl) {
+        m.removeLayer("satellite-layer");
+        m.removeSource("satellite");
+      }
+      if (satellite && !m.getSource("satellite")) {
+        m.addSource("satellite", { type: "raster", tiles: satellite.tiles, tileSize: satellite.tileSize, maxzoom: satellite.maxzoom });
+        m.addLayer({ id: "satellite-layer", type: "raster", source: "satellite" }, "depth-fill");
+      }
       const vis = depth && depthData ? "visible" : "none";
       for (const id of ["depth-fill", "depth-line", "depth-label"]) m.setLayoutProperty(id, "visibility", vis);
       if (depthData && sentDepth.current !== depthData) {
@@ -141,7 +151,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
     };
     syncRef.current = sync;
     sync();
-  }, [spots, selectedId, pending, seamarks, depth, depthData, me, heading, route, legs, marks, track, ring]);
+  }, [spots, selectedId, pending, seamarks, depth, depthData, satellite, me, heading, route, legs, marks, track, ring]);
 
   useEffect(() => {
     if (fit) map.current?.fitBounds(fitBox(fit) as [number, number, number, number], { padding: FIT_PADDING, duration: 800 });

@@ -1,0 +1,49 @@
+// Satellite imagery tiles for the map, from whichever provider is set in config.
+// Google Map Tiles API: one session (valid about two weeks) then plain x/y/z tile URLs. Google's
+// terms do not allow storing the tiles, so this layer is online only and never saved for offline.
+import { SATELLITE } from "./config";
+
+export type SatSource = { tiles: string[]; tileSize: number; maxzoom: number; logo: "google" | null };
+
+let session: { id: string; until: number } | null = null;
+
+export const satelliteReady = () => SATELLITE.provider !== "none";
+
+export async function satelliteSource(): Promise<SatSource | null> {
+  if (SATELLITE.provider !== "google") return null;
+  const key = SATELLITE.googleKey;
+  if (!session || session.until < Date.now() + 36e5) {
+    const r = await fetch(`https://tile.googleapis.com/v1/createSession?key=${key}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mapType: "satellite", language: "ar", region: "BH" }),
+    });
+    if (!r.ok) throw new Error(`satellite session ${r.status}`);
+    const j = (await r.json()) as { session: string; expiry: string };
+    session = { id: j.session, until: Number(j.expiry) * 1000 || Date.now() + 7 * 864e5 };
+  }
+  return {
+    tiles: [`https://tile.googleapis.com/v1/2dtiles/{z}/{x}/{y}?session=${session.id}&key=${key}`],
+    tileSize: 256,
+    maxzoom: 20,
+    logo: "google",
+  };
+}
+
+/** The credit line Google asks to show for what is on screen (it changes with the area). */
+export async function satelliteCredit(b: [number, number, number, number], zoom: number): Promise<string> {
+  if (SATELLITE.provider !== "google" || !session) return "";
+  const [west, south, east, north] = b;
+  const u = `https://tile.googleapis.com/tile/v1/viewport?session=${session.id}&key=${SATELLITE.googleKey}&zoom=${Math.round(zoom)}&north=${north}&south=${south}&east=${east}&west=${west}`;
+  try {
+    const r = await fetch(u);
+    if (!r.ok) return "";
+    return ((await r.json()) as { copyright?: string }).copyright ?? "";
+  } catch {
+    return "";
+  }
+}
+
+/** Rough zoom from the visible width (for the credit request). */
+export const zoomFromBounds = (b: [number, number, number, number], widthPx = 400) =>
+  Math.max(0, Math.min(20, Math.log2((360 * widthPx) / 256 / Math.max(1e-6, Math.abs(b[2] - b[0])))));

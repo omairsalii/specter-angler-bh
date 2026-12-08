@@ -18,3 +18,13 @@ export const AUTH = { email: true, apple: false, google: false };
  */
 export const REVENUECAT = { ios: "", android: "", entitlement: "pro" };
 export const PRO_ENFORCED = false;
+
+/**
+ * Satellite imagery for the map ("قمر صناعي"). The provider can change without touching the
+ * screens. The Google key is not kept in the repository: the live-update workflow fills it from
+ * the GitHub secret GOOGLE_MAPS_KEY. Restrict that key to the Map Tiles API, with a daily cap.
+ */
+export const SATELLITE = {
+  provider: (process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ? "google" : "none") as "google" | "none",
+  googleKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ?? "",
+};
