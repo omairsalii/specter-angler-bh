@@ -15,6 +15,14 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
   const cam = useRef<CameraRef>(null);
   const map = useRef<MapRef>(null);
   useImperativeHandle(ref, () => ({
+    bounds: async () => {
+      try {
+        const b = await map.current?.getBounds();
+        return b ? [b[0], b[1], b[2], b[3]] : null;
+      } catch {
+        return null;
+      }
+    },
     waterAt: async (pts) =>
       Promise.all(
         pts.map(async (p) => {

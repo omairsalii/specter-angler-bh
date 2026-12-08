@@ -163,6 +163,8 @@ export const WATER_LAYER = "water";
 export type SpotMapHandle = {
   /** For each point: is it water on the base map? null when it is off screen or not drawn yet. */
   waterAt: (pts: { lat: number; lng: number }[]) => Promise<(boolean | null)[]>;
+  /** The visible area as [west, south, east, north]. */
+  bounds: () => Promise<[number, number, number, number] | null>;
 };
 
 const DC = ["-1", "#e2cf9c", "0", "#cfeff0", "1", "#a9e1e6", "2", "#7fcbd6", "3", "#55afc4", "4", "#3790ae", "5", "#237396", "6", "#165a7e", "7", "#0d4466"];

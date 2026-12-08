@@ -9,6 +9,7 @@ import { usePlace } from "../place";
 const ITEMS: { title: string; sub: string; href: Href }[] = [
   { title: "ماذا أربط؟", sub: "الطعم واللون والوزن والخيط حسب ظروف البحر الآن", href: "/rig" },
   { title: "خطة الرحلة", sub: "أرسلها لأهلك مع موعد العودة، وتذكير، ومدى الوقود", href: "/trip" },
+  { title: "خرائط دون إنترنت", sub: "احفظ منطقتك لتعمل الخريطة في البحر بلا إرسال", href: "/offline" },
   { title: "العقد", sub: "متى تستعمل كل عقدة، مع مقاطع تعليمية", href: "/knots" },
   { title: "نقاطي", sub: "نقاط الصيد الخاصة بك", href: "/spots" },
   { title: "حسابي", sub: "اختياري: نسخ احتياطي ومزامنة", href: "/account" },

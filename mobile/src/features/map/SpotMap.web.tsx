@@ -31,6 +31,10 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
   const host = useRef<HTMLDivElement | null>(null);
   const map = useRef<MLMap | null>(null);
   useImperativeHandle(ref, () => ({
+    bounds: async () => {
+      const b = map.current?.getBounds();
+      return b ? [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] : null;
+    },
     waterAt: async (pts) => {
       const m = map.current;
       if (!m || !ready.current || !m.getLayer(WATER_LAYER)) return pts.map(() => null);

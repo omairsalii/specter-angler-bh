@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Linking, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, Vibration, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { router, useNavigation } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
+import { OFFLINE_SUPPORTED, saveArea, tileEstimate } from "../../lib/offline";
 import { Button } from "../../components/ui";
 import Svg, { Path } from "react-native-svg";
 import { spotsStore } from "../../lib/local";
@@ -70,6 +71,27 @@ export function MapScreen() {
   // Anchor watch: where the anchor went down and how far the boat may swing.
   const [anchor, setAnchor] = useState<{ at: LatLng; r: number } | null>(null);
   const [anchorPick, setAnchorPick] = useState(false);
+  // Saving the visible area for use without signal.
+  const params = useLocalSearchParams<{ save?: string }>();
+  const [saving, setSaving] = useState<null | { stage: "frame" } | { stage: "loading"; pct: number } | { stage: "done" } | { stage: "error"; msg: string }>(null);
+  useEffect(() => {
+    if (params.save === "1") setSaving({ stage: "frame" });
+  }, [params.save]);
+  const [areaName, setAreaName] = useState("");
+  const saveVisible = async () => {
+    const b = await mapRef.current?.bounds();
+    if (!b) return setSaving({ stage: "error", msg: "تعذر قراءة حدود الخريطة." });
+    const n = tileEstimate(b);
+    if (n > 50000) return setSaving({ stage: "error", msg: "المنطقة كبيرة جدا. قرب الخريطة على منطقتك ثم أعد المحاولة." });
+    setSaving({ stage: "loading", pct: 0 });
+    try {
+      await saveArea(areaName.trim() || "منطقتي", b, (pct) =>
+        setSaving(pct < 0 ? { stage: "error", msg: "انقطع التحميل. تأكد من الإنترنت وأعد المحاولة." } : pct >= 100 ? { stage: "done" } : { stage: "loading", pct }),
+      );
+    } catch {
+      setSaving({ stage: "error", msg: "تعذر بدء التحميل." });
+    }
+  };
   const sel = useMemo(() => spots.find((s) => s.id === selected), [spots, selected]);
 
   // Changing the country moves the map there.
@@ -427,6 +449,37 @@ export function MapScreen() {
         </>
       )}
 
+      {/* ---------- save area for offline ---------- */}
+      {saving && !trip && (
+        <View style={[st.sheet, { gap: 10 }]}>
+          <Text style={st.title}>حفظ منطقة دون إنترنت</Text>
+          {saving.stage === "frame" && (
+            <>
+              <Text style={st.note}>حرك الخريطة وقربها حتى تظهر منطقة صيدك كلها في الشاشة، ثم احفظ.</Text>
+              <TextInput style={st.in} placeholder="اسم المنطقة (مثلا: شمال البحرين)" placeholderTextColor={C.mute} value={areaName} onChangeText={setAreaName} />
+              <View style={st.row}>
+                <View style={{ flex: 1 }}><Button title="احفظ ما يظهر" onPress={saveVisible} /></View>
+                <View style={{ flex: 1 }}><Button title="إلغاء" kind="ghost" onPress={() => setSaving(null)} /></View>
+              </View>
+            </>
+          )}
+          {saving.stage === "loading" && <Text style={st.v}>يتم التحميل {saving.pct}%... يمكنك الخروج، والتحميل يكمل.</Text>}
+          {saving.stage === "done" && (
+            <>
+              <Text style={[st.v, { color: C.good }]}>تم الحفظ. الخريطة هنا تعمل الآن دون إنترنت.</Text>
+              <Button title="تم" onPress={() => setSaving(null)} />
+            </>
+          )}
+          {saving.stage === "error" && (
+            <>
+              <Text style={[st.v, { color: C.bad }]}>{saving.msg}</Text>
+              <Button title="حسنا" kind="ghost" onPress={() => setSaving({ stage: "frame" })} />
+            </>
+          )}
+          {!OFFLINE_SUPPORTED && <Text style={st.note}>حفظ الخرائط يعمل في تطبيق الجوال فقط.</Text>}
+        </View>
+      )}
+
       {/* ---------- anchor watch ---------- */}
       {anchorPick && loc.me && (
         <View style={[st.anchorBox, { top: insets.top + (trip ? 180 : 60) }]}>
@@ -554,7 +607,7 @@ export function MapScreen() {
       )}
 
       {/* ---------- browsing ---------- */}
-      {!trip && !plan && !pending && !sel && (
+      {!trip && !plan && !pending && !sel && !saving && (
         <View style={st.sheet}>
           <Text style={st.hint}>اضغط على أي مكان في الخريطة لتحفظه نقطة أو تخطط رحلة إليه.</Text>
           {depth && (
@@ -598,7 +651,7 @@ export function MapScreen() {
         </View>
       )}
 
-      {!trip && !plan && pending && (
+      {!trip && !plan && !saving && pending && (
         <View style={st.sheet}>
           <Text style={st.title}>نقطة جديدة</Text>
           <Text style={st.coords}>{fmtDM(pending)}</Text>
@@ -617,7 +670,7 @@ export function MapScreen() {
         </View>
       )}
 
-      {!trip && !plan && sel && !pending && (
+      {!trip && !plan && !saving && sel && !pending && (
         <View style={st.sheet}>
           <Text style={st.title}>{sel.name}</Text>
           <Text style={st.coords}>{fmtDM(sel)}</Text>
