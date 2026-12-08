@@ -46,3 +46,20 @@ describe("trip report", () => {
     expect(r.maxKn).toBe(18.4);
   });
 });
+
+import { hourlyExtremes, readSnap } from "../src/core/widgetSnap";
+describe("widget snapshot", () => {
+  it("finds highs and lows between hours", () => {
+    const rows = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].map((h) => ({ t: new Date(Date.UTC(2026, 0, 1, h)), sl: Math.cos(((h - 3.3) / 12.42) * 2 * Math.PI) }) as never);
+    const ex = hourlyExtremes(rows);
+    expect(ex[0].high).toBe(true);
+    expect(Math.abs(ex[0].t - Date.UTC(2026, 0, 1, 3, 18))).toBeLessThan(10 * 60e3);
+    expect(ex[1].high).toBe(false);
+  });
+  it("reads the current hour and goes blank when too old", () => {
+    const t0 = Date.UTC(2026, 0, 1, 6);
+    const s = { place: "x", at: t0, hours: [{ t: t0, s: 60, go: 0 as const }, { t: t0 + 36e5, s: 80, go: 0 as const }], tides: [] };
+    expect(readSnap(s, t0 + 30 * 60e3).cur?.s).toBe(60);
+    expect(readSnap(s, t0 + 10 * 36e5).cur).toBeNull();
+  });
+});

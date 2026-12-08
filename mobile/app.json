@@ -3,7 +3,7 @@
     "name": "Specter Angler",
     "slug": "gulf-angler",
     "scheme": "gulfangler",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -65,7 +65,26 @@
         }
       ],
       "expo-sqlite",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "react-native-android-widget",
+        {
+          "widgets": [
+            {
+              "name": "Fishing",
+              "label": "حالة الصيد",
+              "description": "تقييم الصيد الآن، وأفضل وقت اليوم، والمد القادم",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 1800000,
+              "widgetCategory": "home_screen"
+            }
+          ]
+        }
+      ]
     ],
     "extra": {
       "supportsRTL": true,
