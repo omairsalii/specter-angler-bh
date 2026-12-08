@@ -1,0 +1,24 @@
+name: Coastal place names (OSM)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [gulf-v1-foundation]
+    paths: [tools/places/**, .github/workflows/places.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/places/build.py
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile/src/data/places/gulf.json
+          git commit -m "Coastal place names from OpenStreetMap (automated, ODbL)" || exit 0
+          git pull --rebase -q && git push
