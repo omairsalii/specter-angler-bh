@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
-import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from "react-native-svg";
 import { Card, H2, P, Screen, fmtTime } from "../../components/ui";
 import { ensureFes, tideModelFor, type TideModel } from "../../core/tide";
 import { Loading } from "../../components/ui";
@@ -115,12 +115,19 @@ function Curve({ dayStart, now, off, model }: { dayStart: number; now: number; o
     // Time runs left to right on charts, also in Arabic.
     <View style={{ direction: "ltr", alignItems: "center" }}>
       <Svg width={W} height={H}>
-        <Path d={`${d} L${x(dayStart + DAY)},${H} L${x(dayStart)},${H} Z`} fill={C.accent} opacity={0.15} />
-        <Path d={d} stroke={C.accent} strokeWidth={2.5} fill="none" />
+        <Defs>
+          <LinearGradient id="tideFill" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={C.teal} stopOpacity={0.45} />
+            <Stop offset="1" stopColor={C.teal} stopOpacity={0} />
+          </LinearGradient>
+        </Defs>
+        <Path d={`${d} L${x(dayStart + DAY)},${H} L${x(dayStart)},${H} Z`} fill="url(#tideFill)" />
+        <Path d={d} stroke={C.accent} strokeWidth={3} fill="none" strokeLinecap="round" />
         {now >= dayStart && now < dayStart + DAY && (
           <>
             <Line x1={nx} x2={nx} y1={0} y2={H} stroke="#fff" strokeOpacity={0.35} strokeDasharray="4 4" />
-            <Circle cx={nx} cy={ny} r={5} fill="#fff" />
+            <Circle cx={nx} cy={ny} r={11} fill={C.accentHi} opacity={0.25} />
+            <Circle cx={nx} cy={ny} r={5.5} fill={C.accentHi} stroke={C.bg} strokeWidth={2} />
           </>
         )}
         {[0, 6, 12, 18, 24].map((h) => (

@@ -21,7 +21,7 @@ function parseTarget(p: Record<string, string | string[] | undefined>) {
 }
 
 export function TripScreen() {
-  const { place, spots, craft } = usePlace();
+  const { place, spots, craft, country } = usePlace();
   const params = useLocalSearchParams();
   const linked = useMemo(() => parseTarget(params), [params]);
   const [to, setTo] = useState(linked ?? { lat: place.lat, lng: place.lng, name: place.name });
@@ -41,7 +41,7 @@ export function TripScreen() {
     return d;
   }, [hours]);
 
-  const text = tripMessage({ to, craft, people, back, note });
+  const text = tripMessage({ to, craft, people, back, note, coastGuard: country.sea[0]?.number });
 
   const share = async () => {
     const wa = `whatsapp://send?text=${encodeURIComponent(text)}`;

@@ -1,6 +1,8 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router, type Href } from "expo-router";
-import { H1, Screen } from "../../components/ui";
+import { Rise, Screen } from "../../components/ui";
+import { LogoMark } from "../../components/Logo";
+import { EmergencyCard } from "../country/EmergencyCard";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
 
@@ -18,7 +20,14 @@ export function MoreScreen() {
   const items = [{ title: "الدولة", sub: country.name, href: "/country" as Href }, ...ITEMS];
   return (
     <Screen>
-      <H1>المزيد</H1>
+      <Rise style={st.head}>
+        <LogoMark size={56} />
+        <View style={{ flex: 1 }}>
+          <Text style={st.brand}>صياد الخليج</Text>
+          <Text style={st.s}>رفيقك على البحر في {country.name}</Text>
+        </View>
+      </Rise>
+      <EmergencyCard country={country} />
       {items.map((it) => (
         <Pressable key={it.title} style={({ pressed }) => [st.row, pressed && { opacity: 0.7 }]} onPress={() => router.navigate(it.href)} accessibilityRole="link">
           <View style={{ flex: 1 }}>
@@ -33,6 +42,8 @@ export function MoreScreen() {
 }
 
 const st = StyleSheet.create({
+  head: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 6 },
+  brand: { color: C.accentHi, fontFamily: F.display, fontSize: 26, lineHeight: 38, textAlign: "left" },
   row: { flexDirection: "row", alignItems: "center", backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 16 },
   t: { color: C.text, fontFamily: F.bold, fontSize: 16, textAlign: "left" },
   s: { color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left", marginTop: 2 },

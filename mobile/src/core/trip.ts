@@ -8,6 +8,8 @@ export type TripPlan = {
   people: number;
   back: Date;
   note?: string;
+  /** Coast guard number in the angler's country, for the person ashore. */
+  coastGuard?: string;
 };
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -26,6 +28,6 @@ export function tripMessage(p: TripPlan, now = new Date()): string {
     `موعد العودة: ${when}`,
   ];
   if (p.note?.trim()) lines.push(`ملاحظة: ${p.note.trim()}`);
-  lines.push("إن لم أتواصل معك بعد موعد العودة بساعة فاتصل بي، وإن لم أرد فاتصل بخفر السواحل.");
+  lines.push(`إن لم أتواصل معك بعد موعد العودة بساعة فاتصل بي، وإن لم أرد فاتصل بخفر السواحل${p.coastGuard ? ` على ${p.coastGuard}` : ""}.`);
   return lines.join("\n");
 }

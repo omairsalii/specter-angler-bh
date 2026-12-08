@@ -17,6 +17,7 @@ import { usePlace } from "../place";
 import SpotMap from "./SpotMap";
 import type { SpotMapHandle } from "./mapConfig";
 import { RouteCard } from "./RouteCard";
+import { EmergencyCard } from "../country/EmergencyCard";
 import { useMyLocation } from "./useMyLocation";
 
 const SEA_CRAFTS: Craft[] = ["jetski", "boat", "yacht", "kayak"];
@@ -300,6 +301,7 @@ export function MapScreen() {
                 المرحلة {trip.i + 1} من {trip.legs.length} · {leg.mode === "car" ? "بالسيارة" : CRAFT_WITH[seaCraft]} إلى {leg.to.name}
               </Text>
             )}
+            {trip.mob && <EmergencyCard country={country} compact />}
             <View style={st.stats}>
               <Stat k="الوصول" v={eta != null ? fmtDuration(eta) : "—"} />
               <Stat k="السرعة" v={speed ? `${speed.toFixed(1)} عقدة` : "—"} />
@@ -332,6 +334,7 @@ export function MapScreen() {
             {more && (
               <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 8 }}>
                 {leg.mode === "sea" && !trip.mob && <RouteCard from={loc.me} to={leg.to} />}
+                {!trip.mob && <EmergencyCard country={country} compact />}
                 {loc.me && (
                   <Pressable onPress={sharePosition} accessibilityRole="button">
                     <Text style={st.coords}>{fmtDM(loc.me)}</Text>

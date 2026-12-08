@@ -50,3 +50,15 @@ describe("navigation helpers", () => {
     expect(countryById("zz").id).toBe("bh");
   });
 });
+
+describe("country safety info", () => {
+  it("every country has a sea emergency number and a fisheries authority", () => {
+    for (const c of COUNTRIES) {
+      expect(c.sea.length).toBeGreaterThan(0);
+      expect(c.sea.every((e) => /^\d{3,8}$/.test(e.number))).toBe(true);
+      expect(c.fisheries.length).toBeGreaterThan(5);
+    }
+    expect(countryById("bh").sea[0].number).toBe("994");
+    expect(countryById("ae").sea[0].number).toBe("996");
+  });
+});
