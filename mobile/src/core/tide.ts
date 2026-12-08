@@ -81,12 +81,12 @@ function wrap(p: Predictor, kind: TideModel["kind"], name: string, km?: number):
 
 const GAUGE_MODEL = wrap(minaPredictor, "gauge", MINA_SALMAN.name);
 
-let fes: FesGrid | null = null;
-let fesLoading: Promise<FesGrid | null> | null = null;
+let fes: FesGrid[] | null = null;
+let fesLoading: Promise<FesGrid[] | null> | null = null;
 const fesCache = new Map<string, TideModel | null>();
 
-/** Load the FES grid once (bundled with the app). Safe to call many times. */
-export function ensureFes(): Promise<FesGrid | null> {
+/** Load the FES grids once (bundled with the app). Safe to call many times. */
+export function ensureFes(): Promise<FesGrid[] | null> {
   if (fes) return Promise.resolve(fes);
   if (!fesLoading) {
     fesLoading = import("./fesLoad")
@@ -101,15 +101,17 @@ export function ensureFes(): Promise<FesGrid | null> {
 }
 
 export const FES_ATTRIBUTION =
-  "المد خارج البحرين من نموذج FES2022 الذي أنتجته LEGOS وNOVELTIS وCLS بتمويل من CNES، ويوزعه AVISO+ (aviso.altimetry.fr). عدلناه بقص منطقة الخليج وتقريب القيم.";
+  "المد خارج البحرين من نموذج FES2022 الذي أنتجته LEGOS وNOVELTIS وCLS بتمويل من CNES، ويوزعه AVISO+ (aviso.altimetry.fr). عدلناه بقص مناطق الخليج والبحر الأحمر وبحر العرب وتقريب القيم.";
 
-/** The tide model for a place, or null (inland, outside the Gulf, or FES not loaded yet). */
+/** The tide model for a place, or null (inland, outside the covered seas, or FES not loaded yet). */
 export function tideModelFor(p: LatLng): TideModel | null {
   if (MINA_SALMAN.covers(p)) return { ...GAUGE_MODEL, km: kmBetween(p, MINA_SALMAN) };
   if (!fes) return null;
   const key = `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`;
   if (!fesCache.has(key)) {
-    const c = fes.constituentsAt(p.lat, p.lng);
+    // The Gulf grid first (finest), then the Red Sea and the Arabian Sea.
+    let c: ReturnType<FesGrid["constituentsAt"]> = null;
+    for (const g of fes) if ((c = g.constituentsAt(p.lat, p.lng))) break;
     fesCache.set(key, c ? wrap(createTidePredictor(c), "model", "نموذج FES2022") : null);
   }
   return fesCache.get(key) ?? null;

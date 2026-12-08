@@ -1,9 +1,18 @@
 import { Asset } from "expo-asset";
-import index from "../data/fes-gulf/index.json";
+import gulf from "../data/fes-gulf/index.json";
+import redsea from "../data/fes-redsea/index.json";
+import arabian from "../data/fes-arabian/index.json";
 import { FesGrid, type FesIndex } from "./fesGrid";
 
-export async function loadFes(): Promise<FesGrid> {
-  const asset = Asset.fromModule(require("../data/fes-gulf/consts.bin"));
-  const buf = await (await fetch(asset.uri)).arrayBuffer();
-  return new FesGrid(index as unknown as FesIndex, new Int16Array(buf));
+async function grid(index: unknown, mod: number) {
+  const buf = await (await fetch(Asset.fromModule(mod).uri)).arrayBuffer();
+  return new FesGrid(index as FesIndex, new Int16Array(buf));
+}
+
+export async function loadFes(): Promise<FesGrid[]> {
+  return Promise.all([
+    grid(gulf, require("../data/fes-gulf/consts.bin")),
+    grid(redsea, require("../data/fes-redsea/consts.bin")),
+    grid(arabian, require("../data/fes-arabian/consts.bin")),
+  ]);
 }

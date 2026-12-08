@@ -62,3 +62,16 @@ describe("country safety info", () => {
     expect(countryById("ae").sea[0].number).toBe("996");
   });
 });
+
+describe("tides beyond the Gulf", () => {
+  it("Jeddah and Salalah get a tide model", async () => {
+    const { ensureFes, tideModelFor } = await import("../src/core/tide");
+    await ensureFes();
+    for (const p of [{ lat: 21.5, lng: 39.1 }, { lat: 16.95, lng: 54.0 }, { lat: 20.6, lng: 58.9 }]) {
+      const m = tideModelFor(p);
+      expect(m, JSON.stringify(p)).not.toBeNull();
+      const lv = m!.level(new Date("2026-12-08T06:00:00Z"), 0);
+      expect(Math.abs(lv)).toBeLessThan(3);
+    }
+  });
+});
