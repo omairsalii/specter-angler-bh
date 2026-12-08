@@ -429,7 +429,7 @@ export function MapScreen() {
       )}
       {sat && (
         <View style={[st.credit, { top: insets.top + (trip ? 60 : 122) }]} pointerEvents="none">
-          <Text style={st.google}>Google</Text>
+          <Text style={st.google}>{sat.logo === "esri" ? "Powered by Esri" : "Google"}</Text>
           {!!credit && <Text style={st.creditT} numberOfLines={1}>{credit}</Text>}
         </View>
       )}

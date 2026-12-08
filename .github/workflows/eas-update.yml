@@ -28,10 +28,18 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
       - if: steps.tok.outputs.ok == 'true'
         run: npm ci
+      - name: Check the satellite key (prints only the HTTP status)
+        if: steps.tok.outputs.ok == 'true'
+        env: { K: "${{ secrets.ESRI_KEY }}" }
+        run: |
+          [ -z "$K" ] && { echo "no ESRI_KEY"; exit 0; }
+          code=$(curl -s -o /tmp/t.jpg -w "%{http_code}" "https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/10/437/694?token=$K")
+          echo "Esri imagery tile: HTTP $code, $(stat -c %s /tmp/t.jpg) bytes, $(file -b --mime-type /tmp/t.jpg)"
       - if: steps.tok.outputs.ok == 'true'
         run: npx --yes eas-cli@latest update --channel preview --message "$MSG" --non-interactive
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          # Satellite imagery key (Map Tiles API only, with a daily cap); empty = button says "soon".
+          # Satellite imagery keys (Esri Basemaps only / Google Map Tiles only); none = button says "soon".
           EXPO_PUBLIC_GOOGLE_MAPS_KEY: ${{ secrets.GOOGLE_MAPS_KEY }}
+          EXPO_PUBLIC_ESRI_KEY: ${{ secrets.ESRI_KEY }}
           MSG: ${{ github.event.inputs.message || github.event.head_commit.message }}

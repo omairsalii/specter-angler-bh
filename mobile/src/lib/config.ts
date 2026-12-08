@@ -21,10 +21,11 @@ export const PRO_ENFORCED = false;
 
 /**
  * Satellite imagery for the map ("قمر صناعي"). The provider can change without touching the
- * screens. The Google key is not kept in the repository: the live-update workflow fills it from
- * the GitHub secret GOOGLE_MAPS_KEY. Restrict that key to the Map Tiles API, with a daily cap.
+ * screens. Keys are not kept in the repository: the live-update workflow fills them from the
+ * GitHub secrets ESRI_KEY / GOOGLE_MAPS_KEY. Esri first (free tier, no surprise charges).
  */
 export const SATELLITE = {
-  provider: (process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ? "google" : "none") as "google" | "none",
+  provider: (process.env.EXPO_PUBLIC_ESRI_KEY ? "esri" : process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ? "google" : "none") as "esri" | "google" | "none",
+  esriKey: process.env.EXPO_PUBLIC_ESRI_KEY ?? "",
   googleKey: process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ?? "",
 };

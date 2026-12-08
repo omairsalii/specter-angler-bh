@@ -1,15 +1,27 @@
 // Satellite imagery tiles for the map, from whichever provider is set in config.
+// Esri World Imagery: plain x/y/z tiles with the API key.
 // Google Map Tiles API: one session (valid about two weeks) then plain x/y/z tile URLs. Google's
 // terms do not allow storing the tiles, so this layer is online only and never saved for offline.
 import { SATELLITE } from "./config";
 
-export type SatSource = { tiles: string[]; tileSize: number; maxzoom: number; logo: "google" | null };
+export type SatSource = { tiles: string[]; tileSize: number; maxzoom: number; logo: "google" | "esri" | null };
 
 let session: { id: string; until: number } | null = null;
 
 export const satelliteReady = () => SATELLITE.provider !== "none";
 
+/** Esri World Imagery (ArcGIS Location Platform, Basemaps privilege): 256 px JPEG tiles. */
+const ESRI_CREDIT = "Esri, Maxar, Earthstar Geographics, GIS User Community";
+
 export async function satelliteSource(): Promise<SatSource | null> {
+  if (SATELLITE.provider === "esri") {
+    return {
+      tiles: [`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=${SATELLITE.esriKey}`],
+      tileSize: 256,
+      maxzoom: 19,
+      logo: "esri",
+    };
+  }
   if (SATELLITE.provider !== "google") return null;
   const key = SATELLITE.googleKey;
   if (!session || session.until < Date.now() + 36e5) {
@@ -32,6 +44,7 @@ export async function satelliteSource(): Promise<SatSource | null> {
 
 /** The credit line Google asks to show for what is on screen (it changes with the area). */
 export async function satelliteCredit(b: [number, number, number, number], zoom: number): Promise<string> {
+  if (SATELLITE.provider === "esri") return ESRI_CREDIT;
   if (SATELLITE.provider !== "google" || !session) return "";
   const [west, south, east, north] = b;
   const u = `https://tile.googleapis.com/tile/v1/viewport?session=${session.id}&key=${SATELLITE.googleKey}&zoom=${Math.round(zoom)}&north=${north}&south=${south}&east=${east}&west=${west}`;
