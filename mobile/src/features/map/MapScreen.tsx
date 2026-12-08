@@ -17,6 +17,7 @@ import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import SpotMap from "./SpotMap";
 import type { SpotMapHandle } from "./mapConfig";
+import { MapSearch } from "./MapSearch";
 import { RouteCard } from "./RouteCard";
 import { usePro } from "../pro/pro";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
@@ -371,10 +372,27 @@ export function MapScreen() {
         }}
       />
 
-      {!trip && <View style={[st.top, { top: insets.top + 10 }]} pointerEvents="box-none">
+      {!trip && <View style={[st.top, { top: insets.top + 66 }]} pointerEvents="box-none">
         <Pill on={seamarks} label="العلامات البحرية" onPress={() => setSeamarks((v) => !v)} />
         <Pill on={depth} label="الأعماق" onPress={() => (depth ? setDepth(false) : gate("depth") && setDepth(true))} />
         <Pill on={loc.status === "on"} label={loc.status === "asking" ? "..." : "موقعي"} onPress={myLocation} />
+      </View>}
+      {!trip && <View style={[st.search, { top: insets.top + 10 }]} pointerEvents="box-none">
+        <MapSearch
+          spots={spots}
+          near={loc.me ?? place}
+          onPick={(h) => {
+            setFocus({ lat: h.lat, lng: h.lng, key: `${h.lat},${h.lng},${Date.now()}`, zoom: 13 });
+            if (h.spotId) {
+              setPending(null);
+              setSelected(h.spotId);
+            } else {
+              setSelected(undefined);
+              setPending({ lat: h.lat, lng: h.lng });
+              setName(h.kind === "place" ? h.name : "");
+            }
+          }}
+        />
       </View>}
 
 
@@ -746,6 +764,7 @@ function Ground({ label, value, onChange }: { label: string; value: boolean | nu
 const st = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: C.bg },
   top: { position: "absolute", end: 12, flexDirection: "row", gap: 8 },
+  search: { position: "absolute", start: 12, end: 12, zIndex: 5, elevation: 5 },
   pill: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 999, paddingVertical: 8, paddingHorizontal: 12 },
   pillOn: { backgroundColor: C.accent, borderColor: C.accent },
   pillT: { color: C.text, fontFamily: F.semi, fontSize: 13 },
