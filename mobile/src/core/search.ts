@@ -48,3 +48,66 @@ export const SEARCH_BBOX = "34,12,62,32";
 export const photonUrl = (q: string, near?: LatLng) =>
   `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&bbox=${SEARCH_BBOX}` +
   (near ? `&lat=${near.lat.toFixed(3)}&lon=${near.lng.toFixed(3)}` : "");
+
+// ---- Offline coastal places (bundled from OpenStreetMap) ----
+export type PlaceRow = [string, string, number, number, string];
+
+/** Arabic letters folded so "جزيره" finds "جزيرة" and "الحد" finds "حد". */
+export const fold = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[\u064B-\u0652\u0640]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ة/g, "ه")
+    .replace(/ى/g, "ي")
+    .replace(/ؤ/g, "و")
+    .replace(/ئ/g, "ي")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const noAl = (w: string) => (w.startsWith("ال") && w.length > 3 ? w.slice(2) : w);
+
+/** Best matches: whole-word and prefix hits first, then contains; nearer places win ties. */
+export function searchPlaces(rows: PlaceRow[], q: string, near?: LatLng, limit = 8): Hit[] {
+  const fq = fold(q);
+  if (fq.length < 2) return [];
+  const words = fq.split(" ").map(noAl);
+  const scored: { r: PlaceRow; s: number }[] = [];
+  for (const r of rows) {
+    const names = [fold(r[0]), fold(r[1])];
+    let best = 0;
+    for (const n of names) {
+      if (!n) continue;
+      const nw = n.split(" ").map(noAl);
+      if (!words.every((w) => nw.some((x) => x.startsWith(w)) || n.includes(w))) continue;
+      let sc = 1;
+      if (n === fq || nw.join(" ") === words.join(" ")) sc = 4;
+      else if (words.every((w) => nw.includes(w))) sc = 3;
+      else if (words.every((w) => nw.some((x) => x.startsWith(w)))) sc = 2;
+      best = Math.max(best, sc);
+    }
+    if (!best) continue;
+    // Sea features rank above streets and villages of the same name.
+    const sea = /جزير|جزر|شعاب|فشت|رأس|خليج|شاطئ|مرسى|منزل|ميناء|رصيف|كاسر|منارة|صيد|مضيق/.test(r[4]) ? 1.5 : 0;
+    scored.push({ r, s: best + sea });
+  }
+  const d = (r: PlaceRow) => (near ? Math.hypot(r[2] - near.lat, (r[3] - near.lng) * Math.cos((near.lat * Math.PI) / 180)) : 0);
+  scored.sort((a, b) => b.s - a.s || d(a.r) - d(b.r));
+  const plain = (t: string) => t.replace(/[\u064B-\u0652]/g, "");
+  return scored.slice(0, limit).map(({ r }) => ({
+    name: plain(r[0]) || r[1],
+    sub: [r[4], r[0] && r[1] && r[1] !== r[0] ? r[1] : ""].filter(Boolean).join(" · "),
+    lat: r[2],
+    lng: r[3],
+    kind: "place" as const,
+  }));
+}
+
+type NominatimRow = { lat: string; lon: string; name?: string; display_name: string };
+export const nominatimUrl = (q: string) =>
+  `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=8&accept-language=ar&viewbox=34,32,62,12&bounded=1`;
+export const nominatimHits = (rows: NominatimRow[]): Hit[] =>
+  rows.map((r) => {
+    const parts = r.display_name.split(/,\s*/);
+    return { name: r.name || parts[0], sub: parts.slice(1, 3).join("، "), lat: +r.lat, lng: +r.lon, kind: "place" as const };
+  });

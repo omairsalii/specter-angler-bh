@@ -6,7 +6,8 @@ vi.mock("react-native-android-widget", async () => ({
 import { buildWidgetTree } from "react-native-android-widget/src/api/build-widget-tree";
 import { FishingWidget } from "../src/widget/FishingWidget";
 
-const t0 = Date.now() - 10 * 60e3;
+const t0 = new Date(new Date().setHours(6, 0, 0, 0)).getTime();
+const NOW = t0 + 10 * 60e3;
 const snap = {
   place: "البحرين",
   at: t0,
@@ -18,7 +19,7 @@ const texts = (n: { type: string; props: unknown; children?: unknown[] }): strin
 
 describe("home-screen widget", () => {
   it("draws the score, best time and tides", () => {
-    const tree = buildWidgetTree(<FishingWidget snap={snap} /> as never) as never;
+    const tree = buildWidgetTree(<FishingWidget snap={snap} now={NOW} /> as never) as never;
     const all = texts(tree).join(" | ");
     expect(all).toContain("البحرين");
     expect(all).toContain("الصيد الآن متوسط");

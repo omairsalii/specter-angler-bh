@@ -2,11 +2,28 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Circle, Line } from "react-native-svg";
 import { fmtDM } from "../../core/nav";
-import { parseCoords, photonHits, photonUrl, type Hit } from "../../core/search";
+import { nominatimHits, nominatimUrl, parseCoords, photonHits, photonUrl, searchPlaces, type Hit, type PlaceRow } from "../../core/search";
 import type { LatLng } from "../../core/geo";
 import type { Spot } from "../../lib/local";
 import { tap } from "../../components/ui";
 import { C, F } from "../../theme";
+
+// Coastal names bundled from OpenStreetMap: instant and offline. Loaded on first search.
+let ROWS: PlaceRow[] | null = null;
+const rows = () => (ROWS ??= require("../../data/places/gulf.json") as PlaceRow[]);
+
+const timed = (url: string, outer: AbortSignal, ms = 6000) => {
+  const c = new AbortController();
+  const t = setTimeout(() => c.abort(), ms);
+  outer.addEventListener("abort", () => c.abort());
+  return fetch(url, { signal: c.signal, headers: { "Accept-Language": "ar,en" } })
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .finally(() => clearTimeout(t));
+};
+
+/** Online results, minus the ones already found offline. */
+const merge = (local: Hit[], remote: Hit[]) =>
+  remote.filter((h) => !local.some((l) => l.name === h.name && Math.abs(l.lat - h.lat) < 0.02 && Math.abs(l.lng - h.lng) < 0.02));
 
 const norm = (s: string) => s.toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").trim();
 
@@ -20,6 +37,7 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
   const ctl = useRef<AbortController | null>(null);
 
   const coords = parseCoords(q);
+  const local = coords || q.trim().length < 2 ? [] : searchPlaces(rows(), q, near, 8);
   const mine = q.trim().length < 1 ? [] : spots.filter((s) => norm(s.name).includes(norm(q))).slice(0, 5);
 
   useEffect(() => {
@@ -34,9 +52,8 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
     ctl.current = c;
     setBusy(true);
     const t = setTimeout(() => {
-      fetch(photonUrl(q.trim(), near), { signal: c.signal })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-        .then((j) => setPlaces(photonHits(j)))
+      timed(photonUrl(q.trim(), near), c.signal)
+        .then((j) => setPlaces(merge(local, photonHits(j))))
         .catch((e) => {
           if ((e as Error).name !== "AbortError") setErr(true);
         })
@@ -78,7 +95,17 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
           placeholderTextColor={C.mute}
           returnKeyType="search"
           onSubmitEditing={() => {
-            const first = coords ? { name: fmtDM(coords), sub: "إحداثيات", ...coords, kind: "coords" as const } : mine[0] ? { name: mine[0].name, sub: "نقطتي", lat: mine[0].lat, lng: mine[0].lng, kind: "spot" as const, spotId: mine[0].id } : places[0];
+            // Online search failed: one try with Nominatim (on submit only, per its usage policy).
+            if (err && !local.length && !coords) {
+              setBusy(true);
+              const c = new AbortController();
+              timed(nominatimUrl(q.trim()), c.signal, 8000)
+                .then((j) => { setPlaces(nominatimHits(j)); setErr(false); })
+                .catch(() => setErr(true))
+                .finally(() => setBusy(false));
+              return;
+            }
+            const first = coords ? { name: fmtDM(coords), sub: "إحداثيات", ...coords, kind: "coords" as const } : mine[0] ? { name: mine[0].name, sub: "نقطتي", lat: mine[0].lat, lng: mine[0].lng, kind: "spot" as const, spotId: mine[0].id } : local[0] ?? places[0];
             if (first) pick(first);
           }}
           accessibilityLabel="بحث في الخريطة"
@@ -96,13 +123,16 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
           {mine.map((s) => (
             <Row key={s.id} t={s.name} s="من نقاطي" gold on={() => pick({ name: s.name, sub: "نقطتي", lat: s.lat, lng: s.lng, kind: "spot", spotId: s.id })} />
           ))}
+          {local.map((h, i) => (
+            <Row key={`l${h.name}${i}`} t={h.name} s={h.sub} on={() => pick(h)} />
+          ))}
           {places.map((h, i) => (
             <Row key={`${h.name}${i}`} t={h.name} s={h.sub} on={() => pick(h)} />
           ))}
-          {!busy && !coords && !mine.length && !places.length && q.trim().length >= 2 && (
-            <Text style={st.empty}>{err ? "تعذر البحث الآن. تأكد من الإنترنت، أو اكتب الإحداثيات." : "لا نتائج. جرب اسما آخر أو بالإنجليزية."}</Text>
+          {!busy && !coords && !mine.length && !local.length && !places.length && q.trim().length >= 2 && (
+            <Text style={st.empty}>{err ? "خدمة البحث بطيئة الآن. اضغط زر البحث في لوحة المفاتيح لأجرب خدمة أخرى، أو اكتب الإحداثيات." : "لا نتائج. جرب اسما آخر أو بالإنجليزية."}</Text>
           )}
-          <Text style={st.credit}>الأماكن من OpenStreetMap عبر Photon</Text>
+          <Text style={st.credit}>الأماكن من OpenStreetMap</Text>
         </ScrollView>
       )}
     </View>

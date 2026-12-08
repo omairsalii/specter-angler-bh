@@ -24,3 +24,19 @@ describe("map search", () => {
     expect(hits[0].sub).toBe("البحرين");
   });
 });
+
+import { searchPlaces, type PlaceRow } from "../src/core/search";
+describe("offline places", () => {
+  const rows: PlaceRow[] = [
+    ["حوار", "Hawar", 25.31, 51.45, "منطقة"],
+    ["جزر حوار", "Hawar Islands", 25.65, 50.78, "جزر"],
+    ["فشت العظم", "Fasht al Adhm", 26.2, 50.85, "فشت"],
+    ["", "Sitra Marina", 26.15, 50.65, "مرسى"],
+  ];
+  it("puts the sea feature first and folds letters", () => {
+    expect(searchPlaces(rows, "حوار", { lat: 26.1, lng: 50.6 })[0].name).toBe("جزر حوار");
+    expect(searchPlaces(rows, "فشت العضم").length).toBe(0);
+    expect(searchPlaces(rows, "العظم")[0].name).toBe("فشت العظم");
+    expect(searchPlaces(rows, "sitra")[0].name).toBe("Sitra Marina");
+  });
+});

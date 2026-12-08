@@ -69,9 +69,41 @@ def main():
             continue
         seen.add(key)
         rows.append([ar, en, round(lat, 5), round(lon, 5), k])
+    rows = coastal(rows)
     os.makedirs("mobile/src/data/places", exist_ok=True)
     json.dump(rows, open("mobile/src/data/places/gulf.json", "w"), ensure_ascii=False, separators=(",", ":"))
     print("rows", len(rows), os.path.getsize("mobile/src/data/places/gulf.json"))
+
+INLAND_KINDS = {"قرية", "منطقة", "بلدة"}
+
+def coastal(rows, km=12):
+    """Villages, suburbs and towns only near the sea (close to a sea feature); the rest is inland noise."""
+    cell = 0.25
+    grid = {}
+    for r in rows:
+        if r[4] and r[4] not in INLAND_KINDS and r[4] != "مدينة":
+            grid.setdefault((int(r[2] // cell), int(r[3] // cell)), []).append(r)
+    d = km / 111
+    out = []
+    for r in rows:
+        if r[4] not in INLAND_KINDS:
+            out.append(r)
+            continue
+        gy, gx = int(r[2] // cell), int(r[3] // cell)
+        near = any(abs(o[2] - r[2]) < d and abs(o[3] - r[3]) < d
+                   for dy in (-1, 0, 1) for dx in (-1, 0, 1) for o in grid.get((gy + dy, gx + dx), []))
+        if near:
+            out.append(r)
+    return out
+
+def refilter(path="mobile/src/data/places/gulf.json"):
+    rows = coastal(json.load(open(path)))
+    json.dump(rows, open(path, "w"), ensure_ascii=False, separators=(",", ":"))
+    print("rows", len(rows), os.path.getsize(path))
+
+if __name__ == "__main__" and len(sys.argv) > 1 and sys.argv[1] == "--refilter":
+    refilter()
+    sys.exit()
 
 if __name__ == "__main__":
     main()
