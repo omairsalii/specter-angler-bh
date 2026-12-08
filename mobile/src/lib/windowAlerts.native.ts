@@ -32,41 +32,73 @@ export async function setAlertPrefs(p: AlertPrefs): Promise<boolean> {
   return true;
 }
 
+const TITLE = "وقت صيد ممتاز";
+const isOurs = (r: Notifications.NotificationRequest) =>
+  r.identifier.startsWith("window-") || (r.content.data as { kind?: string } | null)?.kind === "window" || (r.content.title ?? "").startsWith(TITLE);
+
+/** Removes every window alert still waiting, including any left behind by older versions. */
 export async function cancelWindowAlerts(): Promise<void> {
   try {
-    const ids: string[] = JSON.parse((await AsyncStorage.getItem(IDS)) ?? "[]");
-    await Promise.all(ids.map((id) => Notifications.cancelScheduledNotificationAsync(id).catch(() => undefined)));
+    const all = await Notifications.getAllScheduledNotificationsAsync();
+    await Promise.all(all.filter(isOurs).map((r) => Notifications.cancelScheduledNotificationAsync(r.identifier).catch(() => undefined)));
   } catch {
     /* nothing scheduled */
   }
-  await AsyncStorage.removeItem(IDS);
+  await AsyncStorage.multiRemove([IDS, SIG]);
+}
+
+/** Clears window alerts already sitting in the notification shade (the app is open anyway). */
+async function clearShown() {
+  try {
+    const shown = await Notifications.getPresentedNotificationsAsync();
+    await Promise.all(shown.filter((n) => isOurs(n.request)).map((n) => Notifications.dismissNotificationAsync(n.request.identifier)));
+  } catch {
+    /* not supported here */
+  }
 }
 
 const T = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { hour: "numeric", minute: "2-digit" });
 const D = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { weekday: "long" });
+const SIG = "sa.alerts.sig";
+const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
-export async function scheduleWindowAlerts(list: { w: Window; at: Date }[], place: string): Promise<number> {
-  await cancelWindowAlerts();
+// Several screens load the forecast at once; run one plan at a time so alerts never double up.
+let chain: Promise<number> = Promise.resolve(0);
+
+export function scheduleWindowAlerts(list: { w: Window; at: Date }[], place: string): Promise<number> {
+  chain = chain.catch(() => 0).then(() => plan(list, place));
+  return chain;
+}
+
+async function plan(list: { w: Window; at: Date }[], place: string): Promise<number> {
+  await clearShown();
   const perm = await Notifications.getPermissionsAsync();
-  if (!perm.granted || !list.length) return 0;
+  if (!perm.granted) return 0;
+  // Same alerts as last time: leave them alone.
+  const sig = JSON.stringify([place, list.map(({ w, at }) => [+w.start, +w.end, w.peak, +at])]);
+  const all = await Notifications.getAllScheduledNotificationsAsync().catch(() => []);
+  if ((await AsyncStorage.getItem(SIG)) === sig && all.filter(isOurs).length === list.length) return list.length;
+  await cancelWindowAlerts();
+  if (!list.length) return 0;
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("windows", { name: "أوقات الصيد الممتازة", importance: Notifications.AndroidImportance.DEFAULT });
   }
-  const ids: string[] = [];
+  let n = 0;
   for (const { w, at } of list) {
     const sameDay = at.toDateString() === w.start.toDateString();
     const when = `${sameDay ? "اليوم" : D.format(w.start)} من ${T.format(w.start)} إلى ${T.format(w.end)}`;
     try {
-      ids.push(
-        await Notifications.scheduleNotificationAsync({
-          content: { title: `وقت صيد ممتاز في ${place}`, body: `${when}. التقييم ${w.peak} من 100، ${w.tide}. راجع حالة البحر قبل الخروج.` },
-          trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: "windows" },
-        }),
-      );
+      await Notifications.scheduleNotificationAsync({
+        // One fixed id per day: scheduling again replaces it instead of adding a copy.
+        identifier: `window-${dayKey(w.start)}`,
+        content: { title: `${TITLE} في ${place}`, body: `${when}. التقييم ${w.peak} من 100، ${w.tide}. راجع حالة البحر قبل الخروج.`, data: { kind: "window", start: +w.start } },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: "windows" },
+      });
+      n++;
     } catch {
       /* skip this one */
     }
   }
-  await AsyncStorage.setItem(IDS, JSON.stringify(ids));
-  return ids.length;
+  await AsyncStorage.setItem(SIG, sig);
+  return n;
 }
