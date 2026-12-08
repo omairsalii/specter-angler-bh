@@ -636,7 +636,7 @@ export function MapScreen() {
                   </View>
                 ))}
               </View>
-              <Text style={st.note}>{depthData ? "العمق بالمتر من GEBCO. الرملي فشت يجف. للإرشاد فقط، وليست خريطة ملاحية." : "أجهز طبقة الأعماق..."}</Text>
+              <Text style={st.note}>{depthData ? "العمق بالمتر من GEBCO 2026. الرملي فشت أو ساحل منخفض يظهر عند الجزر. للإرشاد فقط، وليست خريطة ملاحية." : "أجهز طبقة الأعماق..."}</Text>
             </View>
           )}
           {loc.me && (

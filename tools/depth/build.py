@@ -1,4 +1,5 @@
-"""Gulf depth layer from the GEBCO grid (public domain), via NOAA CoastWatch ERDDAP.
+"""Gulf depth layer from the GEBCO grid (public domain). Put the GEBCO netCDF for the box below in gebco.nc
+(download.gebco.net, Bathymetry, NetCDF), or the script fetches GEBCO_2020 from NOAA CoastWatch ERDDAP.
 
 Writes, under mobile/src/data/depth/:
   bands.geojson   filled depth bands (shallow -> deep), simplified
@@ -44,8 +45,8 @@ def main():
             sys.exit("download failed")
     ds = netCDF4.Dataset("gebco.nc")
     var = [v for v in ds.variables.values() if v.ndim == 2][0]
-    lat = ds.variables["latitude"][:].astype(float)
-    lon = ds.variables["longitude"][:].astype(float)
+    lat = ds.variables["latitude" if "latitude" in ds.variables else "lat"][:].astype(float)
+    lon = ds.variables["longitude" if "longitude" in ds.variables else "lon"][:].astype(float)
     z = np.asarray(var[:], dtype=float)
     if lat[0] > lat[-1]:
         lat, z = lat[::-1], z[::-1]
@@ -99,7 +100,7 @@ def main():
     g = np.clip(np.round(depth[::2, ::2]), 0, 255).astype(np.uint8)
     g.tofile(f"{OUT}/grid.bin")
     json.dump({"s": float(lat[0]), "w": float(lon[0]), "dlat": float(dlat * 2), "dlon": float(dlon * 2),
-               "rows": int(g.shape[0]), "cols": int(g.shape[1]), "source": "GEBCO_2020 Grid via NOAA CoastWatch ERDDAP"},
+               "rows": int(g.shape[0]), "cols": int(g.shape[1]), "source": "GEBCO Compilation Group (2026) GEBCO 2026 Grid (doi: 10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa)"},
               open(f"{OUT}/grid.json", "w"))
     for f in os.listdir(OUT):
         print(f, os.path.getsize(f"{OUT}/{f}"))

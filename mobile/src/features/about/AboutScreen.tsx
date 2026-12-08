@@ -32,7 +32,7 @@ export function AboutScreen() {
         <Link label="ترخيص AVISO+" url="https://www.aviso.altimetry.fr/fileadmin/documents/data/License_Aviso.pdf" />
         <P>الطقس والموج وحرارة الماء: Open-Meteo.</P>
         <P>الخرائط: OpenStreetMap عبر OpenFreeMap، والعلامات البحرية من OpenSeaMap.</P>
-        <P>طبقة الأعماق: صور مأخوذة من شبكة GEBCO (GEBCO Compilation Group، شبكة GEBCO_2026)، وهي بيانات عامة. لا تتبنى GEBCO هذا التطبيق، والطبقة ليست خريطة ملاحية.</P>
+        <P>طبقة الأعماق مبنية من شبكة GEBCO العامة: GEBCO Compilation Group (2026) GEBCO 2026 Grid (doi: 10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa). لا تتبنى GEBCO هذا التطبيق، والطبقة للإرشاد فقط وليست خريطة ملاحية.</P>
       </Card>
       <Card>
         <H2>تنبيه</H2>
