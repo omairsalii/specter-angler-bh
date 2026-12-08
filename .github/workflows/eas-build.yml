@@ -1,0 +1,24 @@
+name: New build (EAS Build)
+
+# Starts a new installable build on Expo's servers (needed when native parts change).
+# Run by hand; uses the repository secret EXPO_TOKEN. The APK link appears on expo.dev.
+on:
+  workflow_dispatch:
+    inputs:
+      platform: { description: "android or ios", required: false, default: "android" }
+      profile: { description: "preview or production", required: false, default: "preview" }
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: mobile } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: mobile/package-lock.json }
+      - run: npm ci
+      - run: npx --yes eas-cli@latest build --platform "$PLATFORM" --profile "$PROFILE" --non-interactive --no-wait
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          PLATFORM: ${{ github.event.inputs.platform }}
+          PROFILE: ${{ github.event.inputs.profile }}
