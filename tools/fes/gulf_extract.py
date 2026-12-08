@@ -26,6 +26,13 @@ ROOT = Path(__file__).resolve().parents[2]
 CROPS = ROOT / "crops"
 OUT = ROOT / "mobile" / "src" / "data" / "fes-gulf"
 
+# More coasts, cut from the same global files in one pass (FES_REGIONS=redsea,arabian).
+# name: (lat0, lat1, lon0, lon1, stride over the 1/30 deg grid, label)
+REGIONS = {
+    "redsea": (16.0, 29.6, 34.4, 43.6, 2, "the Red Sea coast of Saudi Arabia"),      # Jizan to Haql, 1/15 deg
+    "arabian": (16.4, 22.7, 51.8, 60.6, 1, "the Arabian Sea coast of Oman"),          # Dhofar to Ras al Hadd
+}
+
 
 def ftp():
     f = ftplib.FTP(HOST, timeout=1800)
@@ -69,6 +76,27 @@ def cmd_one(name):
         ds = Dataset(nc)
         latv, lonv, av, pv = pick(ds, "lat"), pick(ds, "lon"), pick(ds, "amplitude", "amp"), pick(ds, "phase", "pha")
         lat, lon = ds[latv][:], ds[lonv][:]
+        regions = [r for r in os.environ.get("FES_REGIONS", "").split(",") if r]
+        if regions:
+            cname = re.split(r"[_.]", name)[0].upper()
+            units = str(getattr(ds[av], "units", "cm")).strip().lower()
+            scale = 1000.0 if units in ("m", "meter", "meters", "metre", "metres") else 10.0
+            for r in regions:
+                la0, la1, lo0, lo1, k, _ = REGIONS[r]
+                ri = np.where((lat >= la0) & (lat <= la1))[0][::k]
+                rj = np.where((lon >= lo0) & (lon <= lo1))[0][::k]
+                sl = (slice(ri.min(), ri.max() + 1, k), slice(rj.min(), rj.max() + 1, k))
+                a = np.ma.filled(np.ma.asarray(ds[av][sl]).astype("f8"), np.nan)
+                ph = np.ma.filled(np.ma.asarray(ds[pv][sl]).astype("f8"), np.nan)
+                d = CROPS / r
+                d.mkdir(parents=True, exist_ok=True)
+                np.savez_compressed(d / f"{cname}.npz", amp_mm=a * scale, phase=ph % 360.0,
+                                    lat0=float(lat[ri.min()]), lon0=float(lon[rj.min()]),
+                                    dlat=float(lat[1] - lat[0]) * k, dlon=float(lon[1] - lon[0]) * k, units=units)
+                print(f"{cname} {r}: grid {a.shape}")
+            ds.close()
+            print(f"{cname}: download {t1 - t0:.0f}s, total {time.time() - t0:.0f}s")
+            return
         li = np.where((lat >= LAT0) & (lat <= LAT1))[0]
         lj = np.where((lon >= LON0) & (lon <= LON1))[0]
         a = np.ma.filled(np.ma.asarray(ds[av][li.min():li.max() + 1, lj.min():lj.max() + 1]).astype("f8"), np.nan)
@@ -83,8 +111,11 @@ def cmd_one(name):
     print(f"{cname}: download {t1 - t0:.0f}s, total {time.time() - t0:.0f}s, grid {a.shape}, units {units}")
 
 
-def cmd_merge():
-    files = sorted(CROPS.rglob("*.npz"))
+def cmd_merge(region=None):
+    crops = CROPS / region if region else CROPS
+    out = OUT.parent / f"fes-{region}" if region else OUT
+    where = REGIONS[region][5] if region else "the Gulf"
+    files = sorted(crops.glob("*.npz")) if region else sorted(CROPS.rglob("*.npz"))
     if not files:
         sys.exit("no crops")
     consts, A, P, g = [], [], [], None
@@ -100,8 +131,9 @@ def cmd_merge():
     idx = np.flatnonzero(sea.ravel())
     ampq = np.clip(np.rint(A.reshape(len(consts), -1)[:, idx]), 0, 32767).astype("<i2")
     phq = np.rint(P.reshape(len(consts), -1)[:, idx] * 50).astype("<i2")
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "consts.bin").write_bytes(np.stack([ampq, phq], axis=-1).transpose(1, 0, 2).tobytes())
+    OUT_ = out
+    OUT_.mkdir(parents=True, exist_ok=True)
+    (OUT_ / "consts.bin").write_bytes(np.stack([ampq, phq], axis=-1).transpose(1, 0, 2).tobytes())
     runs, start, prev = [], None, None
     for c in idx.tolist():
         if start is None: start = prev = c
@@ -109,16 +141,16 @@ def cmd_merge():
         else: runs.append([start, prev - start + 1]); start = prev = c
     if start is not None: runs.append([start, prev - start + 1])
     json.dump({
-        "product": "FES2022b ocean tide heights, extrapolated, cropped to the Gulf and quantised (1 mm, 0.02 deg)",
-        "attribution": "FES2022 was produced by LEGOS, NOVELTIS and CLS Ocean and Climate Division; the project was funded by CNES. Distributed by AVISO+ with support from CNES (https://www.aviso.altimetry.fr). DOI 10.24400/527896/a01-2024.004. Modified: cropped to the Gulf and quantised. Licence: https://www.aviso.altimetry.fr/fileadmin/documents/data/License_Aviso.pdf",
+        "product": f"FES2022b ocean tide heights, extrapolated, cropped to {where} and quantised (1 mm, 0.02 deg)",
+        "attribution": "FES2022 was produced by LEGOS, NOVELTIS and CLS Ocean and Climate Division; the project was funded by CNES. Distributed by AVISO+ with support from CNES (https://www.aviso.altimetry.fr). DOI 10.24400/527896/a01-2024.004. Modified: cropped and quantised. Licence: https://www.aviso.altimetry.fr/fileadmin/documents/data/License_Aviso.pdf",
         "grid": g, "constituents": consts, "sea_runs": runs,
         "record": "int16 LE per sea cell, per constituent: amplitude_mm, phase_deg_x50 (Greenwich lag)",
-    }, open(OUT / "index.json", "w"))
-    (OUT / "extract-log.txt").write_text(
+    }, open(OUT_ / "index.json", "w"))
+    (OUT_ / "extract-log.txt").write_text(
         f"merged {len(consts)} constituents: {' '.join(consts)}\nsea cells {idx.size} of {sea.size}\n"
-        f"consts.bin {(OUT / 'consts.bin').stat().st_size} bytes\n")
-    print((OUT / "extract-log.txt").read_text())
+        f"consts.bin {(OUT_ / 'consts.bin').stat().st_size} bytes\n")
+    print((OUT_ / "extract-log.txt").read_text())
 
 
 if __name__ == "__main__":
-    {"list": lambda: cmd_list(), "one": lambda: cmd_one(sys.argv[2]), "merge": lambda: cmd_merge()}[sys.argv[1]]()
+    {"list": lambda: cmd_list(), "one": lambda: cmd_one(sys.argv[2]), "merge": lambda: cmd_merge(sys.argv[2] if len(sys.argv) > 2 else None)}[sys.argv[1]]()
