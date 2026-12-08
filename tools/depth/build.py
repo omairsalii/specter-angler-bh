@@ -18,7 +18,9 @@ import matplotlib.pyplot as plt
 
 S, N, W, E = 22.5, 30.6, 47.5, 60.0
 OUT = "mobile/src/data/depth"
-URL = f"https://coastwatch.pfeg.noaa.gov/erddap/griddap/GEBCO_2020.nc?elevation%5B({S}):1:({N})%5D%5B({W}):1:({E})%5D"
+Q = f"GEBCO_2020.nc?elevation%5B({S}):1:({N})%5D%5B({W}):1:({E})%5D"
+HOSTS = ["https://coastwatch.pfeg.noaa.gov/erddap/griddap/", "https://upwell.pfeg.noaa.gov/erddap/griddap/"]
+URL = HOSTS[0] + Q
 BANDS = [0, 2, 5, 10, 20, 30, 50, 80, 10000]  # depth in metres, band i = [BANDS[i], BANDS[i+1])
 LINES = [5, 10, 20, 30, 50]
 
@@ -29,7 +31,9 @@ def main():
         import time
         for attempt in range(6):
             try:
-                req = urllib.request.Request(URL, headers={"User-Agent": "gulf-angler-depth-builder/1.0 (github.com/omairsalii/specter-angler-bh)"})
+                url = HOSTS[attempt % len(HOSTS)] + Q
+                print("downloading", url, flush=True)
+                req = urllib.request.Request(url, headers={"User-Agent": "gulf-angler-depth-builder/1.0 (github.com/omairsalii/specter-angler-bh)"})
                 with urllib.request.urlopen(req, timeout=300) as r, open("gebco.nc", "wb") as f:
                     f.write(r.read())
                 break

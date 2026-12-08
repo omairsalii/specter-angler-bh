@@ -42,7 +42,12 @@ jobs:
           for f in $(python -c "import json;print(' '.join(json.load(open('files.json'))))"); do
             name=$(echo "$f" | cut -d_ -f1 | tr a-z A-Z)
             if [ -f "crops/redsea/$name.npz" ] && [ -f "crops/arabian/$name.npz" ]; then echo "skip $name (cached)"; continue; fi
-            python tools/fes/gulf_extract.py one "$f"
+            ok=0
+            for t in 1 2 3 4; do
+              if python tools/fes/gulf_extract.py one "$f"; then ok=1; break; fi
+              echo "retry $name ($t)"; sleep 60
+            done
+            [ "$ok" = 1 ] || exit 1
           done
       - name: Save finished constituents
         if: always()
