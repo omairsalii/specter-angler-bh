@@ -25,8 +25,21 @@ URL = HOSTS[0] + Q
 BANDS = [0, 2, 5, 10, 20, 30, 50, 80, 10000]  # depth in metres, band i = [BANDS[i], BANDS[i+1])
 LINES = [5, 10, 20, 30, 50]
 
+LAND = "tools/depth/land-gulf.geojson"  # OSM land (today's coastline, reclaimed land included)
+
+def load_land():
+    if not os.path.exists(LAND):
+        print("no OSM land file; bands follow the GEBCO coastline", flush=True)
+        return None
+    from shapely.prepared import prep
+    polys = [shape(f["geometry"]) for f in json.load(open(LAND))["features"]]
+    u = unary_union([p.buffer(0) for p in polys])
+    print("land polygons", len(polys), flush=True)
+    return u
+
 def main():
     os.makedirs(OUT, exist_ok=True)
+    land = load_land()
     if not os.path.exists("gebco.nc"):
         print("downloading", URL, flush=True)
         import time
@@ -72,16 +85,28 @@ def main():
     zr = zs[::-1]
     near_sea = ndimage.binary_dilation(zr < 0, iterations=3 * UP)
     cls[(grid <= 0) & (zr >= 0) & (zr <= 3) & near_sea] = 99
+    if land is not None:
+        # Where OSM says land (new islands, reclaimed coast) nothing is drawn; where OSM says sea
+        # but GEBCO still has land (dredged or eroded), show the shallowest band.
+        lm = rasterio.features.rasterize([(land, 1)], out_shape=grid.shape, transform=tr, fill=0, dtype="uint8").astype(bool)
+        cls[(cls == -1) & ~lm & ndimage.binary_dilation(cls >= 0, iterations=4)] = 0
+        cls[lm] = -1
     feats = []
     dry = [shape(g) for g, v in rasterio.features.shapes(cls, mask=(cls == 99), transform=tr) if v == 99]
     if dry:
-        u = unary_union(dry).simplify(0.0012, preserve_topology=True)
+        u = unary_union(dry)
+        if land is not None:
+            u = u.difference(land)
+        u = u.simplify(0.0012, preserve_topology=True)
         feats.append({"type": "Feature", "properties": {"b": -1, "from": -3, "to": 0}, "geometry": round_geom(mapping(u))})
     for i in range(len(BANDS) - 1):
         polys = [shape(g) for g, v in rasterio.features.shapes(cls, mask=(cls == i), transform=tr) if v == i]
         if not polys:
             continue
-        u = unary_union(polys).simplify(0.0015, preserve_topology=True)
+        u = unary_union(polys)
+        if land is not None:
+            u = u.difference(land)
+        u = u.simplify(0.0015, preserve_topology=True)
         if u.is_empty:
             continue
         geom = mapping(u)
@@ -95,13 +120,22 @@ def main():
         parts = [LineString(s) for s in segs if len(s) > 16]
         if not parts:
             continue
-        m = MultiLineString(parts).simplify(0.0015)
+        m = MultiLineString(parts)
+        if land is not None:
+            m = m.difference(land)
+            if m.is_empty:
+                continue
+        m = m.simplify(0.0015)
         lines.append({"type": "Feature", "properties": {"d": int(lev), "label": f"{int(lev)} m"}, "geometry": round_geom(mapping(m))})
     dump(f"{OUT}/contours.geojson", lines)
 
     # 30 arc-second lookup grid (every second cell), whole metres, 0 = land.
     g = np.clip(np.round(depth[::2, ::2]), 0, 255).astype(np.uint8)
     dlat, dlon = lat[1] - lat[0], lon[1] - lon[0]
+    if land is not None:
+        gt = Affine(dlon * 2, 0, lon[0] - dlon, 0, -dlat * 2, lat[::2][-1] + dlat)
+        lm = rasterio.features.rasterize([(land, 1)], out_shape=g.shape, transform=gt, fill=0, dtype="uint8")[::-1].astype(bool)
+        g[lm] = 0
     g.tofile(f"{OUT}/grid.bin")
     json.dump({"s": float(lat[0]), "w": float(lon[0]), "dlat": float(dlat * 2), "dlon": float(dlon * 2),
                "rows": int(g.shape[0]), "cols": int(g.shape[1]), "source": "GEBCO Compilation Group (2026) GEBCO 2026 Grid (doi: 10.5285/4f68d5c7-45eb-f999-e063-7086abc036fa)"},
