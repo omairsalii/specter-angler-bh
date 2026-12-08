@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { StyleSheet, Text, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from "react-native-svg";
-import { Card, H2, P, Screen, fmtTime } from "../../components/ui";
+import { Button, Card, H2, P, Screen, fmtTime } from "../../components/ui";
+import { calibrationOffset, coefLabel, coefficient } from "../../core/tideExtra";
+import { solunarPeriods, SOLUNAR_NAME } from "../../core/solunar";
+import { moonName, moonPhase, sunTimes } from "../../core/astro";
+import { tideCalStore } from "../../lib/local";
 import { ensureFes, tideModelFor, type TideModel } from "../../core/tide";
 import { Loading } from "../../components/ui";
 import { C, F } from "../../theme";
@@ -32,13 +36,96 @@ export function TideScreen() {
         ) : (
           <Card>
             <H2>المد والجزر</H2>
-            <P>لا تتوفر أوقات المد لهذا المكان. قد يكون على اليابسة أو خارج الخليج وبحر عمان.</P>
+            <P>لا تتوفر أوقات المد لهذا المكان. قد يكون على اليابسة أو بعيدا عن البحر.</P>
           </Card>
         )}
       </Screen>
     );
   }
   return <TideBody now={now} off={place.tideOffsetMin} model={model} />;
+}
+
+function Calibrate({ model }: { model: TideModel }) {
+  const { place, spots, choose } = usePlace();
+  const [msg, setMsg] = useState("");
+  const spot = spots.find((s) => s.id === place.spotId);
+  if (!spot) return null;
+  const mark = async (kind: "high" | "low") => {
+    const off = calibrationOffset(model, kind);
+    if (off == null) return setMsg(kind === "high" ? "لا يوجد مد عال متوقع قريب من الآن. سجل عند الذروة فعلا." : "لا يوجد جزر متوقع قريب من الآن. سجل عند أدنى مستوى فعلا.");
+    await tideCalStore.add(spot.lat, spot.lng, spot.name, off);
+    choose(spot);
+    setMsg(`سجلنا ملاحظتك: الفرق ${off > 0 ? "+" : ""}${off} دقيقة عن التوقع. كل ملاحظة تحسن دقة نقطتك.`);
+  };
+  return (
+    <Card>
+      <H2>معايرة المد لنقطتك</H2>
+      <P mute>إن رأيت الماء في أعلى مستوى أو أدناه الآن، اضغط الزر المناسب. نحسب الفرق ونصحح أوقات هذه النقطة.</P>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <View style={{ flex: 1 }}><Button title="أعلى مد الآن" kind="ghost" onPress={() => mark("high")} /></View>
+        <View style={{ flex: 1 }}><Button title="أدنى جزر الآن" kind="ghost" onPress={() => mark("low")} /></View>
+      </View>
+      {!!place.tideOffsetMin && (
+        <Pressable onPress={async () => { await tideCalStore.clear(spot.lat, spot.lng); choose(spot); setMsg("مسحنا معايرة هذه النقطة."); }} accessibilityRole="button">
+          <Text style={st.link}>امسح المعايرة ({place.tideOffsetMin > 0 ? "+" : ""}{place.tideOffsetMin} دقيقة)</Text>
+        </Pressable>
+      )}
+      {!!msg && <P mute>{msg}</P>}
+    </Card>
+  );
+}
+
+const WEEKDAY = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { weekday: "long", day: "numeric", month: "numeric" });
+
+function SunMoon({ dayStart }: { dayStart: number }) {
+  const { place } = usePlace();
+  const sun = sunTimes(new Date(dayStart + DAY / 2), place.lat, place.lng);
+  const per = solunarPeriods(dayStart, place.lat, place.lng);
+  return (
+    <Card>
+      <H2>الشمس والقمر اليوم</H2>
+      <View style={st.row}>
+        <Text style={st.kind}>الشروق</Text><Text style={st.time}>{fmtTime(sun.sunrise)}</Text>
+        <Text style={st.kind}>الغروب</Text><Text style={st.time}>{fmtTime(sun.sunset)}</Text>
+      </View>
+      <P mute>القمر {moonName(moonPhase(new Date(dayStart + DAY / 2)))}</P>
+      {per.map((p) => (
+        <View key={+p.center} style={st.row}>
+          <Text style={[st.kind, { color: p.major ? C.accent : C.mute }]}>{p.major ? "فترة كبرى" : "فترة صغرى"}</Text>
+          <Text style={st.time}>{fmtTime(p.start)} إلى {fmtTime(p.end)}</Text>
+          <Text style={st.h}>{SOLUNAR_NAME[p.type]}</Text>
+        </View>
+      ))}
+      <P mute>الفترات الشمسية القمرية: أوقات يكثر فيها نشاط السمك، والكبرى أقوى. تزيد قوتها إن وافقت حركة المد أو الفجر والغروب.</P>
+    </Card>
+  );
+}
+
+function Coming({ model, dayStart, off }: { model: TideModel; dayStart: number; off: number }) {
+  const days = useMemo(
+    () =>
+      Array.from({ length: 14 }, (_, i) => {
+        const d = dayStart + i * DAY;
+        const highs = model.extremes(d, d + DAY, off).filter((e) => e.type === "high");
+        return { d, c: coefficient(model, d), highs };
+      }),
+    [model, dayStart, off],
+  );
+  return (
+    <Card>
+      <H2>المد في الأيام القادمة</H2>
+      {days.map(({ d, c, highs }, i) => (
+        <View key={d} style={st.dayRow}>
+          <Text style={st.dayN}>{i === 0 ? "اليوم" : i === 1 ? "غدا" : WEEKDAY.format(d)}</Text>
+          <Text style={st.dayH}>{highs.map((h) => fmtTime(h.t)).join("، ")}</Text>
+          <View style={[st.coef, { opacity: 0.35 + (c / 120) * 0.65 }]}>
+            <Text style={st.coefT}>{c}</Text>
+          </View>
+        </View>
+      ))}
+      <P mute>الأوقات أوقات المد العالي. الرقم معامل المد من 20 إلى 120: كلما كبر كانت حركة الماء والتيار أقوى ({coefLabel(90)} من 90 فما فوق).</P>
+    </Card>
+  );
 }
 
 function TideBody({ now, off, model }: { now: number; off: number; model: TideModel }) {
@@ -71,6 +158,12 @@ function TideBody({ now, off, model }: { now: number; off: number; model: TideMo
         )}
       </Card>
 
+      <View style={st.coefBox}>
+        <Text style={st.kind}>معامل المد اليوم</Text>
+        <Text style={st.coefBig}>{coefficient(model, dayStart)}</Text>
+        <Text style={st.h}>{coefLabel(coefficient(model, dayStart))}</Text>
+      </View>
+
       <Card>
         <H2>منحنى اليوم</H2>
         <Curve dayStart={dayStart} now={now} off={off} model={model} />
@@ -95,6 +188,9 @@ function TideBody({ now, off, model }: { now: number; off: number; model: TideMo
           {off ? ` تصحيح نقطتك: ${off > 0 ? "+" : ""}${off} دقيقة.` : ""}
         </P>
       </Card>
+      <Calibrate model={model} />
+      <SunMoon dayStart={dayStart} />
+      <Coming model={model} dayStart={dayStart} off={off} />
     </Screen>
   );
 }
@@ -143,7 +239,15 @@ function Curve({ dayStart, now, off, model }: { dayStart: number; now: number; o
 const st = StyleSheet.create({
   big: { color: C.text, fontFamily: F.bold, fontSize: 32 },
   row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line },
-  kind: { fontFamily: F.bold, width: 70, textAlign: "left" },
+  kind: { fontFamily: F.bold, width: 70, textAlign: "left", color: C.text },
+  link: { color: C.accent, fontFamily: F.semi, fontSize: 13, textAlign: "left" },
+  coefBox: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, padding: 14 },
+  coefBig: { color: C.accent, fontFamily: F.display, fontSize: 30, lineHeight: 42 },
+  dayRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line },
+  dayN: { width: 92, color: C.text, fontFamily: F.semi, fontSize: 13, textAlign: "left" },
+  dayH: { flex: 1, color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left" },
+  coef: { minWidth: 40, borderRadius: 10, backgroundColor: C.teal, alignItems: "center", paddingVertical: 2 },
+  coefT: { color: "#06121a", fontFamily: F.bold, fontSize: 13 },
   time: { color: C.text, fontFamily: F.semi, fontSize: 16 },
   h: { color: C.mute, width: 80, textAlign: "right" },
 });

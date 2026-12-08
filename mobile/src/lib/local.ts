@@ -61,6 +61,17 @@ export const tideCalStore = {
     if (!c?.offs.length) return 0;
     return Math.round(c.offs.reduce((a, b) => a + b, 0) / c.offs.length);
   },
+  /** Add one observation (minutes); the last five per place are averaged. */
+  async add(lat: number, lng: number, name: string, off: number) {
+    const all = await tideCalStore.all();
+    const c = all.find((x) => kmBetween({ lat, lng }, x) < 1.5);
+    if (c) c.offs = [...c.offs, off].slice(-5);
+    else all.push({ lat, lng, name, offs: [off] });
+    await write("sa.tidecal", all);
+  },
+  async clear(lat: number, lng: number) {
+    await write("sa.tidecal", (await tideCalStore.all()).filter((x) => kmBetween({ lat, lng }, x) >= 1.5));
+  },
 };
 
 // ---------------------------------------------------------------- trip log

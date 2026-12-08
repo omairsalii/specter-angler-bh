@@ -11,6 +11,8 @@ import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { PlacePicker } from "../spots/PlacePicker";
 import { ShareCard } from "./ShareCard";
+import { insights } from "../../core/insights";
+import { usePro } from "../pro/pro";
 import { currentHour, useConditions } from "../useConditions";
 
 const fmtDate = (t: number) =>
@@ -52,6 +54,7 @@ export function LogScreen() {
         <Stat k="الأسماك" v={String(caught)} />
         <Stat k="أنجح طعم" v={bestLure ?? "—"} />
       </View>
+      <Insights trips={trips} />
       {sharing && <ShareCard trip={sharing} onClose={() => setSharing(null)} />}
       {!open ? (
         <Button title="+ سجل رحلة" onPress={() => setOpen(true)} />
@@ -193,6 +196,29 @@ function Choice<T extends string>({ label, options, value, onChange, render = (v
   );
 }
 
+function Insights({ trips }: { trips: Trip[] }) {
+  const { unlocked, gate } = usePro();
+  const list = insights(trips);
+  return (
+    <Card>
+      <H2>ماذا تعلمنا من سجلك؟</H2>
+      {trips.length < 3 || !list.length ? (
+        <P mute>سجل بضع رحلات، حتى الرحلات التي لم تصطد فيها، لتظهر الأنماط: أي طعم ولون ومد ووقت ينجح معك.</P>
+      ) : unlocked ? (
+        list.map((x) => (
+          <View key={x.label} style={st.ins}>
+            <Text style={st.insK}>{x.label}</Text>
+            <Text style={st.insV}>{x.best}</Text>
+            <Text style={st.insR}>صدت في {x.rate}% من {x.trips} رحلات</Text>
+          </View>
+        ))
+      ) : (
+        <Button title="اقرأ سجلك مع برو" kind="ghost" onPress={() => gate("insights")} />
+      )}
+    </Card>
+  );
+}
+
 const Stat = ({ k, v }: { k: string; v: string }) => (
   <View style={st.stat}>
     <Text style={st.statV} numberOfLines={1} adjustsFontSizeToFit>{v}</Text>
@@ -253,6 +279,10 @@ const st = StyleSheet.create({
   statV: { color: C.accent, fontFamily: F.display, fontSize: 24, lineHeight: 34 },
   statK: { color: C.mute, fontFamily: F.reg, fontSize: 12 },
   share: { color: C.accent, fontFamily: F.semi, fontSize: 14 },
+  ins: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line },
+  insK: { width: 72, color: C.mute, fontFamily: F.semi, fontSize: 13, textAlign: "left" },
+  insV: { flex: 1, color: C.accent, fontFamily: F.bold, fontSize: 15, textAlign: "left" },
+  insR: { color: C.mute, fontFamily: F.reg, fontSize: 12 },
   title: { color: C.text, fontFamily: F.bold, fontSize: 16, textAlign: "left" },
   sub: { color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left" },
   badge: { fontFamily: F.bold, fontSize: 18, borderWidth: 2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },

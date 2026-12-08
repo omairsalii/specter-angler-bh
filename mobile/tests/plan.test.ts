@@ -92,3 +92,30 @@ describe("guide and gear", () => {
     expect(gearWarning("10–20 غ", null)).toBeNull();
   });
 });
+
+describe("tide extras", () => {
+  it("coefficient and calibration", async () => {
+    const { ensureFes, tideModelFor } = await import("../src/core/tide");
+    const { coefficient, calibrationOffset } = await import("../src/core/tideExtra");
+    await ensureFes();
+    const m = tideModelFor({ lat: 26.2, lng: 50.62 })!;
+    const d = new Date(2026, 11, 8).getTime();
+    const c = coefficient(m, d);
+    expect(c).toBeGreaterThanOrEqual(20);
+    expect(c).toBeLessThanOrEqual(120);
+    const hi = m.extremes(d, d + 864e5, 0).find((e) => e.type === "high")!;
+    expect(calibrationOffset(m, "high", +hi.t + 20 * 6e4)).toBe(20);
+  });
+});
+
+describe("backup", () => {
+  it("round-trips spots through JSON and GPX", async () => {
+    const { spotsJson, spotsGpx, parseBackup } = await import("../src/core/backup");
+    const s = [{ id: "a", name: "فشت <العظم>", kind: "user" as const, lat: 26.1, lng: 50.6, createdAt: 1, updatedAt: 1 }];
+    expect(parseBackup(spotsJson(s))[0]).toMatchObject({ name: "فشت <العظم>", lat: 26.1 });
+    const g = spotsGpx(s);
+    expect(g).toContain("&lt;العظم&gt;");
+    expect(parseBackup(g)[0]).toMatchObject({ lat: 26.1, lng: 50.6 });
+    expect(parseBackup('{"spots":[{"name":"x","lat":999,"lng":1}]}')).toHaveLength(0);
+  });
+});
