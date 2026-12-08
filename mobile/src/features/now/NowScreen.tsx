@@ -14,6 +14,7 @@ import { CraftPicker, SafetyCard } from "./SafetyCard";
 import { usePlace } from "../place";
 import { usePro } from "../pro/pro";
 import { HeroScene, phaseAt } from "../scene/HeroScene";
+import { AlertsCard } from "./AlertsCard";
 
 const DAY = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { weekday: "long", day: "numeric", month: "long" });
 
@@ -142,6 +143,7 @@ function NowBody({ scored }: { scored: Scored[] }) {
       </Card>
 
       <BestDays scored={scored} />
+      <AlertsCard scored={scored} />
 
       <Card>
         <H2>لماذا هذا التقييم</H2>

@@ -1,5 +1,6 @@
 import { memo, useState } from "react";
-import { Image, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Alert, Image, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { SvgXml } from "react-native-svg";
 import { useLocalSearchParams } from "expo-router";
 import { Card, H2, P, Rise, Screen, tap } from "../../components/ui";
@@ -7,6 +8,8 @@ import { FIRST_AID, GUIDE, commonsImg, commonsPage, isDanger, runs, youtube, typ
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { GearSection } from "./GearSection";
+import { myFishName, myFishPhoto, setMyFishName, setMyFishPhoto } from "../../lib/fishPrefs";
+import { PICKER_BASE64, dropPhoto, keepPhoto } from "../../lib/photos";
 
 type Tab = "fish" | "lures" | "gear" | "terms";
 const TABS: [Tab, string][] = [["fish", "الأسماك"], ["lures", "الطعوم"], ["gear", "المعدات"], ["terms", "المصطلحات"]];
@@ -83,15 +86,53 @@ function FishList() {
 
 const FishCard = memo(function FishCard({ f, open, onToggle, delay }: { f: Fish; open: boolean; onToggle: () => void; delay: number }) {
   const danger = isDanger(f);
+  const [name, setName] = useState(myFishName(f.id));
+  const [mine, setMine] = useState(myFishPhoto(f.id));
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(name ?? "");
+
+  const saveName = () => {
+    setMyFishName(f.id, draft);
+    setName(myFishName(f.id));
+    setEditing(false);
+  };
+  const pickPhoto = async (camera: boolean) => {
+    if (camera && Platform.OS !== "web") {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        Alert.alert("الكاميرا", "اسمح للتطبيق باستخدام الكاميرا من إعدادات الجوال.");
+        return;
+      }
+    }
+    const opts: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], quality: 0.6, base64: PICKER_BASE64, allowsEditing: true, aspect: [16, 10] };
+    const res = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+    if (res.canceled || !res.assets[0]) return;
+    const a = res.assets[0];
+    const uri = await keepPhoto(PICKER_BASE64 && a.base64 ? `data:${a.mimeType ?? "image/jpeg"};base64,${a.base64}` : a.uri);
+    if (mine) dropPhoto(mine);
+    setMyFishPhoto(f.id, uri);
+    setMine(uri);
+  };
+  const removePhoto = () => {
+    if (mine) dropPhoto(mine);
+    setMyFishPhoto(f.id, null);
+    setMine(null);
+  };
+
   return (
     <Rise delay={delay}>
       <Pressable onPress={onToggle} style={[st.card, danger && { borderColor: C.bad }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
-        <Picture photo={f.photo} svg={f.svg} h={open ? 200 : 140} label={f.ar} />
+        {mine ? (
+          <Image source={{ uri: mine }} style={[st.pic, { height: open ? 200 : 140 }]} resizeMode="cover" accessibilityLabel={name ?? f.ar} />
+        ) : (
+          <Picture photo={f.photo} svg={f.svg} h={open ? 200 : 140} label={f.ar} />
+        )}
         <View style={st.cardBody}>
           <View style={st.row}>
-            <Text style={st.name}>{f.ar}</Text>
+            <Text style={st.name}>{name ?? f.ar}</Text>
             {danger && <Text style={st.danger}>خطرة</Text>}
           </View>
+          {!!name && <Text style={st.orig}>الاسم في الدليل: {f.ar}</Text>}
           <Text style={st.en}>{f.en} · {f.sci}</Text>
           {open ? (
             <View style={{ gap: 10, marginTop: 6 }}>
@@ -104,7 +145,30 @@ const FishCard = memo(function FishCard({ f, open, onToggle, delay }: { f: Fish;
                   <Text style={st.p}>{f.warn}</Text>
                 </View>
               )}
-              <Credit photo={f.photo} />
+              {mine ? <Text style={st.credit}>صورتك. الصورة الأصلية تعود إذا حذفتها.</Text> : <Credit photo={f.photo} />}
+
+              <View style={st.mineBox}>
+                <Text style={st.secT}>اسمها عندكم وصورتك</Text>
+                {editing ? (
+                  <View style={{ gap: 8 }}>
+                    <TextInput style={st.in} value={draft} onChangeText={setDraft} placeholder={`مثلا: اسمها في منطقتك بدل «${f.ar}»`} placeholderTextColor={C.mute} maxLength={40} autoFocus />
+                    <View style={st.chips}>
+                      <Small t="حفظ" on={saveName} strong />
+                      <Small t="إلغاء" on={() => { setDraft(name ?? ""); setEditing(false); }} />
+                      {!!name && <Small t="الاسم الأصلي" on={() => { setMyFishName(f.id, null); setName(null); setDraft(""); setEditing(false); }} />}
+                    </View>
+                  </View>
+                ) : (
+                  <View style={st.chips}>
+                    <Small t={name ? "عدل الاسم" : "سمها باسمها عندكم"} on={() => setEditing(true)} />
+                    <Small t="صورة من الكاميرا" on={() => pickPhoto(true)} />
+                    <Small t="من الصور" on={() => pickPhoto(false)} />
+                    {!!mine && <Small t="احذف صورتي" on={removePhoto} />}
+                  </View>
+                )}
+                <Text style={st.credit}>يظهر اسمك في الدليل والسجل وبطاقة المشاركة، ويبقى على جوالك.</Text>
+              </View>
+
               {danger && <FirstAid />}
             </View>
           ) : (
@@ -115,6 +179,12 @@ const FishCard = memo(function FishCard({ f, open, onToggle, delay }: { f: Fish;
     </Rise>
   );
 });
+
+const Small = ({ t, on, strong }: { t: string; on: () => void; strong?: boolean }) => (
+  <Pressable onPress={() => { tap(); on(); }} style={[st.chip, strong && st.chipOn]} accessibilityRole="button">
+    <Text style={[st.chipT, strong && { color: C.onAccent }]}>{t}</Text>
+  </Pressable>
+);
 
 const Sec = ({ t, b }: { t: string; b: string }) => (
   <View style={{ gap: 2 }}>
@@ -194,6 +264,7 @@ const st = StyleSheet.create({
   picBg: { alignItems: "center", justifyContent: "center" },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   name: { color: C.text, fontFamily: F.display, fontSize: 21, lineHeight: 32, textAlign: "left", flexShrink: 1 },
+  orig: { color: C.mute, fontFamily: F.semi, fontSize: 13, textAlign: "left" },
   en: { color: C.mute, fontFamily: F.reg, fontSize: 12, textAlign: "left" },
   danger: { color: "#fff", backgroundColor: C.bad, fontFamily: F.bold, fontSize: 11, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 2, overflow: "hidden" },
   more: { color: C.accent, fontFamily: F.semi, fontSize: 12, textAlign: "left", marginTop: 4 },
@@ -203,5 +274,6 @@ const st = StyleSheet.create({
   credit: { color: C.mute, fontFamily: F.reg, fontSize: 11, textAlign: "left" },
   link: { color: C.accent, fontFamily: F.semi, fontSize: 14, textAlign: "left", marginTop: 4 },
   in: { backgroundColor: C.card, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 14, textAlign: "right" },
+  mineBox: { borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 10, gap: 8 },
   term: { backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 12, gap: 2 },
 });

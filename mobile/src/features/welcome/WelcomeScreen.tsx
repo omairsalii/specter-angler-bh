@@ -19,6 +19,7 @@ export function WelcomeScreen() {
   const go = () => {
     finishWelcome();
     router.replace("/");
+    router.push("/tour");
   };
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 28 }}>

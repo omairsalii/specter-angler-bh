@@ -1,4 +1,6 @@
 // Same lists as the web app's log.
+import { myFishName } from "../lib/fishPrefs";
+
 export const LURES = ["سطحي (بوبر / ستكبيت)", "جك معدني", "فاست جك", "سلو جك", "سوفت بيت", "منو (طعم سمكة)", "ملعقة", "آخر"];
 export const COLORS = ["فضي / طبيعي", "أبيض / لؤلؤي", "شارتروز / أخضر فاقع", "وردي / برتقالي", "أسود / بنفسجي", "ذهبي", "آخر"];
 export const FISH: { id: string; ar: string }[] = [
@@ -15,5 +17,6 @@ export const FISH: { id: string; ar: string }[] = [
   { id: "stingray", ar: "الراي اللاسع (اللخمة)" },
   { id: "stonefish", ar: "السمكة الحجرية" },
 ];
-export const fishName = (id: string) => (id === "other" ? "نوع آخر" : id ? (FISH.find((f) => f.id === id)?.ar ?? id) : "لا شيء");
+export const fishName = (id: string) =>
+  id === "other" ? "نوع آخر" : id ? (myFishName(id) ?? FISH.find((f) => f.id === id)?.ar ?? id) : "لا شيء";
 export const MAX_PHOTOS = 4;

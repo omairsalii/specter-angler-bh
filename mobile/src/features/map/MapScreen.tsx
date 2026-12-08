@@ -69,7 +69,7 @@ export function MapScreen() {
   const [picking, setPicking] = useState<null | "start" | "launch">(null);
   const [trip, setTrip] = useState<Trip | null>(null);
   // The way out, recorded while a trip runs, so the angler can come back the same way.
-  const [rec, setRec] = useState<{ startedAt: number; points: LatLng[] } | null>(null);
+  const [rec, setRec] = useState<{ startedAt: number; points: LatLng[]; maxKn: number } | null>(null);
   // Anchor watch: where the anchor went down and how far the boat may swing.
   const [anchor, setAnchor] = useState<{ at: LatLng; r: number } | null>(null);
   const [anchorPick, setAnchorPick] = useState(false);
@@ -207,16 +207,30 @@ export function MapScreen() {
   // Record fixes while a trip runs.
   useEffect(() => {
     if (!trip || !loc.me) return;
-    setRec((r) => (r ? { ...r, points: addFix(r.points, loc.me!) } : { startedAt: Date.now(), points: [{ lat: loc.me!.lat, lng: loc.me!.lng }] }));
+    const kn = loc.me.speedKn != null && (loc.me.accuracy == null || loc.me.accuracy < 30) ? Math.min(loc.me.speedKn, 80) : 0;
+    setRec((r) =>
+      r
+        ? { ...r, points: addFix(r.points, loc.me!), maxKn: Math.max(r.maxKn, kn) }
+        : { startedAt: Date.now(), points: [{ lat: loc.me!.lat, lng: loc.me!.lng }], maxKn: kn },
+    );
   }, [trip, loc.me]);
 
   const endTrip = async () => {
+    let saved: { id: string } | null = null;
     if (rec && rec.points.length > 3) {
-      await tracksStore.save({ name: trip?.legs[trip.legs.length - 1].to.name ?? "رحلة", startedAt: rec.startedAt, points: rec.points });
+      saved = await tracksStore.save({
+        name: trip?.legs[trip.legs.length - 1].to.name ?? "رحلة",
+        startedAt: rec.startedAt,
+        endedAt: Date.now(),
+        maxKn: rec.maxKn,
+        craft: seaCraft,
+        points: rec.points,
+      });
     }
     setTrip(null);
     setMore(false);
     setRec(null);
+    if (saved) router.push({ pathname: "/report", params: { id: saved.id } });
   };
   const backOnTrack = () => {
     if (!rec || rec.points.length < 3 || !loc.me) return;

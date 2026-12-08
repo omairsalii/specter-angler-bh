@@ -117,7 +117,7 @@ export const tripsStore = {
   },
 };
 
-export type Track = { id: string; name: string; startedAt: number; points: { lat: number; lng: number }[] };
+export type Track = { id: string; name: string; startedAt: number; endedAt?: number; maxKn?: number; craft?: string; points: { lat: number; lng: number }[] };
 
 /** Recorded tracks (the way out), newest first; the last 20 are kept. */
 export const tracksStore = {
@@ -131,6 +131,7 @@ export const tracksStore = {
   async remove(id: string) {
     await write("sa.tracks", (await tracksStore.all()).filter((x) => x.id !== id));
   },
+  get: async (id: string) => (await tracksStore.all()).find((x) => x.id === id) ?? null,
 };
 
 /** The angler's own tackle, so lure advice fits his rod. */
