@@ -1,8 +1,110 @@
-import { Card, H2, P, Screen } from "../../components/ui";
+import { useEffect, useState } from "react";
+import { Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import * as AppleAuthentication from "expo-apple-authentication";
+import type { Session } from "@supabase/supabase-js";
+import { Button, Card, H2, P, Screen } from "../../components/ui";
+import { AUTH } from "../../lib/config";
+import { supabase } from "../../lib/supabase";
+import { syncSpots } from "../../lib/sync";
+import { C, F } from "../../theme";
+import { usePlace } from "../place";
 
-// Optional account. The app is fully usable without it; sign-in (Apple, Google, email code)
-// is wired in the next step on top of the Supabase schema already in place.
+// Optional account. The app is fully usable without it.
 export function AccountScreen() {
+  const { reloadSpots } = usePlace();
+  const [session, setSession] = useState<Session | null>(null);
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [step, setStep] = useState<"email" | "code">("email");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState("");
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+
+  const sync = async () => {
+    setBusy(true);
+    try {
+      const r = await syncSpots();
+      await reloadSpots();
+      setMsg(r.up || r.down ? `تمت المزامنة: رفعنا ${r.up} وأضفنا ${r.down} نقاط.` : "نقاطك متزامنة.");
+    } catch {
+      setMsg("تعذرت المزامنة. تأكد من الإنترنت.");
+    }
+    setBusy(false);
+  };
+
+  useEffect(() => {
+    if (session) sync();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user.id]);
+
+  const sendCode = async () => {
+    const e = email.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(e)) return setMsg("اكتب بريدا صحيحا.");
+    setBusy(true);
+    const { error } = await supabase.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
+    setBusy(false);
+    if (error) return setMsg("تعذر إرسال الرمز. حاول بعد قليل.");
+    setStep("code");
+    setMsg("أرسلنا رمزا من 6 أرقام إلى بريدك.");
+  };
+
+  const verify = async () => {
+    setBusy(true);
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: "email" });
+    setBusy(false);
+    if (error) return setMsg("الرمز غير صحيح أو انتهت صلاحيته.");
+    setMsg("");
+  };
+
+  const apple = async () => {
+    try {
+      const cred = await AppleAuthentication.signInAsync({
+        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      });
+      if (!cred.identityToken) return;
+      const { error } = await supabase.auth.signInWithIdToken({ provider: "apple", token: cred.identityToken });
+      if (error) setMsg("تعذر الدخول بحساب أبل.");
+    } catch {
+      /* cancelled */
+    }
+  };
+
+  const deleteAccount = () => {
+    const go = async () => {
+      await supabase.rpc("delete_my_account");
+      await supabase.auth.signOut();
+      setMsg("حذفنا حسابك ونسختك السحابية. نقاطك على هذا الجوال باقية.");
+    };
+    if (Platform.OS === "web") return void go();
+    Alert.alert("حذف الحساب", "يحذف حسابك ونسختك السحابية نهائيا. نقاطك على هذا الجوال تبقى. هل أنت متأكد؟", [
+      { text: "إلغاء", style: "cancel" },
+      { text: "حذف", style: "destructive", onPress: go },
+    ]);
+  };
+
+  if (session) {
+    return (
+      <Screen underHeader>
+        <Card>
+          <H2>أنت مسجل</H2>
+          <P>{session.user.email ?? "حساب أبل"}</P>
+          <P mute>نقاطك تنسخ إلى حسابك تلقائيا، وتعود إليك إن غيرت جوالك.</P>
+          <Button title={busy ? "أزامن..." : "زامن الآن"} onPress={sync} />
+          {!!msg && <P mute>{msg}</P>}
+        </Card>
+        <Button title="تسجيل الخروج" kind="ghost" onPress={() => supabase.auth.signOut()} />
+        <Pressable onPress={deleteAccount} accessibilityRole="button">
+          <Text style={st.del}>حذف حسابي نهائيا</Text>
+        </Pressable>
+      </Screen>
+    );
+  }
+
   return (
     <Screen underHeader>
       <Card>
@@ -13,9 +115,62 @@ export function AccountScreen() {
         <P>• نقل اشتراكك بين آيفون وأندرويد.</P>
         <P mute>نقاطك تبقى خاصة بك، ولا يراها أحد.</P>
       </Card>
-      <Card>
-        <P mute>تسجيل الدخول بحساب أبل أو قوقل أو رمز إلى بريدك سيتاح قريبا.</P>
-      </Card>
+
+      {AUTH.apple && Platform.OS === "ios" && (
+        <AppleAuthentication.AppleAuthenticationButton
+          buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+          buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+          cornerRadius={25}
+          style={{ height: 50 }}
+          onPress={apple}
+        />
+      )}
+
+      {AUTH.email && (
+        <Card>
+          <H2>الدخول برمز إلى بريدك</H2>
+          {step === "email" ? (
+            <>
+              <TextInput
+                style={st.in}
+                placeholder="بريدك الإلكتروني"
+                placeholderTextColor={C.mute}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                autoComplete="email"
+                value={email}
+                onChangeText={setEmail}
+              />
+              <Button title={busy ? "أرسل..." : "أرسل الرمز"} onPress={sendCode} />
+            </>
+          ) : (
+            <>
+              <TextInput
+                style={[st.in, { letterSpacing: 6, textAlign: "center" }]}
+                placeholder="الرمز"
+                placeholderTextColor={C.mute}
+                keyboardType="number-pad"
+                autoComplete="one-time-code"
+                maxLength={6}
+                value={code}
+                onChangeText={setCode}
+              />
+              <Button title={busy ? "أتحقق..." : "دخول"} onPress={verify} />
+              <Pressable onPress={() => setStep("email")} accessibilityRole="button">
+                <Text style={st.link}>غير البريد</Text>
+              </Pressable>
+            </>
+          )}
+          {!!msg && <P mute>{msg}</P>}
+        </Card>
+      )}
+      <View />
     </Screen>
   );
 }
+
+const st = StyleSheet.create({
+  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, textAlign: "right" },
+  link: { color: C.accent, fontFamily: F.semi, fontSize: 14, textAlign: "left" },
+  del: { color: C.bad, fontFamily: F.semi, fontSize: 14, textAlign: "center", marginTop: 8 },
+});

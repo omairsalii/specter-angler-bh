@@ -9,6 +9,7 @@ import {
 } from "@expo-google-fonts/noto-kufi-arabic";
 import { View } from "react-native";
 import { PlaceProvider } from "../features/place";
+import { ProProvider } from "../features/pro/pro";
 import { C, F, IS_DAY } from "../theme";
 
 // Arabic first: right-to-left layout everywhere (native builds also force it via expo-localization).
@@ -29,12 +30,13 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <PlaceProvider>
+        <ProProvider>
         <StatusBar style={IS_DAY ? "dark" : "light"} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="welcome" options={{ animation: "fade" }} />
           {/* Secondary pages open over the tabs with a back button. */}
-          {[["rig", "ماذا أربط؟"], ["trip", "خطة الرحلة"], ["country", "الدولة"], ["offline", "خرائط دون إنترنت"], ["knots", "العقد"], ["spots", "نقاطي"], ["account", "حسابي"], ["about", "عن التطبيق"]].map(([name, title]) => (
+          {[["rig", "ماذا أربط؟"], ["trip", "خطة الرحلة"], ["country", "الدولة"], ["offline", "خرائط دون إنترنت"], ["pro", "الاشتراك"], ["knots", "العقد"], ["spots", "نقاطي"], ["account", "حسابي"], ["about", "عن التطبيق"]].map(([name, title]) => (
             <Stack.Screen
               key={name}
               name={name}
@@ -42,6 +44,7 @@ export default function RootLayout() {
             />
           ))}
         </Stack>
+        </ProProvider>
       </PlaceProvider>
     </SafeAreaProvider>
   );

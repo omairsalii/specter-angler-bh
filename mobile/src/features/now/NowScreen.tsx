@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Defs, LinearGradient, Path, Stop } from "react-native-svg";
 import { router } from "expo-router";
 import { Button, Card, ErrorBox, H2, Loading, P, Rise, fmtTime } from "../../components/ui";
-import { bestWindow, scoreHex, scoreLabel, type Scored } from "../../core/score";
+import { bestWindow, scoreHex, type Scored } from "../../core/score";
 import { moonName } from "../../core/astro";
 import { CRAFT_NAME, verdict } from "../../core/safety";
 import { C, F } from "../../theme";
@@ -12,6 +12,7 @@ import { currentHour, useConditions } from "../useConditions";
 import { PlacePicker } from "../spots/PlacePicker";
 import { CraftPicker, SafetyCard } from "./SafetyCard";
 import { usePlace } from "../place";
+import { usePro } from "../pro/pro";
 import { HeroScene, phaseAt } from "../scene/HeroScene";
 
 const DAY = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { weekday: "long", day: "numeric", month: "long" });
@@ -43,7 +44,7 @@ export function NowScreen() {
           <View style={st.glass}>
             {cur ? <ScoreRing score={cur.score} /> : <View style={st.ringEmpty} />}
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={st.verdict}>{cur ? `يوم صيد ${scoreLabel(cur.score)}` : state.status === "error" ? "تعذر جلب البيانات" : "أقرأ حالة البحر..."}</Text>
+              <Text style={st.verdict}>{cur ? `الصيد الآن ${cur.score >= 70 ? "ممتاز" : cur.score >= 50 ? "متوسط" : "ضعيف"}` : state.status === "error" ? "تعذر جلب البيانات" : "أقرأ حالة البحر..."}</Text>
               {bw && <Text style={st.best}>أفضل وقت {fmtTime(bw.row.t)} إلى {fmtTime(+bw.row.t + 2 * 36e5)}</Text>}
             </View>
           </View>
@@ -140,6 +141,8 @@ function NowBody({ scored }: { scored: Scored[] }) {
         <P mute>الأخضر وقت ممتاز، والذهبي متوسط، والأحمر ضعيف. العمود المضيء هو الساعة الحالية.</P>
       </Card>
 
+      <BestDays scored={scored} />
+
       <Card>
         <H2>لماذا هذا التقييم</H2>
         {cur.why.length === 0 && <P mute>الظروف عادية، لا عامل بارز.</P>}
@@ -160,6 +163,49 @@ function NowBody({ scored }: { scored: Scored[] }) {
         </View>
       </Card>
     </>
+  );
+}
+
+const WEEKDAY = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { weekday: "long" });
+
+/** The coming days, best first by their best two hours (the "when"). */
+function BestDays({ scored }: { scored: Scored[] }) {
+  const { unlocked, gate } = usePro();
+  const days: { d: Date; best: Scored }[] = [];
+  const seen = new Set<string>();
+  for (const x of scored) {
+    const k = x.row.t.toDateString();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const b = bestWindow(scored, x.row.t);
+    if (b) days.push({ d: x.row.t, best: b });
+  }
+  if (days.length < 2) return null;
+  const top = Math.max(...days.map((x) => x.best.score));
+  return (
+    <Card>
+      <H2>أفضل الأيام القادمة</H2>
+      {days.slice(0, 7).map(({ d, best }, i) => {
+        const isTop = best.score === top;
+        return (
+          <View key={d.toDateString()} style={st.dayRow}>
+            <Text style={[st.dayName, isTop && { color: C.accent }]}>{i === 0 ? "اليوم" : i === 1 ? "غدا" : WEEKDAY.format(d)}</Text>
+            {unlocked ? (
+              <>
+                <Text style={st.dayTime}>{fmtTime(best.row.t)}</Text>
+                <View style={[st.dayPill, { backgroundColor: scoreHex(best.score) }]}>
+                  <Text style={st.dayPillT}>{best.score}</Text>
+                </View>
+              </>
+            ) : (
+              <Text style={st.dayLock}>برو</Text>
+            )}
+          </View>
+        );
+      })}
+      {!unlocked && <Button title="اعرف أفضل الأيام مع برو" kind="ghost" onPress={() => gate("days")} />}
+      <P mute>الوقت المعروض بداية أفضل ساعتين في ذلك اليوم.</P>
+    </Card>
   );
 }
 
@@ -214,6 +260,12 @@ const st = StyleSheet.create({
   ticks: { height: 16, direction: "ltr" },
   tick: { position: "absolute", color: C.mute, fontFamily: F.reg, fontSize: 11 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  dayRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line },
+  dayName: { flex: 1, color: C.text, fontFamily: F.semi, fontSize: 15, textAlign: "left" },
+  dayTime: { color: C.mute, fontFamily: F.reg, fontSize: 14 },
+  dayPill: { minWidth: 40, borderRadius: 12, paddingVertical: 2, alignItems: "center" },
+  dayPillT: { color: "#06121a", fontFamily: F.bold, fontSize: 14 },
+  dayLock: { color: C.accent, fontFamily: F.semi, fontSize: 13 },
   chip: { flexGrow: 1, backgroundColor: C.cardHi, borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, minWidth: "30%" },
   chipK: { color: C.mute, fontFamily: F.reg, fontSize: 12, textAlign: "left" },
   chipV: { color: C.text, fontFamily: F.semi, fontSize: 14, textAlign: "left" },

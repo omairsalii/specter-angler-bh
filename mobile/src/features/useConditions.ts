@@ -18,7 +18,7 @@ export function useConditions() {
   const load = useCallback(async () => {
     setState({ status: "loading" });
     try {
-      const rows = await fetchConditions(place, { tideOffsetMin: place.tideOffsetMin, source: SOURCE });
+      const rows = await fetchConditions(place, { tideOffsetMin: place.tideOffsetMin, days: 7, source: SOURCE });
       setState({ status: "ready", rows, scored: scoreAll(rows, place.lat, place.lng), at: Date.now() });
     } catch {
       setState({ status: "error", message: "تعذر جلب حالة البحر. تأكد من الاتصال ثم أعد المحاولة." });

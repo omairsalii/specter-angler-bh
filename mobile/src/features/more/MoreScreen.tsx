@@ -15,6 +15,7 @@ const ITEMS: { title: string; sub: string; href: Href }[] = [
   { title: "العقد", sub: "متى تستعمل كل عقدة، مع مقاطع تعليمية", href: "/knots" },
   { title: "نقاطي", sub: "نقاط الصيد الخاصة بك", href: "/spots" },
   { title: "حسابي", sub: "اختياري: نسخ احتياطي ومزامنة", href: "/account" },
+  { title: "صياد الخليج برو", sub: "أفضل الأيام، خرائط دون إنترنت، الأعماق", href: "/pro" },
   { title: "عن التطبيق", sub: "مصادر البيانات والتراخيص", href: "/about" },
 ];
 

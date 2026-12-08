@@ -18,6 +18,7 @@ import { usePlace } from "../place";
 import SpotMap from "./SpotMap";
 import type { SpotMapHandle } from "./mapConfig";
 import { RouteCard } from "./RouteCard";
+import { usePro } from "../pro/pro";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
 import { addFix, backLegs, driftM, trackKm } from "../../core/track";
 import { tracksStore } from "../../lib/local";
@@ -52,6 +53,7 @@ export function MapScreen() {
   const [name, setName] = useState("");
   const [seamarks, setSeamarks] = useState(true);
   const [depth, setDepth] = useState(false);
+  const { gate } = usePro();
   const [depthData, setDepthData] = useState<DepthData | null>(null);
   // The depth layer ships with the app (works offline); it is read the first time it is switched on.
   useEffect(() => {
@@ -357,7 +359,7 @@ export function MapScreen() {
 
       {!trip && <View style={[st.top, { top: insets.top + 10 }]} pointerEvents="box-none">
         <Pill on={seamarks} label="العلامات البحرية" onPress={() => setSeamarks((v) => !v)} />
-        <Pill on={depth} label="الأعماق" onPress={() => setDepth((v) => !v)} />
+        <Pill on={depth} label="الأعماق" onPress={() => (depth ? setDepth(false) : gate("depth") && setDepth(true))} />
         <Pill on={loc.status === "on"} label={loc.status === "asking" ? "..." : "موقعي"} onPress={myLocation} />
       </View>}
 

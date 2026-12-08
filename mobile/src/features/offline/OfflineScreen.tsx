@@ -4,10 +4,12 @@ import { router, useFocusEffect } from "expo-router";
 import { Button, Card, H2, P, Screen } from "../../components/ui";
 import { OFFLINE_SUPPORTED, deleteArea, listAreas, type Area } from "../../lib/offline";
 import { C, F } from "../../theme";
+import { usePro } from "../pro/pro";
 
 /** Saved map areas: the map works at sea without signal inside them. */
 export function OfflineScreen() {
   const [areas, setAreas] = useState<Area[]>([]);
+  const { gate } = usePro();
   const load = useCallback(() => {
     listAreas().then(setAreas).catch(() => {});
   }, []);
@@ -29,7 +31,7 @@ export function OfflineScreen() {
       <P mute>
         في البحر ينقطع الإرسال غالبا. احفظ منطقتك وأنت على الشاطئ، فتظهر الخريطة كاملة دون إنترنت: الساحل والجزر والمرافئ. الأعماق تعمل دون إنترنت دائما، أما العلامات البحرية فتحتاج إنترنت.
       </P>
-      <Button title="حفظ منطقة من الخريطة" onPress={() => router.navigate({ pathname: "/map", params: { save: "1" } })} />
+      <Button title="حفظ منطقة من الخريطة" onPress={() => gate("offline") && router.navigate({ pathname: "/map", params: { save: "1" } })} />
       {areas.length === 0 && <P mute>لا توجد مناطق محفوظة بعد.</P>}
       {areas.map((a) => (
         <Card key={a.id}>

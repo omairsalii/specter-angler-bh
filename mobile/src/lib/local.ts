@@ -12,6 +12,8 @@ export type Spot = {
   notes?: string;
   createdAt: number;
   updatedAt: number;
+  /** Id of the cloud copy, once the optional account has synced it. */
+  remoteId?: string;
 };
 
 export type TideCal = { lat: number; lng: number; name: string; offs: number[] };
@@ -38,8 +40,17 @@ export const spotsStore = {
     return spot;
   },
   async remove(id: string) {
-    await write("sa.spots", (await spotsStore.all()).filter((s) => s.id !== id));
+    const all = await spotsStore.all();
+    const gone = all.find((s) => s.id === id);
+    await write("sa.spots", all.filter((s) => s.id !== id));
+    if (gone?.remoteId) {
+      const q = await read<string[]>("sa.spots.deleted", []);
+      await write("sa.spots.deleted", [...q, gone.remoteId]);
+    }
   },
+  replaceAll: (list: Spot[]) => write("sa.spots", list),
+  deletedQueue: () => read<string[]>("sa.spots.deleted", []),
+  clearDeleted: () => write("sa.spots.deleted", []),
 };
 
 /** Per-spot tide calibration from the angler's own observations (same rule as the web app: within 1.5 km). */
