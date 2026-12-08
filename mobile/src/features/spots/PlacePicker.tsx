@@ -18,7 +18,7 @@ export function PlacePicker() {
 
 const Chip = ({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) => (
   <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => { tap(); onPress(); }} style={[st.chip, on && st.on]}>
-    <Text style={[st.t, on && { color: "#1a1206" }]}>{label}</Text>
+    <Text style={[st.t, on && { color: C.onAccent }]}>{label}</Text>
   </Pressable>
 );
 

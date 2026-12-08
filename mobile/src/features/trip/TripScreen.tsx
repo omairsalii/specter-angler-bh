@@ -79,7 +79,7 @@ export function TripScreen() {
         <View style={st.chips}>
           {spots.slice(0, 8).map((s) => (
             <Pressable key={s.id} style={[st.chip, s.name === to.name && st.chipOn]} onPress={() => setTo({ lat: s.lat, lng: s.lng, name: s.name })}>
-              <Text style={[st.chipT, s.name === to.name && { color: "#1a1206" }]}>{s.name}</Text>
+              <Text style={[st.chipT, s.name === to.name && { color: C.onAccent }]}>{s.name}</Text>
             </Pressable>
           ))}
         </View>
@@ -95,7 +95,7 @@ export function TripScreen() {
         <View style={st.chips}>
           {HOURS.map((h) => (
             <Pressable key={h} style={[st.chip, h === hours && st.chipOn]} onPress={() => setHours(h)}>
-              <Text style={[st.chipT, h === hours && { color: "#1a1206" }]}>{h} {h <= 10 ? "ساعات" : "ساعة"}</Text>
+              <Text style={[st.chipT, h === hours && { color: C.onAccent }]}>{h} {h <= 10 ? "ساعات" : "ساعة"}</Text>
             </Pressable>
           ))}
         </View>

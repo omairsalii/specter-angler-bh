@@ -15,7 +15,7 @@ export function CraftPicker() {
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
       {(Object.keys(CRAFT_NAME) as Craft[]).map((c) => (
         <Pressable key={c} onPress={() => { tap(); setCraft(c); }} style={[st.opt, c === craft && st.optOn]} accessibilityState={{ selected: c === craft }}>
-          <Text style={[st.optT, c === craft && { color: "#1a1206" }]}>{CRAFT_NAME[c]}</Text>
+          <Text style={[st.optT, c === craft && { color: C.onAccent }]}>{CRAFT_NAME[c]}</Text>
         </Pressable>
       ))}
     </ScrollView>
@@ -58,7 +58,7 @@ const st = StyleSheet.create({
   optOn: { backgroundColor: C.accent, borderColor: C.accent },
   optT: { color: C.text, fontFamily: F.semi, fontSize: 13 },
   head: { flexDirection: "row", alignItems: "center", gap: 12 },
-  badge: { width: 34, height: 34, borderRadius: 17, textAlign: "center", lineHeight: 34, color: "#1a1206", fontFamily: F.bold, fontSize: 18, overflow: "hidden" },
+  badge: { width: 34, height: 34, borderRadius: 17, textAlign: "center", lineHeight: 34, color: C.onAccent, fontFamily: F.bold, fontSize: 18, overflow: "hidden" },
   title: { fontFamily: F.bold, fontSize: 17, textAlign: "left" },
   sub: { color: C.text, fontFamily: F.reg, fontSize: 13, textAlign: "left", marginTop: 2 },
 });

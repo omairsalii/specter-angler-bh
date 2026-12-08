@@ -76,7 +76,7 @@ export function RigScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {[3, 5, 10, 15, 20, 30, 40].map((m) => (
               <Pressable key={m} onPress={() => setBoatDepth(m)} style={[st.opt, m === boatDepth && st.optOn]} accessibilityState={{ selected: m === boatDepth }}>
-                <Text style={[st.optT, m === boatDepth && { color: "#1a1206" }]}>{m} م</Text>
+                <Text style={[st.optT, m === boatDepth && { color: C.onAccent }]}>{m} م</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -112,7 +112,7 @@ function Seg({ k, value, onChange }: { k: keyof typeof RIG_LABELS; value: string
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         {Object.entries(L.opts).map(([v, label]) => (
           <Pressable key={v} onPress={() => onChange(v)} style={[st.opt, v === value && st.optOn]} accessibilityState={{ selected: v === value }}>
-            <Text style={[st.optT, v === value && { color: "#1a1206" }]}>{label}</Text>
+            <Text style={[st.optT, v === value && { color: C.onAccent }]}>{label}</Text>
           </Pressable>
         ))}
       </ScrollView>

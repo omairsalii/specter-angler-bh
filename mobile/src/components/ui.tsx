@@ -94,6 +94,6 @@ const s = StyleSheet.create({
   },
   btnGhost: { backgroundColor: "transparent", borderWidth: 1, borderColor: C.accent, shadowOpacity: 0, elevation: 0 },
   btnDanger: { backgroundColor: C.bad },
-  btnText: { color: "#1a1206", fontFamily: F.bold, fontSize: 15 },
+  btnText: { color: C.onAccent, fontFamily: F.bold, fontSize: 15 },
   center: { alignItems: "center", padding: 32, gap: 8 },
 });

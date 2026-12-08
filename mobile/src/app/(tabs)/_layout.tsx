@@ -15,8 +15,8 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: C.accent,
-        tabBarInactiveTintColor: "#6f8192",
-        tabBarStyle: { backgroundColor: "#040c12", borderTopColor: "#12242e", height: 72, paddingTop: 6, paddingBottom: 8 },
+        tabBarInactiveTintColor: C.tabIdle,
+        tabBarStyle: { backgroundColor: C.tabBg, borderTopColor: C.tabLine, height: 72, paddingTop: 6, paddingBottom: 8 },
         tabBarLabelStyle: { fontFamily: F.semi, fontSize: 11 },
         tabBarItemStyle: { height: 58 },
       }}

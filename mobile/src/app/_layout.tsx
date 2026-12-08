@@ -9,7 +9,7 @@ import {
 } from "@expo-google-fonts/noto-kufi-arabic";
 import { View } from "react-native";
 import { PlaceProvider } from "../features/place";
-import { C, F } from "../theme";
+import { C, F, IS_DAY } from "../theme";
 
 // Arabic first: right-to-left layout everywhere (native builds also force it via expo-localization).
 I18nManager.allowRTL(true);
@@ -29,7 +29,7 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <PlaceProvider>
-        <StatusBar style="light" />
+        <StatusBar style={IS_DAY ? "dark" : "light"} />
         <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="welcome" options={{ animation: "fade" }} />

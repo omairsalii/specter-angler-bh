@@ -184,7 +184,7 @@ export function MapScreen() {
   // Drive mode takes the whole screen: hide the tab bar while a trip runs.
   const nav = useNavigation();
   useEffect(() => {
-    nav.setOptions({ tabBarStyle: trip ? { display: "none" } : { backgroundColor: "#040c12", borderTopColor: "#12242e", height: 72, paddingTop: 6, paddingBottom: 8 } });
+    nav.setOptions({ tabBarStyle: trip ? { display: "none" } : { backgroundColor: C.tabBg, borderTopColor: C.tabLine, height: 72, paddingTop: 6, paddingBottom: 8 } });
   }, [trip, nav]);
   // Course over ground once moving; until then the map faces the destination.
   const moving = speed != null && speed > 2;
@@ -704,7 +704,7 @@ function Stat({ k, v, warn }: { k: string; v: string; warn?: boolean }) {
 function Pill({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[st.pill, on && st.pillOn]} accessibilityRole="switch" accessibilityState={{ checked: on }}>
-      <Text style={[st.pillT, on && { color: "#1a1206" }]}>{label}</Text>
+      <Text style={[st.pillT, on && { color: C.onAccent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -712,7 +712,7 @@ function Pill({ on, label, onPress }: { on: boolean; label: string; onPress: () 
 function Chip({ on, label, onPress }: { on: boolean; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={[st.chip, on && st.chipOn]} accessibilityState={{ selected: on }}>
-      <Text style={[st.chipT, on && { color: "#1a1206" }]}>{label}</Text>
+      <Text style={[st.chipT, on && { color: C.onAccent }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -744,13 +744,13 @@ const st = StyleSheet.create({
   },
   banner: {
     position: "absolute", start: 12, end: 12, flexDirection: "row", alignItems: "center", gap: 14, padding: 14, borderRadius: 22,
-    backgroundColor: "rgba(4,12,18,0.94)", borderWidth: 1, borderColor: "rgba(217,179,108,0.25)",
+    backgroundColor: C.overlay, borderWidth: 1, borderColor: C.overlayLine,
   },
   turn: { width: 56, height: 56, borderRadius: 28, backgroundColor: "rgba(217,179,108,0.12)", alignItems: "center", justifyContent: "center" },
   bannerBig: { color: C.text, fontFamily: F.display, fontSize: 30, lineHeight: 42, textAlign: "left" },
   bannerT: { color: C.accentHi, fontFamily: F.semi, fontSize: 14, textAlign: "left" },
   dock: {
-    position: "absolute", start: 0, end: 0, bottom: 0, backgroundColor: "rgba(4,12,18,0.96)", borderTopLeftRadius: 26, borderTopRightRadius: 26,
+    position: "absolute", start: 0, end: 0, bottom: 0, backgroundColor: C.overlay, borderTopLeftRadius: 26, borderTopRightRadius: 26,
     borderTopWidth: 1, borderColor: C.line, padding: 14, paddingBottom: 28, gap: 8,
   },
   stats: { flexDirection: "row", gap: 8 },
@@ -762,8 +762,8 @@ const st = StyleSheet.create({
   legendSw: { height: 10, alignSelf: "stretch", borderRadius: 2 },
   legendT: { color: C.mute, fontFamily: F.reg, fontSize: 9 },
   anchorBox: {
-    position: "absolute", start: 12, end: 12, backgroundColor: "rgba(4,12,18,0.95)", borderRadius: 18, borderWidth: 1,
-    borderColor: "rgba(217,179,108,0.35)", padding: 14, gap: 6,
+    position: "absolute", start: 12, end: 12, backgroundColor: C.overlay, borderRadius: 18, borderWidth: 1,
+    borderColor: C.overlayLine, padding: 14, gap: 6,
   },
   anchorAlarm: { backgroundColor: C.bad, borderColor: "#fff" },
   hint: { color: C.text, fontFamily: F.reg, fontSize: 15, textAlign: "left" },

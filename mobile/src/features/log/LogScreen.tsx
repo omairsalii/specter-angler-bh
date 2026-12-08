@@ -10,6 +10,7 @@ import { PICKER_BASE64, dropPhoto, keepPhoto } from "../../lib/photos";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { PlacePicker } from "../spots/PlacePicker";
+import { ShareCard } from "./ShareCard";
 import { currentHour, useConditions } from "../useConditions";
 
 const fmtDate = (t: number) =>
@@ -37,24 +38,30 @@ export function LogScreen() {
   };
 
   const caught = trips.reduce((n, t) => n + (t.fish ? t.count : 0), 0);
+  // The lure that caught most, among trips that caught something.
+  const lureCount = new Map<string, number>();
+  trips.forEach((t) => t.fish && lureCount.set(t.lure, (lureCount.get(t.lure) ?? 0) + t.count));
+  const bestLure = [...lureCount.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  const [sharing, setSharing] = useState<Trip | null>(null);
 
   return (
     <Screen>
-      <H2>سجلي</H2>
+      <Text style={st.h1}>سجلي</Text>
+      <View style={st.stats}>
+        <Stat k="الرحلات" v={String(trips.length)} />
+        <Stat k="الأسماك" v={String(caught)} />
+        <Stat k="أنجح طعم" v={bestLure ?? "—"} />
+      </View>
+      {sharing && <ShareCard trip={sharing} onClose={() => setSharing(null)} />}
       {!open ? (
         <Button title="+ سجل رحلة" onPress={() => setOpen(true)} />
       ) : (
         <NewTrip onDone={() => { setOpen(false); reload(); }} onCancel={() => setOpen(false)} />
       )}
 
-      {trips.length > 0 && (
-        <P mute>
-          عدد الرحلات: {trips.length} · الأسماك المسجلة: {caught}
-        </P>
-      )}
       {trips.length === 0 && !open && <P mute>لا توجد رحلات بعد. سجل رحلتك القادمة، وتحفظ ظروف البحر معها تلقائيا.</P>}
       {trips.map((t) => (
-        <TripCard key={t.id} t={t} onDelete={() => remove(t)} />
+        <TripCard key={t.id} t={t} onDelete={() => remove(t)} onShare={() => setSharing(t)} />
       ))}
     </Screen>
   );
@@ -178,7 +185,7 @@ function Choice<T extends string>({ label, options, value, onChange, render = (v
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         {options.map((o) => (
           <Pressable key={o || "none"} onPress={() => onChange(o)} style={[st.opt, o === value && st.optOn]} accessibilityState={{ selected: o === value }}>
-            <Text style={[st.optT, o === value && { color: "#1a1206" }]}>{render(o)}</Text>
+            <Text style={[st.optT, o === value && { color: C.onAccent }]}>{render(o)}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -186,7 +193,14 @@ function Choice<T extends string>({ label, options, value, onChange, render = (v
   );
 }
 
-const TripCard = memo(function TripCard({ t, onDelete }: { t: Trip; onDelete: () => void }) {
+const Stat = ({ k, v }: { k: string; v: string }) => (
+  <View style={st.stat}>
+    <Text style={st.statV} numberOfLines={1} adjustsFontSizeToFit>{v}</Text>
+    <Text style={st.statK}>{k}</Text>
+  </View>
+);
+
+const TripCard = memo(function TripCard({ t, onDelete, onShare }: { t: Trip; onDelete: () => void; onShare: () => void }) {
   const c = t.conditions;
   return (
     <Card>
@@ -207,11 +221,14 @@ const TripCard = memo(function TripCard({ t, onDelete }: { t: Trip; onDelete: ()
         </P>
       )}
       {t.photos.length > 0 && (
-        <View style={st.thumbs}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {t.photos.map((u, i) => <Image key={i} source={{ uri: u }} style={st.photo} />)}
-        </View>
+        </ScrollView>
       )}
-      <Pressable onPress={onDelete} accessibilityRole="button"><Text style={st.del}>حذف</Text></Pressable>
+      <View style={[st.row, { justifyContent: "space-between", marginTop: 4 }]}>
+        <Pressable onPress={onShare} accessibilityRole="button"><Text style={st.share}>شارك صورة الصيدة</Text></Pressable>
+        <Pressable onPress={onDelete} accessibilityRole="button"><Text style={st.del}>حذف</Text></Pressable>
+      </View>
     </Card>
   );
 });
@@ -229,9 +246,15 @@ const st = StyleSheet.create({
   thumbs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   thumb: { width: 72, height: 72, borderRadius: 10 },
   x: { position: "absolute", top: 2, end: 6, color: "#fff", fontFamily: F.bold, textShadowColor: "#000", textShadowRadius: 3 },
-  photo: { width: 96, height: 96, borderRadius: 10 },
+  photo: { width: 180, height: 135, borderRadius: 14 },
+  h1: { color: C.text, fontFamily: F.display, fontSize: 30, lineHeight: 44, textAlign: "left" },
+  stats: { flexDirection: "row", gap: 8 },
+  stat: { flex: 1, backgroundColor: C.card, borderRadius: 18, borderWidth: 1, borderColor: C.line, paddingVertical: 12, paddingHorizontal: 8, alignItems: "center", gap: 2 },
+  statV: { color: C.accent, fontFamily: F.display, fontSize: 24, lineHeight: 34 },
+  statK: { color: C.mute, fontFamily: F.reg, fontSize: 12 },
+  share: { color: C.accent, fontFamily: F.semi, fontSize: 14 },
   title: { color: C.text, fontFamily: F.bold, fontSize: 16, textAlign: "left" },
   sub: { color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left" },
   badge: { fontFamily: F.bold, fontSize: 18, borderWidth: 2, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 2 },
-  del: { color: C.bad, fontFamily: F.semi, textAlign: "left", marginTop: 4 },
+  del: { color: C.bad, fontFamily: F.semi, fontSize: 14 },
 });
