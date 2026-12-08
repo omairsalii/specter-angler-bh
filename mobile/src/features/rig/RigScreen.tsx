@@ -5,6 +5,8 @@ import { Card, H2, P, Screen } from "../../components/ui";
 import { RIG_LABELS, recommend, type Bottom, type Clarity, type Depth, type Light, type RigInput } from "../../core/rig";
 import { KNOTS } from "../../core/knots";
 import { boatTips } from "../../core/boat";
+import { gearWarning } from "../../core/gear";
+import { gearStore, type MyGear } from "../../lib/local";
 import { CRAFT_NAME } from "../../core/safety";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
@@ -31,6 +33,10 @@ export function RigScreen() {
     wave: cur?.row.wave ?? 0.4,
     sst: cur?.row.sst ?? 25,
   };
+  const [myGear, setMyGear] = useState<MyGear | null>(null);
+  useEffect(() => {
+    gearStore.get().then(setMyGear);
+  }, []);
   const rig = useMemo(() => recommend(input), [input.clarity, input.light, input.bottom, input.depth, input.wind, input.wave, input.sst]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const knotName = (id: string) => KNOTS.find((k) => k.id === id)?.name ?? id;
@@ -53,6 +59,15 @@ export function RigScreen() {
         {!!rig.alt && <P mute>البديل: {rig.alt}</P>}
         <Row k="اللون" v={rig.color} />
         <Row k="الوزن" v={rig.weight} />
+        <Pressable onPress={() => router.navigate({ pathname: "/guide", params: { tab: "lures" } })} accessibilityRole="link">
+          <Text style={st.link}>كيف تحرك هذا الطعم؟ دليل الطعوم</Text>
+        </Pressable>
+        {!myGear && (
+          <Pressable onPress={() => router.navigate({ pathname: "/guide", params: { tab: "gear" } })} accessibilityRole="link">
+            <Text style={st.link}>سجل عدتك ليناسب الاقتراح قصبتك</Text>
+          </Pressable>
+        )}
+        {!!gearWarning(rig.weight, myGear) && <P><Text style={{ color: C.mid }}>{gearWarning(rig.weight, myGear)}</Text></P>}
         <Row k="السحب" v={rig.retrieve} />
         <Row k="الخيط" v={rig.main} />
         <Row k="القائد" v={rig.leader} />

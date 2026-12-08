@@ -75,3 +75,20 @@ describe("tides beyond the Gulf", () => {
     }
   });
 });
+
+describe("guide and gear", () => {
+  it("carries the field guide over", async () => {
+    const { GUIDE, runs } = await import("../src/core/guide");
+    expect(GUIDE.fish.length).toBe(13);
+    expect(GUIDE.fish.every((f) => f.svg.startsWith("<svg") && !f.tags.includes("ban"))).toBe(true);
+    expect(JSON.stringify(GUIDE)).not.toMatch(/البحرين|ممنوع صيده/);
+    expect(GUIDE.lures.length).toBe(10);
+    expect(runs("<b>الطول:</b> 2.4 م")).toEqual([{ t: "الطول:", b: true }, { t: " 2.4 م", b: false }]);
+  });
+  it("warns when the lure is too heavy for the rod", async () => {
+    const { gearWarning } = await import("../src/core/gear");
+    expect(gearWarning("20–40 غ", { min: 10, max: 30 })).toContain("30");
+    expect(gearWarning("10–20 غ", { min: 10, max: 30 })).toBeNull();
+    expect(gearWarning("10–20 غ", null)).toBeNull();
+  });
+});

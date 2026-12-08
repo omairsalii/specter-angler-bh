@@ -121,3 +121,14 @@ export const tracksStore = {
     await write("sa.tracks", (await tracksStore.all()).filter((x) => x.id !== id));
   },
 };
+
+/** The angler's own tackle, so lure advice fits his rod. */
+export type MyGear = { min?: number; max?: number; reel?: number; pe?: number; leader?: number };
+export const gearStore = {
+  get: () => read<MyGear | null>("sa.gear", null),
+  set: (g: MyGear | null) => write("sa.gear", g),
+};
+export const checklistStore = {
+  get: () => read<string[]>("sa.checklist", []),
+  set: (v: string[]) => write("sa.checklist", v),
+};

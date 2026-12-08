@@ -1,0 +1,20 @@
+const fs=require('fs'), vm=require('vm');
+const html=fs.readFileSync('/tmp/old.html','utf8').split('\n');
+const fishBlock=html.slice(1361,1510).join('\n'); // FISH .. PHOTOS
+const ctx={window:{matchMedia:()=>({matches:false}),devicePixelRatio:1,addEventListener(){}},document:{addEventListener(){},querySelector(){return null},querySelectorAll(){return []},createElement(){return {style:{},getContext(){return null},appendChild(){},setAttribute(){}}},body:{appendChild(){}},documentElement:{}},localStorage:{getItem(){return null},setItem(){}},matchMedia:()=>({matches:false}),innerWidth:390,innerHeight:844,console,requestAnimationFrame(){},setTimeout(){},navigator:{}};
+ctx.globalThis=ctx; vm.createContext(ctx);
+const cut=s=>s.slice(0, s.indexOf('const commonsImg'));
+vm.runInContext(cut(fishBlock)+';globalThis.__fish={FISH,PHOTOS,svg:FISH.map(f=>[f.id,fishSVG(f.draw)])};',ctx);
+const vis=fs.readFileSync('/tmp/oldapp/visuals.js','utf8');
+vm.runInContext(vis+';globalThis.__vis={LURES,LURE_PHOTOS,LURE_SVG:typeof LURE_SVG!=="undefined"?LURE_SVG:null};',ctx);
+const gear=fs.readFileSync('/tmp/oldapp/gear.js','utf8');
+vm.runInContext(gear+';globalThis.__gear={GEAR_BASICS,GEAR_TIERS,GEAR_PRODUCTS,GEAR_SETUPS,REEL_SIZES,REEL_BRANDS,ACCESSORIES,CHECKLIST};',ctx);
+const mot=fs.readFileSync('/tmp/oldapp/motion.js','utf8');
+const tips=mot.slice(mot.indexOf('const TIPS = {'), mot.indexOf('};', mot.indexOf('const TIPS = {'))+2);
+vm.runInContext(tips+';globalThis.__tips=TIPS;',ctx);
+const beg=fs.readFileSync('/tmp/oldapp/beginner.js','utf8');
+const tt=beg.slice(beg.indexOf('const TERMS = ['), beg.indexOf('];', beg.indexOf('const TERMS = ['))+2);
+vm.runInContext(tt+';globalThis.__terms=TERMS;',ctx);
+const out={fish:ctx.__fish, lures:ctx.__vis, gear:ctx.__gear, tips:ctx.__tips, terms:ctx.__terms};
+fs.writeFileSync('all.json', JSON.stringify(out,null,1));
+console.log(out.fish.FISH.length, Object.keys(out.lures.LURES).length, typeof out.lures.LURE_SVG, Object.keys(out.gear), Object.keys(out.tips).length, out.terms.length);

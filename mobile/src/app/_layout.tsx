@@ -36,7 +36,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="welcome" options={{ animation: "fade" }} />
           {/* Secondary pages open over the tabs with a back button. */}
-          {[["rig", "ماذا أربط؟"], ["trip", "خطة الرحلة"], ["country", "الدولة"], ["offline", "خرائط دون إنترنت"], ["pro", "الاشتراك"], ["knots", "العقد"], ["spots", "نقاطي"], ["account", "حسابي"], ["about", "عن التطبيق"]].map(([name, title]) => (
+          {[["rig", "ماذا أربط؟"], ["trip", "خطة الرحلة"], ["country", "الدولة"], ["offline", "خرائط دون إنترنت"], ["pro", "الاشتراك"], ["guide", "الدليل"], ["knots", "العقد"], ["spots", "نقاطي"], ["account", "حسابي"], ["about", "عن التطبيق"]].map(([name, title]) => (
             <Stack.Screen
               key={name}
               name={name}
