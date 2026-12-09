@@ -9,7 +9,7 @@ import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { HeroScene, phaseAt } from "../scene/HeroScene";
 import { boatFor } from "../scene/boats";
-import { IS_AR, switchLang, tt } from "../../i18n";
+import { LANG, LANGS, tt } from "../../i18n";
 
 const CRAFTS: Craft[] = ["shore", "boat", "yacht", "jetski", "kayak"];
 
@@ -29,12 +29,12 @@ export function WelcomeScreen() {
           <LogoMark size={84} />
         </View>
         <Pressable
-          onPress={() => switchLang(IS_AR ? "en" : "ar")}
+          onPress={() => router.push("/language")}
           style={[st.lang, { top: insets.top + 12 }]}
           accessibilityRole="button"
-          accessibilityLabel={IS_AR ? "Switch to English" : "التحويل إلى العربية"}
+          accessibilityLabel="Language · اللغة"
         >
-          <Text style={st.langT}>{IS_AR ? "English" : "العربية"}</Text>
+          <Text style={st.langT}>🌐 {LANGS.find((l) => l.id === LANG)?.name}</Text>
         </Pressable>
       </HeroScene>
       <View style={st.body}>

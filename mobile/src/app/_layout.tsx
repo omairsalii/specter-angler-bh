@@ -11,14 +11,14 @@ import { View } from "react-native";
 import { PlaceProvider } from "../features/place";
 import { ProProvider } from "../features/pro/pro";
 import { C, F, IS_DAY } from "../theme";
-import { IS_AR, IS_RTL, tt } from "../i18n";
+import { IS_RTL, LANG, tt } from "../i18n";
 
 // Arabic: right-to-left; English: left-to-right. A change of direction shows after the app restarts.
 I18nManager.allowRTL(IS_RTL);
 if (Platform.OS !== "web") I18nManager.forceRTL(IS_RTL);
 if (Platform.OS === "web" && typeof document !== "undefined") {
   document.documentElement.dir = IS_RTL ? "rtl" : "ltr";
-  document.documentElement.lang = IS_AR ? "ar" : "en";
+  document.documentElement.lang = LANG;
 }
 
 export default function RootLayout() {
@@ -38,7 +38,7 @@ export default function RootLayout() {
           <Stack.Screen name="welcome" options={{ animation: "fade" }} />
           <Stack.Screen name="tour" options={{ animation: "fade" }} />
           {/* Secondary pages open over the tabs with a back button. */}
-          {[["rig", tt("ماذا أربط؟")], ["trip", tt("خطة الرحلة")], ["country", tt("الدولة")], ["offline", tt("خرائط دون إنترنت")], ["pro", tt("الاشتراك")], ["guide", tt("الدليل")], ["knots", tt("العقد")], ["spots", tt("نقاطي")], ["account", tt("حسابي")], ["report", tt("تقارير الرحلات")], ["about", tt("عن التطبيق")]].map(([name, title]) => (
+          {[["rig", tt("ماذا أربط؟")], ["trip", tt("خطة الرحلة")], ["country", tt("الدولة")], ["offline", tt("خرائط دون إنترنت")], ["pro", tt("الاشتراك")], ["guide", tt("الدليل")], ["knots", tt("العقد")], ["spots", tt("نقاطي")], ["account", tt("حسابي")], ["report", tt("تقارير الرحلات")], ["language", "Language · اللغة"], ["about", tt("عن التطبيق")]].map(([name, title]) => (
             <Stack.Screen
               key={name}
               name={name}

@@ -8,7 +8,7 @@ import { C, F, MODE, saveMode, type ThemeMode } from "../../theme";
 import { Platform } from "react-native";
 import * as Updates from "expo-updates";
 import { usePlace } from "../place";
-import { IS_RTL, LANG, switchLang, tt } from "../../i18n";
+import { IS_RTL, LANG, LANGS, tt } from "../../i18n";
 
 const ITEMS: { title: string; sub: string; href: Href }[] = [
   { title: tt("ماذا أربط؟"), sub: tt("الطعم واللون والوزن والخيط حسب ظروف البحر الآن"), href: "/rig" },
@@ -55,17 +55,13 @@ export function MoreScreen() {
         </View>
         <Text style={st.s}>{tt("التلقائي فاتح نهارا وداكن ليلا. يعاد فتح التطبيق عند التغيير.")}</Text>
       </View>
-      <View style={st.modeBox}>
-        <Text style={st.t}>{tt("اللغة")}</Text>
-        <View style={st.modes}>
-          {(["ar", "en"] as const).map((l) => (
-            <Pressable key={l} onPress={() => switchLang(l)} style={[st.mode, l === LANG && st.modeOn]} accessibilityState={{ selected: l === LANG }}>
-              <Text style={[st.modeT, l === LANG && { color: C.onAccent }]}>{l === "ar" ? "العربية" : "English"}</Text>
-            </Pressable>
-          ))}
+      <Pressable style={({ pressed }) => [st.row, pressed && { opacity: 0.7 }]} onPress={() => router.navigate("/language")} accessibilityRole="link">
+        <View style={{ flex: 1 }}>
+          <Text style={st.t}>{tt("اللغة")} · Language</Text>
+          <Text style={st.s}>{LANGS.find((l) => l.id === LANG)?.name}</Text>
         </View>
-        <Text style={st.s}>{tt("يعاد فتح التطبيق عند التغيير. إن بقي اتجاه الشاشة كما هو، أغلق التطبيق وافتحه.")}</Text>
-      </View>
+        <Text style={st.chev}>{IS_RTL ? "‹" : "›"}</Text>
+      </Pressable>
       {items.map((it) => (
         <Pressable key={it.title} style={({ pressed }) => [st.row, pressed && { opacity: 0.7 }]} onPress={() => router.navigate(it.href)} accessibilityRole="link">
           <View style={{ flex: 1 }}>
