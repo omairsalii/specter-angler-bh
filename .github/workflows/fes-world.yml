@@ -1,0 +1,63 @@
+name: FES2022 world coastal tide packs
+
+# One AVISO connection per account: constituents one after another, each cached when done.
+# If the run stops at the time limit, run it again and it resumes. Tiles go to the GitHub release
+# "tides-fes2022-v1"; the app downloads the tile for where the user fishes and keeps it offline.
+on:
+  workflow_dispatch:
+  push:
+    branches: [gulf-v1-foundation]
+    paths: [.github/workflows/fes-world.yml, tools/fes/global_tiles.py]
+
+concurrency:
+  group: fes-world
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install numpy netCDF4 scipy
+      - name: Restore finished constituents
+        uses: actions/cache/restore@v4
+        with:
+          path: crops-global
+          key: fes-world-${{ github.run_id }}
+          restore-keys: fes-world-
+      - name: Fetch and keep coastal cells (one at a time)
+        env:
+          AVISO_USER: ${{ secrets.AVISO_USER }}
+          AVISO_PASS: ${{ secrets.AVISO_PASS }}
+        run: |
+          set -euo pipefail
+          python tools/fes/gulf_extract.py list > files.json
+          for f in $(python -c "import json;print(' '.join(json.load(open('files.json'))))"); do
+            name=$(echo "$f" | cut -d_ -f1 | tr a-z A-Z)
+            if [ -f "crops-global/$name.npz" ]; then echo "skip $name (cached)"; continue; fi
+            ok=0
+            for t in 1 2 3 4; do
+              if python tools/fes/global_tiles.py one "$f"; then ok=1; break; fi
+              echo "retry $name ($t)"; sleep 60
+            done
+            [ "$ok" = 1 ] || exit 1
+          done
+      - name: Save finished constituents
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: crops-global
+          key: fes-world-${{ github.run_id }}
+      - name: Build tiles and publish to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python tools/fes/global_tiles.py merge
+          gh release view tides-fes2022-v1 >/dev/null 2>&1 || gh release create tides-fes2022-v1 --target gulf-v1-foundation --title "Tide packs (FES2022 coastal)" --notes "World coastal tide constants for the app. FES2022 by LEGOS, NOVELTIS and CLS; distributed by AVISO+ with support from CNES. Modified: coastal cells, quantised, tiled."
+          cd tiles && ls | xargs -n 50 gh release upload tides-fes2022-v1 --clobber
