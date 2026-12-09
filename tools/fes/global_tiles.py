@@ -51,7 +51,7 @@ def true_sea():
         return np.load(path)["sea"]
     f = ftp()
     f.cwd(BASE)
-    dirs = [d for d in f.nlst() if "ocean_tide" in d and "extrapolated" not in d]
+    dirs = sorted(d for d in f.nlst() if re.fullmatch(r"ocean_tide_\d+", d))
     print("plain product folders:", dirs)
     f.cwd(dirs[0])
     m2 = [n for n in f.nlst() if n.lower().startswith("m2") and re.search(r"\.nc(\.xz)?$", n)][0]
