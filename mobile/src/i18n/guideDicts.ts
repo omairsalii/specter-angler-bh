@@ -10,5 +10,7 @@ import g_ms from "./guide/ms.json";
 import g_fil from "./guide/fil.json";
 import g_vi from "./guide/vi.json";
 import g_ja from "./guide/ja.json";
+import g_ko from "./guide/ko.json";
+import g_th from "./guide/th.json";
 // Guide content (fish, lures, gear, terms) per language, keyed by the Arabic source text.
-export const GUIDE_DICTS: Partial<Record<string, Record<string, string>>> = { ja: g_ja, vi: g_vi, fil: g_fil, ms: g_ms, id: g_id, ru: g_ru, tr: g_tr, de: g_de, fr: g_fr, pt: g_pt, es: g_es, en: g_en };
+export const GUIDE_DICTS: Partial<Record<string, Record<string, string>>> = { th: g_th, ko: g_ko, ja: g_ja, vi: g_vi, fil: g_fil, ms: g_ms, id: g_id, ru: g_ru, tr: g_tr, de: g_de, fr: g_fr, pt: g_pt, es: g_es, en: g_en };
