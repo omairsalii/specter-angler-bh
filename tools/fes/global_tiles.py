@@ -95,6 +95,9 @@ def cmd_one(name):
     scale = 1000.0 if units in ("m", "meter", "meters", "metre", "metres") else 10.0
     have = np.isfinite(a) & np.isfinite(p)
     sea = true_sea()
+    # The plain grid repeats the 360 deg column (0..360 inclusive); both start at lon 0, lat -90.
+    if sea.shape[0] >= a.shape[0] and sea.shape[1] >= a.shape[1]:
+        sea = sea[: a.shape[0], : a.shape[1]]
     if sea.shape != a.shape:
         sys.exit(f"grid mismatch: plain {sea.shape} vs extrapolated {a.shape}")
     land = ~sea
