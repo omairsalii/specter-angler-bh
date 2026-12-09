@@ -101,17 +101,45 @@ export function ensureFes(): Promise<FesGrid[] | null> {
 }
 
 export const FES_ATTRIBUTION =
-  "المد خارج البحرين من نموذج FES2022 الذي أنتجته LEGOS وNOVELTIS وCLS بتمويل من CNES، ويوزعه AVISO+ (aviso.altimetry.fr). عدلناه بقص مناطق الخليج والبحر الأحمر وبحر العرب وتقريب القيم.";
+  "المد خارج البحرين من نموذج FES2022 الذي أنتجته LEGOS وNOVELTIS وCLS بتمويل من CNES، ويوزعه AVISO+ (aviso.altimetry.fr). عدلناه بقص المناطق الساحلية وتقريب القيم.";
+
+// World packs, by tile: grid, or null when that tile has no coast / could not be fetched.
+const world = new Map<string, FesGrid | null>();
+const worldLoading = new Map<string, Promise<void>>();
+
+/** Make sure tide constants are on hand for this place: bundled seas first, else its world tile. */
+export async function ensureTideFor(p: LatLng): Promise<void> {
+  const g = await ensureFes();
+  if (MINA_SALMAN.covers(p) || g?.some((x) => x.covers(p.lat, p.lng))) return;
+  const { tileKey, parseTile } = await import("./worldTide");
+  const key = tileKey(p.lat, p.lng);
+  if (world.get(key)) return;
+  if (!worldLoading.has(key)) {
+    worldLoading.set(
+      key,
+      import("./worldTideLoad")
+        .then((m) => m.loadTile(key))
+        .then((b) => {
+          world.set(key, b ? parseTile(b) : null);
+          fesCache.clear();
+        })
+        .catch(() => undefined)
+        .finally(() => worldLoading.delete(key)),
+    );
+  }
+  await worldLoading.get(key);
+}
 
 /** The tide model for a place, or null (inland, outside the covered seas, or FES not loaded yet). */
 export function tideModelFor(p: LatLng): TideModel | null {
   if (MINA_SALMAN.covers(p)) return { ...GAUGE_MODEL, km: kmBetween(p, MINA_SALMAN) };
-  if (!fes) return null;
+  if (!fes && !world.size) return null;
   const key = `${p.lat.toFixed(3)},${p.lng.toFixed(3)}`;
   if (!fesCache.has(key)) {
     // The Gulf grid first (finest), then the Red Sea and the Arabian Sea.
     let c: ReturnType<FesGrid["constituentsAt"]> = null;
-    for (const g of fes) if ((c = g.constituentsAt(p.lat, p.lng))) break;
+    for (const g of fes ?? []) if ((c = g.constituentsAt(p.lat, p.lng))) break;
+    if (!c) for (const g of world.values()) if (g && (c = g.constituentsAt(p.lat, p.lng))) break;
     fesCache.set(key, c ? wrap(createTidePredictor(c), "model", "نموذج FES2022") : null);
   }
   return fesCache.get(key) ?? null;

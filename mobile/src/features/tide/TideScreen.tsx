@@ -6,7 +6,7 @@ import { calibrationOffset, coefLabel, coefficient } from "../../core/tideExtra"
 import { solunarPeriods, SOLUNAR_NAME } from "../../core/solunar";
 import { moonName, moonPhase, sunTimes } from "../../core/astro";
 import { tideCalStore } from "../../lib/local";
-import { ensureFes, tideModelFor, type TideModel } from "../../core/tide";
+import { ensureTideFor, tideModelFor, type TideModel } from "../../core/tide";
 import { Loading } from "../../components/ui";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
@@ -18,8 +18,9 @@ export function TideScreen() {
   const { place } = usePlace();
   const [fesReady, setFesReady] = useState(false);
   useEffect(() => {
-    ensureFes().then(() => setFesReady(true));
-  }, []);
+    setFesReady(false);
+    ensureTideFor(place).then(() => setFesReady(true));
+  }, [place]);
   const model = useMemo(() => tideModelFor(place), [place, fesReady]); // eslint-disable-line react-hooks/exhaustive-deps
   const [now, setNow] = useState(Date.now());
   useEffect(() => {

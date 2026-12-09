@@ -6,7 +6,7 @@ import { OFFLINE_SUPPORTED, saveArea, tileEstimate } from "../../lib/offline";
 import { Button } from "../../components/ui";
 import Svg, { Path } from "react-native-svg";
 import { spotsStore } from "../../lib/local";
-import { tideModelFor } from "../../core/tide";
+import { ensureTideFor, tideModelFor } from "../../core/tide";
 import { cardinal, crossTrack, drivingUrl, etaMinutes, fmtDistance, fmtDM, fmtDuration, guidance, xteText } from "../../core/nav";
 import { CRUISE_KN } from "../../core/route";
 import { CRAFT_NAME, type Craft } from "../../core/safety";
@@ -58,6 +58,11 @@ export function MapScreen() {
   const [satBusy, setSatBusy] = useState(false);
   const [credit, setCredit] = useState("");
   const [satMsg, setSatMsg] = useState("");
+  // Fetch the world tide pack for a new point so its card can show tide times.
+  const [, setTideTick] = useState(0);
+  useEffect(() => {
+    if (pending) ensureTideFor(pending).then(() => setTideTick((n) => n + 1));
+  }, [pending]);
   useEffect(() => {
     if (!satMsg) return;
     const t = setTimeout(() => setSatMsg(""), 5000);

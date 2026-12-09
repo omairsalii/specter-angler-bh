@@ -2,7 +2,7 @@
 // with the harmonic tide where we have one. If the proxy is not deployed yet, we call
 // Open-Meteo directly with the same logic (development only: the free tier is non-commercial).
 import { kmBetween, type LatLng } from "./geo";
-import { ensureFes, tideModelFor } from "./tide";
+import { ensureTideFor, tideModelFor } from "./tide";
 
 export type Row = {
   t: Date;
@@ -130,7 +130,7 @@ export async function fetchConditions(
 
   // Where we have harmonics (Mina Salman gauge, or the FES2022 grid elsewhere in the Gulf),
   // replace the coarse ocean-model sea level with a proper tide prediction.
-  await ensureFes();
+  await ensureTideFor(p);
   const model = tideModelFor(p);
   if (model) {
     const offMin = opts.tideOffsetMin ?? 0;
