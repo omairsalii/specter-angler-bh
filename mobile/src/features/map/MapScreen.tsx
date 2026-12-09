@@ -18,7 +18,7 @@ import { usePlace } from "../place";
 import SpotMap from "./SpotMap";
 import type { SpotMapHandle } from "./mapConfig";
 import { MapSearch } from "./MapSearch";
-import { satelliteCredit, satelliteReady, satelliteSource, zoomFromBounds, type SatSource } from "../../lib/satellite";
+import { oceanSource, satelliteCredit, satelliteReady, satelliteSource, zoomFromBounds, type SatSource } from "../../lib/satellite";
 import { RouteCard } from "./RouteCard";
 import { usePro } from "../pro/pro";
 import { activateKeepAwakeAsync, deactivateKeepAwake } from "expo-keep-awake";
@@ -58,6 +58,7 @@ export function MapScreen() {
   const [satBusy, setSatBusy] = useState(false);
   const [credit, setCredit] = useState("");
   const [satMsg, setSatMsg] = useState("");
+  const oceanTiles = useMemo(() => oceanSource(), []);
   // Fetch the world tide pack for a new point so its card can show tide times.
   const [, setTideTick] = useState(0);
   useEffect(() => {
@@ -395,6 +396,7 @@ export function MapScreen() {
         pending={pending ?? (dest && !dest.spotId ? dest : null)}
         seamarks={seamarks}
         satellite={sat}
+        ocean={oceanTiles}
         depth={depth}
         depthData={depthData}
         focus={focus}
@@ -432,10 +434,10 @@ export function MapScreen() {
           <Text style={st.satMsgT}>{satMsg}</Text>
         </View>
       )}
-      {sat && (
+      {(sat || (depth && oceanTiles)) && (
         <View style={[st.credit, { top: insets.top + (trip ? 60 : 122) }]} pointerEvents="none">
-          <Text style={st.google}>{sat.logo === "esri" ? "Powered by Esri" : "Google"}</Text>
-          {!!credit && <Text style={st.creditT} numberOfLines={1}>{credit}</Text>}
+          <Text style={st.google}>{!sat || sat.logo === "esri" ? "Powered by Esri" : "Google"}</Text>
+          <Text style={st.creditT} numberOfLines={1}>{[sat && credit, !sat || !credit ? "Esri, GEBCO, NOAA, Garmin" : ""].filter(Boolean).join(" · ")}</Text>
         </View>
       )}
       {!trip && <View style={[st.search, { top: insets.top + 10 }]} pointerEvents="box-none">
@@ -715,7 +717,7 @@ export function MapScreen() {
                   </View>
                 ))}
               </View>
-              <Text style={st.note}>{depthData ? "العمق بالمتر من GEBCO 2026. الرملي فشت أو ساحل منخفض يظهر عند الجزر. للإرشاد فقط، وليست خريطة ملاحية." : "أجهز طبقة الأعماق..."}</Text>
+              <Text style={st.note}>{depthData ? "العمق بالمتر من GEBCO 2026 في الخليج. الرملي فشت أو ساحل منخفض يظهر عند الجزر. خارج الخليج تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية." : "أجهز طبقة الأعماق..."}</Text>
             </View>
           )}
           {loc.me && (

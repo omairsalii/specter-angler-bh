@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { BRAND } from "../../lib/config";
 import { Alert, Platform, Pressable, Share, StyleSheet, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import Svg, { Circle, Polyline } from "react-native-svg";
@@ -61,7 +62,7 @@ function Detail({ id }: { id: string }) {
   if (!t) return <Screen underHeader><P mute>لم أجد هذه الرحلة.</P></Screen>;
 
   const r = tripReport(t, log);
-  const share = () => Share.share({ message: reportText(t, r, fishName) + "\n\nمن تطبيق صياد الخليج" });
+  const share = () => Share.share({ message: reportText(t, r, fishName) + `\n\nمن تطبيق ${BRAND}` });
   const remove = () => {
     const go = async () => {
       await tracksStore.remove(t.id);

@@ -18,6 +18,8 @@ export type SpotMapProps = {
   depth: boolean;
   /** Satellite imagery tiles, drawn under every other layer of ours. */
   satellite?: { tiles: string[]; tileSize: number; maxzoom: number } | null;
+  /** World sea-floor relief under the depth bands (outside the Gulf). */
+  ocean?: { tiles: string[]; tileSize: number; maxzoom: number } | null;
   /** Bundled GEBCO depth bands and contour lines, once loaded. */
   depthData?: { bands: GeoJSON.FeatureCollection; contours: GeoJSON.FeatureCollection } | null;
   focus?: { lat: number; lng: number; key: string; zoom?: number } | null;

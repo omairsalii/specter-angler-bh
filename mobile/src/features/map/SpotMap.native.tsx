@@ -9,7 +9,7 @@ import {
 } from "./mapConfig";
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
-  { spots, selectedId, pending, seamarks, depth, depthData, satellite, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot },
+  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot },
   ref,
 ) {
   const cam = useRef<CameraRef>(null);
@@ -82,6 +82,11 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       }}
     >
       <Camera ref={cam} initialViewState={{ center: home ? [home.lng, home.lat] : GULF_START.center, zoom: home?.zoom ?? GULF_START.zoom }} />
+      {depth && ocean && (
+        <RasterSource id="ocean" tiles={ocean.tiles} tileSize={ocean.tileSize} maxzoom={ocean.maxzoom}>
+          <Layer id="ocean-layer" type="raster" paint={{ "raster-opacity": 0.9 }} />
+        </RasterSource>
+      )}
       {satellite && (
         <RasterSource key={satellite.tiles[0]} id="satellite" tiles={satellite.tiles} tileSize={satellite.tileSize} maxzoom={satellite.maxzoom}>
           <Layer id="satellite-layer" type="raster" paint={{ "raster-opacity": 1 }} />

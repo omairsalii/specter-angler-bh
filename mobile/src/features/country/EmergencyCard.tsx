@@ -30,6 +30,8 @@ export function EmergencyCard({ country, compact = false }: { country: Country; 
       {country.sea.some((e) => e.note) && (
         <Text style={st.note}>{country.sea.filter((e) => e.note).map((e) => `${e.number}: ${e.note}`).join(" · ")}</Text>
       )}
+      <Text style={st.note}>في البحر: نداء الاستغاثة على القناة 16 في جهاز اللاسلكي (VHF).</Text>
+      {country.unverified && <Text style={st.note}>تأكد من رقم الطوارئ البحرية المحلي قبل الخروج، فالأرقام تختلف بين المناطق.</Text>}
       {!compact && (
         <Text style={st.note}>
           الالتزام بأنظمة الصيد في {country.name} ومواسم المنع والأحجام والتراخيص مسؤولية المستخدم، والجهة المختصة بها: {country.fisheries}.

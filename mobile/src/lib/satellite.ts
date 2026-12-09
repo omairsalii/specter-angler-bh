@@ -42,6 +42,20 @@ export async function satelliteSource(): Promise<SatSource | null> {
   };
 }
 
+/**
+ * Sea-floor relief for the depth button outside the Gulf (where our own depth bands stop):
+ * Esri World Ocean Base, worldwide, from the same Basemaps key.
+ */
+export function oceanSource(): SatSource | null {
+  if (!SATELLITE.esriKey) return null;
+  return {
+    tiles: [`https://ibasemaps-api.arcgis.com/arcgis/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}?token=${SATELLITE.esriKey}`],
+    tileSize: 256,
+    maxzoom: 13,
+    logo: "esri",
+  };
+}
+
 /** The credit line Google asks to show for what is on screen (it changes with the area). */
 export async function satelliteCredit(b: [number, number, number, number], zoom: number): Promise<string> {
   if (SATELLITE.provider === "esri") return ESRI_CREDIT;

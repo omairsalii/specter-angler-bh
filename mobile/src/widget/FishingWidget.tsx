@@ -1,4 +1,5 @@
 "use no memo";
+import { BRAND } from "../lib/config";
 // The home-screen widget (Android): the score now, the best time left today, the next tides.
 import { FlexWidget, TextWidget } from "react-native-android-widget";
 import { readSnap, type Snap } from "../core/widgetSnap";
@@ -52,7 +53,7 @@ export function FishingWidget({ snap, now = Date.now() }: { snap: Snap | null; n
     >
       {!snap || !r?.cur ? (
         <FlexWidget style={{ width: "match_parent", flexDirection: "column" }}>
-          <Line text="صياد الخليج" color="#e7c27d" bold />
+          <Line text={BRAND} color="#e7c27d" bold />
           <Line text="افتح التطبيق مرة ليظهر هنا تقييم الصيد" size={14} color="#fdf6ea" />
         </FlexWidget>
       ) : (

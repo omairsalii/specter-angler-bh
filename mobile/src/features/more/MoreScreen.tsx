@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import { BRAND } from "../../lib/config";
 import { router, type Href } from "expo-router";
 import { Rise, Screen } from "../../components/ui";
 import { LogoMark } from "../../components/Logo";
@@ -11,13 +12,13 @@ import { usePlace } from "../place";
 const ITEMS: { title: string; sub: string; href: Href }[] = [
   { title: "ماذا أربط؟", sub: "الطعم واللون والوزن والخيط حسب ظروف البحر الآن", href: "/rig" },
   { title: "خطة الرحلة", sub: "أرسلها لأهلك مع موعد العودة، وتذكير، ومدى الوقود", href: "/trip" },
-  { title: "الدليل", sub: "أسماك الخليج، والطعوم، والمعدات وعدتي، والمصطلحات", href: "/guide" },
+  { title: "الدليل", sub: "الأسماك، والطعوم، والمعدات وعدتي، والمصطلحات", href: "/guide" },
   { title: "خرائط دون إنترنت", sub: "احفظ منطقتك لتعمل الخريطة في البحر بلا إرسال", href: "/offline" },
   { title: "العقد", sub: "متى تستعمل كل عقدة، مع مقاطع تعليمية", href: "/knots" },
   { title: "تقارير الرحلات", sub: "مسار كل رحلة ومدتها ومسافتها وصيدها", href: "/report" },
   { title: "نقاطي", sub: "نقاط الصيد الخاصة بك", href: "/spots" },
   { title: "حسابي", sub: "اختياري: نسخ احتياطي ومزامنة", href: "/account" },
-  { title: "صياد الخليج برو", sub: "أفضل الأيام، خرائط دون إنترنت، الأعماق", href: "/pro" },
+  { title: `${BRAND} برو`, sub: "أفضل الأيام، خرائط دون إنترنت، الأعماق", href: "/pro" },
   { title: "جولة في التطبيق", sub: "شرح سريع للشاشات وكلمات المبتدئ", href: "/tour" },
   { title: "عن التطبيق", sub: "مصادر البيانات والتراخيص", href: "/about" },
 ];
@@ -37,7 +38,7 @@ export function MoreScreen() {
       <Rise style={st.head}>
         <LogoMark size={56} />
         <View style={{ flex: 1 }}>
-          <Text style={st.brand}>صياد الخليج</Text>
+          <Text style={st.brand}>{BRAND}</Text>
           <Text style={st.s}>رفيقك على البحر في {country.name}</Text>
         </View>
       </Rise>

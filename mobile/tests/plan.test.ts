@@ -46,7 +46,9 @@ describe("navigation helpers", () => {
     expect(etaMinutes(18.52, 20)).toBeCloseTo(30, 5);
   });
   it("countries", () => {
-    expect(COUNTRIES.map((c) => c.id)).toEqual(["bh", "kw", "sa", "qa", "ae", "om"]);
+    expect(COUNTRIES.slice(0, 6).map((c) => c.id)).toEqual(["bh", "kw", "sa", "qa", "ae", "om"]);
+    expect(new Set(COUNTRIES.map((c) => c.id)).size).toBe(COUNTRIES.length);
+    expect(COUNTRIES.length).toBeGreaterThan(80);
     expect(countryById("zz").id).toBe("bh");
   });
 });
@@ -55,8 +57,10 @@ describe("country safety info", () => {
   it("every country has a sea emergency number and a fisheries authority", () => {
     for (const c of COUNTRIES) {
       expect(c.sea.length).toBeGreaterThan(0);
-      expect(c.sea.every((e) => /^\d{3,8}$/.test(e.number))).toBe(true);
+      expect(c.sea.every((e) => /^\d{2,8}$/.test(e.number))).toBe(true);
       expect(c.fisheries.length).toBeGreaterThan(5);
+      expect(Math.abs(c.lat) <= 70 && Math.abs(c.lng) <= 180).toBe(true);
+      if (c.region !== "الخليج") expect(c.sea.some((e) => e.number === "112")).toBe(true);
     }
     expect(countryById("bh").sea[0].number).toBe("994");
     expect(countryById("ae").sea[0].number).toBe("996");

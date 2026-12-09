@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { BRAND } from "../../lib/config";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { router } from "expo-router";
 import { Button, Card, P, Rise, Screen } from "../../components/ui";
@@ -34,7 +35,7 @@ export function ProScreen() {
     <Screen underHeader>
       <Rise style={st.head}>
         <LogoMark size={64} />
-        <Text style={st.h}>صياد الخليج برو</Text>
+        <Text style={st.h}>{BRAND} برو</Text>
         <Text style={st.sub}>المجاني يخبرك كيف البحر اليوم. برو يخبرك متى وأين.</Text>
       </Rise>
       <Card>

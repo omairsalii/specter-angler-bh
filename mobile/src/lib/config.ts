@@ -24,6 +24,9 @@ export const PRO_ENFORCED = false;
  * screens. Keys are not kept in the repository: the live-update workflow fills them from the
  * GitHub secrets ESRI_KEY / GOOGLE_MAPS_KEY. Esri first (free tier, no surprise charges).
  */
+/** Public name (not decided yet): change it here only. */
+export const BRAND = "صياد الخليج";
+
 export const SATELLITE = {
   provider: (process.env.EXPO_PUBLIC_ESRI_KEY ? "esri" : process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ? "google" : "none") as "esri" | "google" | "none",
   esriKey: process.env.EXPO_PUBLIC_ESRI_KEY ?? "",

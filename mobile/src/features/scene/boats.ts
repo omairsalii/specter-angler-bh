@@ -22,3 +22,8 @@ export const SHORES: Record<CountryId, string> = {
   ae: "M260 40 V30 H276 V22 H288 V30 H300 V16 H310 V30 H330 V26 H344 V40Z",
   om: "M0 40 L50 8 L95 32 L140 4 L190 30 L240 14 L290 34 L340 18 L400 30 V40 H0Z",
 };
+
+/** Gulf countries have their own boat and shore; elsewhere a generic fishing boat and a low coast. */
+const GENERIC: Boat = { name: "قارب صيد", hull: "M6 46 L114 46 L106 60 Q60 66 14 60 Z", sails: [], frame: "M70 46 V30 H92 V46 M60 46 V12" };
+export const boatFor = (id: string): Boat => BOATS[id] ?? GENERIC;
+export const shoreFor = (id: string): string => SHORES[id] ?? "M0 40 Q100 32 200 36 T400 34 V40 H0Z";

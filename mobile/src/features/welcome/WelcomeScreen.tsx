@@ -8,7 +8,7 @@ import { CRAFT_NAME, type Craft } from "../../core/safety";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { HeroScene, phaseAt } from "../scene/HeroScene";
-import { BOATS } from "../scene/boats";
+import { boatFor } from "../scene/boats";
 
 const CRAFTS: Craft[] = ["shore", "boat", "yacht", "jetski", "kayak"];
 
@@ -37,7 +37,7 @@ export function WelcomeScreen() {
         <Rise delay={120} style={{ gap: 10 }}>
           <Text style={st.q}>أين تصطاد؟</Text>
           <View style={st.wrap}>
-            {COUNTRIES.map((c) => {
+            {COUNTRIES.filter((c) => c.region === "الخليج" || c.id === country.id).map((c) => {
               const on = c.id === country.id;
               return (
                 <Pressable key={c.id} onPress={() => { tap(); setCountry(c.id); }} style={[st.chip, on && st.chipOn]} accessibilityState={{ selected: on }}>
@@ -45,8 +45,11 @@ export function WelcomeScreen() {
                 </Pressable>
               );
             })}
+            <Pressable onPress={() => { tap(); router.push("/country"); }} style={st.chip} accessibilityRole="button">
+              <Text style={st.chipT}>دولة أخرى…</Text>
+            </Pressable>
           </View>
-          <Text style={st.note}>سفينة بلدك على الشاشة: {BOATS[country.id].name}</Text>
+          <Text style={st.note}>سفينة بلدك على الشاشة: {boatFor(country.id).name}</Text>
         </Rise>
 
         <Rise delay={240} style={{ gap: 10 }}>

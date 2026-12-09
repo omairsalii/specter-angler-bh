@@ -5,7 +5,7 @@ import { Animated, Easing, Platform, StyleSheet, View, useWindowDimensions } fro
 import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { sunTimes } from "../../core/astro";
 import type { CountryId } from "../../core/countries";
-import { BOATS, SHORES } from "./boats";
+import { boatFor, shoreFor } from "./boats";
 
 export type Phase = "night" | "dawn" | "day" | "dusk";
 
@@ -69,7 +69,7 @@ export function HeroScene({ country, phase, height = 330, children }: Props) {
     };
   }, [swell, glow]);
 
-  const boat = BOATS[country];
+  const boat = boatFor(country);
   const ink = night ? "#01060a" : "#0b1f26";
   const boatW = Math.min(150, W * 0.38);
 
@@ -101,7 +101,7 @@ export function HeroScene({ country, phase, height = 330, children }: Props) {
         <Circle cx={orb.x} cy={orb.y} r={orb.r * 4} fill="url(#halo)" />
         <Circle cx={orb.x} cy={orb.y} r={orb.r} fill={orb.c} />
         <G transform={`translate(0 ${horizon - 40}) scale(${W / 400} 1)`}>
-          <Path d={SHORES[country]} fill={ink} opacity={0.55} />
+          <Path d={shoreFor(country)} fill={ink} opacity={0.55} />
         </G>
         <Rect y={horizon} width={W} height={height - horizon} fill="url(#sea)" />
         <Path d={`M${orb.x - 20} ${horizon} L${orb.x + 20} ${horizon} L${orb.x + 60} ${height} L${orb.x - 60} ${height}Z`} fill="url(#path)" />

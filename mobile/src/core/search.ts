@@ -42,11 +42,9 @@ export function photonHits(json: { features?: PhotonFeature[] }): Hit[] {
   return out;
 }
 
-/** Arabian Peninsula, the Gulf, the Red Sea and the Arabian Sea. */
-export const SEARCH_BBOX = "34,12,62,32";
-
+/** Worldwide, results near the angler first. */
 export const photonUrl = (q: string, near?: LatLng) =>
-  `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8&bbox=${SEARCH_BBOX}` +
+  `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8` +
   (near ? `&lat=${near.lat.toFixed(3)}&lon=${near.lng.toFixed(3)}` : "");
 
 // ---- Offline coastal places (bundled from OpenStreetMap) ----
@@ -105,7 +103,7 @@ export function searchPlaces(rows: PlaceRow[], q: string, near?: LatLng, limit =
 
 type NominatimRow = { lat: string; lon: string; name?: string; display_name: string };
 export const nominatimUrl = (q: string) =>
-  `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=8&accept-language=ar&viewbox=34,32,62,12&bounded=1`;
+  `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=8&accept-language=ar`;
 export const nominatimHits = (rows: NominatimRow[]): Hit[] =>
   rows.map((r) => {
     const parts = r.display_name.split(/,\s*/);

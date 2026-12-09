@@ -1,4 +1,5 @@
 // A picture of the catch to post: the photo (or the country's sea scene), the fish, the place,
+import { BRAND } from "../../lib/config";
 // the day's conditions and the app mark. Rendered off the normal flow, then captured as an image.
 import React, { useRef, useState } from "react";
 import { Image, Modal, Platform, Pressable, StyleSheet, Text, View } from "react-native";
@@ -48,7 +49,7 @@ export function ShareCard({ trip, onClose }: { trip: Trip; onClose: () => void }
           <View style={st.shade} />
           <View style={st.top}>
             <LogoMark size={34} />
-            <Text style={st.brand}>صياد الخليج</Text>
+            <Text style={st.brand}>{BRAND}</Text>
           </View>
           <View style={st.bottom}>
             <Text style={st.fish}>{trip.fish ? `${fishName(trip.fish)}${trip.count > 1 ? ` × ${trip.count}` : ""}` : "يوم على البحر"}</Text>
