@@ -38,16 +38,20 @@ jobs:
         run: |
           set -euo pipefail
           python tools/fes/gulf_extract.py list > files.json
+          # Stop fetching after about 4.5 hours so the tiles are still built and published in this run;
+          # a constituent that keeps failing is skipped here and fetched by the next run.
           for f in $(python -c "import json;print(' '.join(json.load(open('files.json'))))"); do
             name=$(echo "$f" | cut -d_ -f1 | tr a-z A-Z)
             if [ -f "crops-global/$name.npz" ]; then echo "skip $name (cached)"; continue; fi
+            if [ "$SECONDS" -gt 16200 ]; then echo "time budget reached; the next run fetches the rest"; break; fi
             ok=0
-            for t in 1 2 3 4; do
+            for wait in 60 180 300 600 900; do
               if python tools/fes/global_tiles.py one "$f"; then ok=1; break; fi
-              echo "retry $name ($t)"; sleep 60
+              echo "retry $name in ${wait}s"; sleep "$wait"
             done
-            [ "$ok" = 1 ] || exit 1
+            [ "$ok" = 1 ] || echo "giving up on $name for this run"
           done
+          ls crops-global
       - name: Save finished constituents
         if: always()
         uses: actions/cache/save@v4
