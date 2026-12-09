@@ -71,6 +71,9 @@ export function MoreScreen() {
           <Text style={st.chev}>{IS_RTL ? "‹" : "›"}</Text>
         </Pressable>
       ))}
+      <Text style={[st.s, { textAlign: "center", marginTop: 8 }]} selectable>
+        {`${Updates.runtimeVersion ?? ""} · ${Updates.updateId ? Updates.updateId.slice(0, 8) : "build"}${Updates.createdAt ? " · " + Updates.createdAt.toISOString().slice(0, 16).replace("T", " ") : ""}`}
+      </Text>
     </Screen>
   );
 }
