@@ -1,6 +1,7 @@
 // Field guide carried over from the first app: Gulf fish, lures, gear and terms.
 import data from "../data/guide/guide.json";
-import { tt } from "../i18n";
+import { IS_AR, LANG, tt } from "../i18n";
+import { GUIDE_DICTS } from "../i18n/guideDicts";
 
 export type Photo = { file: string; by: string; lic: string; note?: string };
 export type Fish = { id: string; ar: string; en: string; sci: string; tags: string[]; look: string; where: string; lure: string; warn: string; svg: string; photo: Photo | null };
@@ -8,11 +9,34 @@ export type Lure = { id: string; name: string; desc: string; video: string; tip:
 export type Setup = { id: string; name: string; for: string; rod: string; reel: string; braid: string; leader: string; lures: string; eg: string };
 export type Accessory = { g: string; items: { n: string; w: string; q?: string }[] };
 
-export const GUIDE = data as unknown as {
+type GuideData = {
   fish: Fish[];
   lures: Lure[];
   gear: { basics: { t: string; b: string[] }[]; setups: Setup[]; reelSizes: string[][]; accessories: Accessory[]; checklist: string[] };
   terms: { t: string; d: string }[];
+};
+
+// The guide text is written in Arabic; other languages come from a dictionary keyed by the Arabic.
+const GD = (IS_AR ? {} : GUIDE_DICTS[LANG] ?? GUIDE_DICTS.en ?? {}) as Record<string, string>;
+const KEEP = new Set(["id", "en", "sci", "svg", "file", "by", "video", "tags"]);
+const tr = (x: unknown, key = ""): unknown => {
+  if (typeof x === "string") {
+    if (key === "svg") return x.replace(/>([^<]+)</g, (m, s: string) => ">" + (GD[s] ?? s) + "<");
+    return KEEP.has(key) ? x : GD[x] ?? x;
+  }
+  if (Array.isArray(x)) return x.map((v) => tr(v, key));
+  if (x && typeof x === "object") return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, tr(v, k)]));
+  return x;
+};
+const SRC = data as unknown as GuideData;
+/** The guide in the app's language. */
+export const GUIDE = (IS_AR ? SRC : tr(SRC)) as GuideData;
+/** True when this Arabic guide text has a translation (or the app is in Arabic). */
+export const hasGuideText = (ar: string) => IS_AR || ar in GD;
+/** A glossary term by its Arabic name, in the app's language. */
+export const termByAr = (ar: string) => {
+  const i = SRC.terms.findIndex((x) => x.t === ar);
+  return i < 0 ? undefined : GUIDE.terms[i];
 };
 
 export const commonsImg = (file: string, w: number) =>

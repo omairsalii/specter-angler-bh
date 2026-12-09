@@ -10,7 +10,7 @@ import { usePlace } from "../place";
 import { GearSection } from "./GearSection";
 import { myFishName, myFishPhoto, setMyFishName, setMyFishPhoto } from "../../lib/fishPrefs";
 import { PICKER_BASE64, dropPhoto, keepPhoto } from "../../lib/photos";
-import { IS_RTL, IS_AR, tt } from "../../i18n";
+import { IS_RTL, tt } from "../../i18n";
 
 type Tab = "fish" | "lures" | "gear" | "terms";
 const TABS: [Tab, string][] = [["fish", tt("الأسماك")], ["lures", tt("الطعوم")], ["gear", tt("المعدات")], ["terms", tt("المصطلحات")]];
@@ -21,7 +21,6 @@ export function GuideScreen() {
   const [tab, setTab] = useState<Tab>((TABS.find(([k]) => k === p.tab)?.[0] as Tab) ?? "fish");
   return (
     <Screen underHeader>
-      {!IS_AR && <P mute>{tt("تفاصيل الدليل بالعربية حاليا، والترجمة الكاملة قادمة.")}</P>}
       <View style={st.seg}>
         {TABS.map(([k, l]) => (
           <Pressable key={k} style={[st.segB, tab === k && st.segOn]} onPress={() => { tap(); setTab(k); }} accessibilityState={{ selected: tab === k }}>
@@ -88,7 +87,7 @@ function FishList() {
 
 const FishCard = memo(function FishCard({ f, open, onToggle, delay }: { f: Fish; open: boolean; onToggle: () => void; delay: number }) {
   const danger = isDanger(f);
-  const fn = IS_AR ? f.ar : f.en || f.ar;
+  const fn = f.ar;
   const [name, setName] = useState(myFishName(f.id));
   const [mine, setMine] = useState(myFishPhoto(f.id));
   const [editing, setEditing] = useState(false);

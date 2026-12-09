@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button, Rise, tap } from "../../components/ui";
 import { IconLog, IconMap, IconMore, IconNow, IconTide } from "../../components/icons";
-import { GUIDE } from "../../core/guide";
+import { termByAr } from "../../core/guide";
 import { C, F } from "../../theme";
 import { tt } from "../../i18n";
 
@@ -57,14 +57,14 @@ const SLIDES: Slide[] = [
   },
 ];
 
-const BASICS = [tt("المد"), tt("الجزر"), tt("الركود"), tt("المضفر (PE)"), tt("القائد (Leader)"), tt("الدراغ (الفرامل)"), tt("الجك (Jig)"), tt("الكاسر")];
+const BASICS = ["المد", "الجزر", "الركود", "المضفر (PE)", "القائد (Leader)", "الدراغ (الفرامل)", "الجك (Jig)", "الكاسر"];
 
 /** A short tour after the welcome questions; also reachable from More. */
 export function TourScreen() {
   const insets = useSafeAreaInsets();
   const [i, setI] = useState(0);
   const total = SLIDES.length + 1;
-  const terms = BASICS.map((t) => GUIDE.terms.find((x) => x.t === t)).filter(Boolean) as { t: string; d: string }[];
+  const terms = BASICS.map(termByAr).filter(Boolean) as { t: string; d: string }[];
 
   const done = () => (router.canGoBack() ? router.back() : router.replace("/"));
   const go = (n: number) => {

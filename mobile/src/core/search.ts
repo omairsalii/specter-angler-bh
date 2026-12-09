@@ -1,6 +1,6 @@
 // Map search: coordinates typed by hand, and place results from Photon (OpenStreetMap data).
 import type { LatLng } from "./geo";
-import { IS_AR, tt } from "../i18n";
+import { IS_AR, LANG, tt } from "../i18n";
 
 export type Hit = { name: string; sub: string; lat: number; lng: number; kind: "spot" | "coords" | "place" };
 
@@ -104,7 +104,7 @@ export function searchPlaces(rows: PlaceRow[], q: string, near?: LatLng, limit =
 
 type NominatimRow = { lat: string; lon: string; name?: string; display_name: string };
 export const nominatimUrl = (q: string) =>
-  `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=8&accept-language=ar`;
+  `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=8&accept-language=${IS_AR ? "ar" : LANG + ",en"}`;
 export const nominatimHits = (rows: NominatimRow[]): Hit[] =>
   rows.map((r) => {
     const parts = r.display_name.split(/,\s*/);
