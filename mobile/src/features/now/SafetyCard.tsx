@@ -5,6 +5,7 @@ import { sunTimes } from "../../core/astro";
 import type { Scored } from "../../core/score";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
+import { tt } from "../../i18n";
 
 const COLOR = { go: C.good, caution: C.mid, nogo: C.bad } as const;
 const ICON = { go: "✓", caution: "!", nogo: "✕" } as const;
@@ -45,10 +46,10 @@ export function SafetyCard({ scored, idx }: { scored: Scored[]; idx: number }) {
         </View>
       </View>
       {v.level !== "nogo" && until && (
-        <P>{v.level === "go" ? "تبقى مناسبة حتى قرابة الساعة " : "تسوء أكثر قرابة الساعة "}{fmtTime(until)}، فخطط لعودتك قبلها.</P>
+        <P>{v.level === "go" ? tt("تبقى مناسبة حتى قرابة الساعة ") : tt("تسوء أكثر قرابة الساعة ")}{fmtTime(until)}{tt("، فخطط لعودتك قبلها.")}</P>
       )}
-      {v.level !== "nogo" && !until && <P mute>لا يتوقع تغير كبير خلال الساعات القادمة.</P>}
-      <P mute>إرشاد تقريبي من توقعات الطقس. تأكد من النشرة البحرية الرسمية قبل الخروج، والبس سترة النجاة.</P>
+      {v.level !== "nogo" && !until && <P mute>{tt("لا يتوقع تغير كبير خلال الساعات القادمة.")}</P>}
+      <P mute>{tt("إرشاد تقريبي من توقعات الطقس. تأكد من النشرة البحرية الرسمية قبل الخروج، والبس سترة النجاة.")}</P>
     </Card>
   );
 }

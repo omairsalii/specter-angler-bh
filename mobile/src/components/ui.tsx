@@ -3,6 +3,7 @@ import * as Haptics from "expo-haptics";
 import { ActivityIndicator, Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { C, R, F } from "../theme";
+import { LOCALE, tt } from "../i18n";
 
 /** `underHeader`: the page sits below a navigation header, which already clears the status bar. */
 export function Screen({ children, underHeader }: { children: ReactNode; underHeader?: boolean }) {
@@ -57,7 +58,7 @@ export function Button({ title, onPress, kind = "primary" }: { title: string; on
   );
 }
 
-export function Loading({ label = "جار التحميل..." }: { label?: string }) {
+export function Loading({ label = tt("جار التحميل...") }: { label?: string }) {
   return (
     <View style={s.center}>
       <ActivityIndicator color={C.accent} />
@@ -70,13 +71,13 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry: () =>
   return (
     <Card>
       <P>{message}</P>
-      <Button title="أعد المحاولة" onPress={onRetry} kind="ghost" />
+      <Button title={tt("أعد المحاولة")} onPress={onRetry} kind="ghost" />
     </Card>
   );
 }
 
 export const fmtTime = (d: Date | number) =>
-  new Date(d).toLocaleTimeString("ar-BH-u-nu-latn", { hour: "numeric", minute: "2-digit" });
+  new Date(d).toLocaleTimeString(LOCALE, { hour: "numeric", minute: "2-digit" });
 
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: C.bg },

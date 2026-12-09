@@ -1,5 +1,6 @@
 // The mark: a Gulf dhow's sail whose mast turns into a fish hook, a dawn sun behind, the sea below.
 import Svg, { Circle, G, Path, Rect } from "react-native-svg";
+import { tt } from "../i18n";
 
 export function LogoMark({ size = 88, night = false, plain = false }: { size?: number; night?: boolean; plain?: boolean }) {
   const bg = night ? "#0b2a3a" : "#0f4c5c";
@@ -7,7 +8,7 @@ export function LogoMark({ size = 88, night = false, plain = false }: { size?: n
   const sun = night ? "#d9b36c" : "#f3c98a";
   const wave = night ? "#2f6f76" : "#7fc6c9";
   return (
-    <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel="الشعار">
+    <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel={tt("الشعار")}>
       {!plain && <Rect width="100" height="100" rx="22.5" fill={bg} />}
       <G transform="translate(10 6) scale(0.8)">
       <Circle cx="62" cy="40" r="19" fill={sun} />

@@ -1,22 +1,23 @@
 // What the angler's own log says: which lure, colour, tide, time of day and moon catch for him.
 import type { Trip } from "../lib/local";
+import { tt } from "../i18n";
 
 export type Insight = { label: string; best: string; rate: number; trips: number };
 
 const slot = (t: number) => {
   const h = new Date(t).getHours();
-  return h < 5 ? "الليل" : h < 8 ? "الفجر" : h < 11 ? "الصباح" : h < 15 ? "الظهر" : h < 18 ? "العصر" : h < 20 ? "المغرب" : "الليل";
+  return h < 5 ? tt("الليل") : h < 8 ? tt("الفجر") : h < 11 ? tt("الصباح") : h < 15 ? tt("الظهر") : h < 18 ? tt("العصر") : h < 20 ? tt("المغرب") : tt("الليل");
 };
-const tideWord = (s?: string) => (s ? s.split(" (")[0].split(":")[0].trim() : undefined);
+const tideWord = (s?: string) => (s ? tt(s.split(" (")[0].split(":")[0].trim()) : undefined);
 
 /** For each factor, the value with the best catch rate (at least 2 trips). Trips with no catch count too. */
 export function insights(trips: Trip[]): Insight[] {
   const factors: [string, (t: Trip) => string | undefined][] = [
-    ["الطعم", (t) => t.lure],
-    ["اللون", (t) => t.color],
-    ["المد", (t) => tideWord(t.conditions?.tideState)],
-    ["وقت اليوم", (t) => slot(t.at)],
-    ["القمر", (t) => t.conditions?.moon],
+    [tt("الطعم"), (t) => tt(t.lure)],
+    [tt("اللون"), (t) => tt(t.color)],
+    [tt("المد"), (t) => tideWord(t.conditions?.tideState)],
+    [tt("وقت اليوم"), (t) => slot(t.at)],
+    [tt("القمر"), (t) => (t.conditions?.moon ? tt(t.conditions.moon) : undefined)],
   ];
   const out: Insight[] = [];
   for (const [label, key] of factors) {

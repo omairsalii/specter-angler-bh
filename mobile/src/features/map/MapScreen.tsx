@@ -27,9 +27,10 @@ import { tracksStore } from "../../lib/local";
 import { alertNow } from "../../lib/reminder";
 import { EmergencyCard } from "../country/EmergencyCard";
 import { useMyLocation } from "./useMyLocation";
+import { IS_RTL, tt } from "../../i18n";
 
 const SEA_CRAFTS: Craft[] = ["jetski", "boat", "yacht", "kayak"];
-const CRAFT_WITH: Record<Craft, string> = { shore: "", jetski: "بالجتسكي", boat: "بالقارب", yacht: "باليخت", kayak: "بالكاياك" };
+const CRAFT_WITH: Record<Craft, string> = { shore: "", jetski: tt("بالجتسكي"), boat: tt("بالقارب"), yacht: tt("باليخت"), kayak: tt("بالكاياك") };
 
 type Plan = {
   dest: Pt;
@@ -72,14 +73,14 @@ export function MapScreen() {
   const toggleSat = async () => {
     if (sat) return setSat(null);
     if (!satelliteReady()) {
-      setSatMsg("صور الأقمار الصناعية تعمل قريبا، بعد ربط حساب مزود الصور.");
+      setSatMsg(tt("صور الأقمار الصناعية تعمل قريبا، بعد ربط حساب مزود الصور."));
       return;
     }
     setSatBusy(true);
     try {
       setSat(await satelliteSource());
     } catch {
-      setSatMsg("تعذر تحميل صور الأقمار الصناعية الآن. تأكد من الإنترنت وحاول مرة أخرى.");
+      setSatMsg(tt("تعذر تحميل صور الأقمار الصناعية الآن. تأكد من الإنترنت وحاول مرة أخرى."));
     } finally {
       setSatBusy(false);
     }
@@ -130,16 +131,16 @@ export function MapScreen() {
   const [areaName, setAreaName] = useState("");
   const saveVisible = async () => {
     const b = await mapRef.current?.bounds();
-    if (!b) return setSaving({ stage: "error", msg: "تعذر قراءة حدود الخريطة." });
+    if (!b) return setSaving({ stage: "error", msg: tt("تعذر قراءة حدود الخريطة.") });
     const n = tileEstimate(b);
-    if (n > 50000) return setSaving({ stage: "error", msg: "المنطقة كبيرة جدا. قرب الخريطة على منطقتك ثم أعد المحاولة." });
+    if (n > 50000) return setSaving({ stage: "error", msg: tt("المنطقة كبيرة جدا. قرب الخريطة على منطقتك ثم أعد المحاولة.") });
     setSaving({ stage: "loading", pct: 0 });
     try {
-      await saveArea(areaName.trim() || "منطقتي", b, (pct) =>
-        setSaving(pct < 0 ? { stage: "error", msg: "انقطع التحميل. تأكد من الإنترنت وأعد المحاولة." } : pct >= 100 ? { stage: "done" } : { stage: "loading", pct }),
+      await saveArea(areaName.trim() || tt("منطقتي"), b, (pct) =>
+        setSaving(pct < 0 ? { stage: "error", msg: tt("انقطع التحميل. تأكد من الإنترنت وأعد المحاولة.") } : pct >= 100 ? { stage: "done" } : { stage: "loading", pct }),
       );
     } catch {
-      setSaving({ stage: "error", msg: "تعذر بدء التحميل." });
+      setSaving({ stage: "error", msg: tt("تعذر بدء التحميل.") });
     }
   };
   const sel = useMemo(() => spots.find((s) => s.id === selected), [spots, selected]);
@@ -167,7 +168,7 @@ export function MapScreen() {
   };
 
   // ---------- planning ----------
-  const startPt: Pt | null = plan ? plan.start ?? (loc.me ? { lat: loc.me.lat, lng: loc.me.lng, name: "موقعي" } : null) : null;
+  const startPt: Pt | null = plan ? plan.start ?? (loc.me ? { lat: loc.me.lat, lng: loc.me.lng, name: tt("موقعي") } : null) : null;
 
   const openPlan = async (dest: Pt) => {
     setPending(null);
@@ -194,7 +195,7 @@ export function MapScreen() {
         let launch = p.launch;
         if (!p.fixed.launch) {
           const e = edgeIndex(water);
-          launch = e != null ? { ...samples[e], name: startLand ? "نقطة الإنزال" : "نقطة الوصول للبر" } : null;
+          launch = e != null ? { ...samples[e], name: startLand ? tt("نقطة الإنزال") : tt("نقطة الوصول للبر") } : null;
         }
         const overLand = startLand === false && destLand === false && crossesLand(water);
         return { ...p, startLand, destLand, launch, overLand, checking: false };
@@ -267,7 +268,7 @@ export function MapScreen() {
     let saved: { id: string } | null = null;
     if (rec && rec.points.length > 3) {
       saved = await tracksStore.save({
-        name: trip?.legs[trip.legs.length - 1].to.name ?? "رحلة",
+        name: trip?.legs[trip.legs.length - 1].to.name ?? tt("رحلة"),
         startedAt: rec.startedAt,
         endedAt: Date.now(),
         maxKn: rec.maxKn,
@@ -296,7 +297,7 @@ export function MapScreen() {
       Vibration.vibrate([0, 800, 400], true);
       if (!alerted.current) {
         alerted.current = true;
-        alertNow("المرساة تنجرف", `ابتعد القارب ${Math.round(drift!)} م عن موضع المرساة.`);
+        alertNow(tt("المرساة تنجرف"), tt("ابتعد القارب {0} م عن موضع المرساة.", Math.round(drift!)));
       }
     } else {
       Vibration.cancel();
@@ -307,12 +308,12 @@ export function MapScreen() {
   }, [dragging]);
   const driveBearing = trip && g ? Math.round((heading ?? g.deg) / 5) * 5 : null;
   const turn = (() => {
-    if (!g) return { rotate: 0, text: "أحدد موقعك..." };
+    if (!g) return { rotate: 0, text: tt("أحدد موقعك...") };
     const dir = `${cardinal(g.deg)} (${String(Math.round(g.deg)).padStart(3, "0")}°)`;
-    if (heading == null) return { rotate: g.deg - (driveBearing ?? g.deg), text: `اتجه ${dir}` };
+    if (heading == null) return { rotate: g.deg - (driveBearing ?? g.deg), text: tt("اتجه {0}", dir) };
     const rel = ((g.deg - heading + 540) % 360) - 180;
-    if (Math.abs(rel) < 12) return { rotate: rel, text: `إلى الأمام · ${dir}` };
-    return { rotate: rel, text: `انعطف ${rel > 0 ? "يمينا" : "يسارا"} ${Math.round(Math.abs(rel))}° · ${dir}` };
+    if (Math.abs(rel) < 12) return { rotate: rel, text: tt("إلى الأمام · {0}", dir) };
+    return { rotate: rel, text: tt("انعطف {0} {1}° · {2}", rel > 0 ? tt("يمينا") : tt("يسارا"), Math.round(Math.abs(rel)), dir) };
   })();
 
   useEffect(() => {
@@ -328,7 +329,7 @@ export function MapScreen() {
   const nextLeg = () => setTrip((t) => (t && t.i < t.legs.length - 1 ? { ...t, i: t.i + 1 } : null));
   const backToLaunch = () => {
     if (!trip?.launch || !loc.me) return;
-    const from = { lat: loc.me.lat, lng: loc.me.lng, name: "موقعي" };
+    const from = { lat: loc.me.lat, lng: loc.me.lng, name: tt("موقعي") };
     const gg = guidance(from, trip.launch);
     setTrip({ legs: [{ mode: "sea", from, to: trip.launch, km: gg.km, nm: gg.nm, deg: gg.deg }], i: 0, launch: trip.launch });
   };
@@ -336,13 +337,13 @@ export function MapScreen() {
   const mob = useCallback(() => {
     if (!loc.me) return;
     Vibration.vibrate([0, 400, 200, 400]);
-    const at = { lat: loc.me.lat, lng: loc.me.lng, name: "نقطة السقوط" };
+    const at = { lat: loc.me.lat, lng: loc.me.lng, name: tt("نقطة السقوط") };
     setTrip((t) => ({ legs: [{ mode: "sea", from: at, to: at, km: 0, nm: 0, deg: 0 }], i: 0, launch: t?.launch ?? null, mob: true }));
   }, [loc.me]);
 
   const sharePosition = async () => {
     if (!loc.me) return;
-    const text = `موقعي الآن:\n${fmtDM(loc.me)}\nhttps://maps.google.com/?q=${loc.me.lat.toFixed(5)},${loc.me.lng.toFixed(5)}`;
+    const text = tt("موقعي الآن:\n{0}\nhttps://maps.google.com/?q={1},{2}", fmtDM(loc.me), loc.me.lat.toFixed(5), loc.me.lng.toFixed(5));
     try {
       await Share.share({ message: text });
     } catch {
@@ -352,7 +353,7 @@ export function MapScreen() {
 
   const save = async () => {
     if (!pending) return;
-    const s = await spotsStore.add({ name: name.trim() || `نقطة ${spots.length + 1}`, ...pending });
+    const s = await spotsStore.add({ name: name.trim() || tt("نقطة {0}", spots.length + 1), ...pending });
     await reloadSpots();
     setPending(null);
     setName("");
@@ -374,11 +375,11 @@ export function MapScreen() {
   const onPressMap = (p: LatLng) => {
     if (trip) return;
     if (plan && picking === "start") {
-      setPlan({ ...plan, start: { ...p, name: "نقطة البدء" }, fixed: {}, checking: true });
+      setPlan({ ...plan, start: { ...p, name: tt("نقطة البدء") }, fixed: {}, checking: true });
       return setPicking(null);
     }
     if (plan && picking === "launch") {
-      setPlan({ ...plan, launch: { ...p, name: "نقطة الإنزال" }, fixed: { ...plan.fixed, launch: true } });
+      setPlan({ ...plan, launch: { ...p, name: tt("نقطة الإنزال") }, fixed: { ...plan.fixed, launch: true } });
       return setPicking(null);
     }
     if (plan) return;
@@ -423,10 +424,10 @@ export function MapScreen() {
 
       {!trip && <View style={[st.top, { top: insets.top + 66 }]} pointerEvents="box-none">
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }} keyboardShouldPersistTaps="handled">
-        <Pill on={!!sat} label={satBusy ? "..." : "قمر صناعي"} onPress={toggleSat} />
-        <Pill on={seamarks} label="العلامات البحرية" onPress={() => setSeamarks((v) => !v)} />
-        <Pill on={depth} label="الأعماق" onPress={() => (depth ? setDepth(false) : gate("depth") && setDepth(true))} />
-        <Pill on={loc.status === "on"} label={loc.status === "asking" ? "..." : "موقعي"} onPress={myLocation} />
+        <Pill on={!!sat} label={satBusy ? "..." : tt("قمر صناعي")} onPress={toggleSat} />
+        <Pill on={seamarks} label={tt("العلامات البحرية")} onPress={() => setSeamarks((v) => !v)} />
+        <Pill on={depth} label={tt("الأعماق")} onPress={() => (depth ? setDepth(false) : gate("depth") && setDepth(true))} />
+        <Pill on={loc.status === "on"} label={loc.status === "asking" ? "..." : tt("موقعي")} onPress={myLocation} />
         </ScrollView>
       </View>}
       {!!satMsg && !trip && (
@@ -461,7 +462,7 @@ export function MapScreen() {
 
       {loc.status === "denied" && !trip && (
         <View style={[st.toast, { top: insets.top + 60 }]}>
-          <Text style={st.toastT}>اسمح للتطبيق بمعرفة موقعك من إعدادات الجوال لاستعمال موقعي والتوجيه.</Text>
+          <Text style={st.toastT}>{tt("اسمح للتطبيق بمعرفة موقعك من إعدادات الجوال لاستعمال موقعي والتوجيه.")}</Text>
         </View>
       )}
 
@@ -475,71 +476,71 @@ export function MapScreen() {
               </Svg>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={st.bannerBig}>{g ? (g.arrived ? "وصلت" : leg.mode === "sea" && g.nm >= 0.3 ? `${g.nm.toFixed(1)} ميل` : fmtDistance(g.km)) : "..."}</Text>
+              <Text style={st.bannerBig}>{g ? (g.arrived ? tt("وصلت") : leg.mode === "sea" && g.nm >= 0.3 ? tt("{0} ميل", g.nm.toFixed(1)) : fmtDistance(g.km)) : "..."}</Text>
               <Text style={st.bannerT} numberOfLines={2}>
-                {trip.mob ? "عد إلى نقطة السقوط" : g?.arrived ? leg.to.name : turn.text}
+                {trip.mob ? tt("عد إلى نقطة السقوط") : g?.arrived ? leg.to.name : turn.text}
               </Text>
             </View>
           </View>
 
           {loc.me && leg.mode === "sea" && (
-            <Pressable style={[st.mob, { top: insets.top + 112 }]} onPress={mob} accessibilityRole="button" accessibilityLabel="رجل في البحر">
+            <Pressable style={[st.mob, { top: insets.top + 112 }]} onPress={mob} accessibilityRole="button" accessibilityLabel={tt("رجل في البحر")}>
               <Text style={st.mobT}>MOB</Text>
-              <Text style={st.mobS}>رجل في البحر</Text>
+              <Text style={st.mobS}>{tt("رجل في البحر")}</Text>
             </Pressable>
           )}
 
           <View style={[st.dock, { paddingBottom: insets.bottom + 16 }]}>
             {trip.legs.length > 1 && !trip.mob && (
               <Text style={st.step}>
-                المرحلة {trip.i + 1} من {trip.legs.length} · {leg.mode === "car" ? "بالسيارة" : CRAFT_WITH[seaCraft]} إلى {leg.to.name}
+                {tt("المرحلة")} {trip.i + 1} {tt("من")} {trip.legs.length} · {leg.mode === "car" ? tt("بالسيارة") : CRAFT_WITH[seaCraft]} {tt("إلى")} {leg.to.name}
               </Text>
             )}
             {trip.mob && <EmergencyCard country={country} compact />}
             <View style={st.stats}>
-              <Stat k="الوصول" v={eta != null ? fmtDuration(eta) : "—"} />
-              <Stat k="السرعة" v={speed ? `${speed.toFixed(1)} عقدة` : "—"} />
-              <Stat k="المسار" v={xte != null ? (Math.abs(xte) < 0.03 ? "على الخط" : `${fmtDistance(Math.abs(xte))} ${xte > 0 ? "يمين" : "يسار"}`) : "—"} warn={xte != null && Math.abs(xte) > 0.2} />
+              <Stat k={tt("الوصول")} v={eta != null ? fmtDuration(eta) : "—"} />
+              <Stat k={tt("السرعة")} v={speed ? tt("{0} عقدة", speed.toFixed(1)) : "—"} />
+              <Stat k={tt("المسار")} v={xte != null ? (Math.abs(xte) < 0.03 ? tt("على الخط") : `${fmtDistance(Math.abs(xte))} ${xte > 0 ? tt("يمين") : tt("يسار")}`) : "—"} warn={xte != null && Math.abs(xte) > 0.2} />
             </View>
             {leg.mode === "car" && (
               <View style={st.row}>
                 <View style={{ flex: 1 }}>
-                  <Button title="طريق جوجل" onPress={() => Linking.openURL(drivingUrl(leg.to, leg.from.name !== "موقعي" ? leg.from : undefined))} />
+                  <Button title={tt("طريق جوجل")} onPress={() => Linking.openURL(drivingUrl(leg.to, leg.from.name !== tt("موقعي") ? leg.from : undefined))} />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Button title="ويز" kind="ghost" onPress={() => Linking.openURL(`https://waze.com/ul?ll=${leg.to.lat},${leg.to.lng}&navigate=yes`)} />
+                  <Button title={tt("ويز")} kind="ghost" onPress={() => Linking.openURL(`https://waze.com/ul?ll=${leg.to.lat},${leg.to.lng}&navigate=yes`)} />
                 </View>
               </View>
             )}
             {trip.i < trip.legs.length - 1 && (
               <Button
-                title={trip.legs[trip.i + 1].mode === "sea" ? `وصلت البحر: ابدأ الإبحار ${CRAFT_WITH[seaCraft]}` : "وصلت البر: أكمل بالسيارة"}
+                title={trip.legs[trip.i + 1].mode === "sea" ? tt("وصلت البحر: ابدأ الإبحار {0}", CRAFT_WITH[seaCraft]) : tt("وصلت البر: أكمل بالسيارة")}
                 kind={leg.mode === "car" ? "ghost" : "primary"}
                 onPress={nextLeg}
               />
             )}
             <View style={st.row}>
               {trip.launch && leg.mode === "sea" && (
-                <View style={{ flex: 1 }}><Button title="العودة" kind="ghost" onPress={backToLaunch} /></View>
+                <View style={{ flex: 1 }}><Button title={tt("العودة")} kind="ghost" onPress={backToLaunch} /></View>
               )}
-              <View style={{ flex: 1 }}><Button title={more ? "أقل" : "المزيد"} kind="ghost" onPress={() => setMore((v) => !v)} /></View>
-              <View style={{ flex: 1 }}><Button title="إنهاء" kind="danger" onPress={endTrip} /></View>
+              <View style={{ flex: 1 }}><Button title={more ? tt("أقل") : tt("المزيد")} kind="ghost" onPress={() => setMore((v) => !v)} /></View>
+              <View style={{ flex: 1 }}><Button title={tt("إنهاء")} kind="danger" onPress={endTrip} /></View>
             </View>
             {more && (
               <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 8 }}>
                 {leg.mode === "sea" && !trip.mob && <RouteCard from={loc.me} to={leg.to} />}
                 {!trip.mob && <EmergencyCard country={country} compact />}
                 {rec && rec.points.length >= 3 && leg.mode === "sea" && (
-                  <Button title={`العودة على مساري (${fmtDistance(trackKm(rec.points))})`} kind="ghost" onPress={backOnTrack} />
+                  <Button title={tt("العودة على مساري ({0})", fmtDistance(trackKm(rec.points)))} kind="ghost" onPress={backOnTrack} />
                 )}
-                {loc.me && !anchor && <Button title="منبه المرساة هنا" kind="ghost" onPress={() => setAnchorPick(true)} />}
+                {loc.me && !anchor && <Button title={tt("منبه المرساة هنا")} kind="ghost" onPress={() => setAnchorPick(true)} />}
                 {loc.me && (
                   <Pressable onPress={sharePosition} accessibilityRole="button">
                     <Text style={st.coords}>{fmtDM(loc.me)}</Text>
-                    <Text style={st.link}>أرسل موقعي (للتواصل أو الطوارئ)</Text>
+                    <Text style={st.link}>{tt("أرسل موقعي (للتواصل أو الطوارئ)")}</Text>
                   </Pressable>
                 )}
-                <Text style={st.note}>للإرشاد فقط، وليس بديلا عن أدوات الملاحة البحرية المعتمدة. الخط مستقيم ولا يعرف الشعاب والفشوت.</Text>
+                <Text style={st.note}>{tt("للإرشاد فقط، وليس بديلا عن أدوات الملاحة البحرية المعتمدة. الخط مستقيم ولا يعرف الشعاب والفشوت.")}</Text>
               </ScrollView>
             )}
           </View>
@@ -549,59 +550,59 @@ export function MapScreen() {
       {/* ---------- save area for offline ---------- */}
       {saving && !trip && (
         <View style={[st.sheet, { gap: 10 }]}>
-          <Text style={st.title}>حفظ منطقة دون إنترنت</Text>
+          <Text style={st.title}>{tt("حفظ منطقة دون إنترنت")}</Text>
           {saving.stage === "frame" && (
             <>
-              <Text style={st.note}>حرك الخريطة وقربها حتى تظهر منطقة صيدك كلها في الشاشة، ثم احفظ.</Text>
-              <TextInput style={st.in} placeholder="اسم المنطقة (مثلا: شمال البحرين)" placeholderTextColor={C.mute} value={areaName} onChangeText={setAreaName} />
+              <Text style={st.note}>{tt("حرك الخريطة وقربها حتى تظهر منطقة صيدك كلها في الشاشة، ثم احفظ.")}</Text>
+              <TextInput style={st.in} placeholder={tt("اسم المنطقة (مثلا: شمال البحرين)")} placeholderTextColor={C.mute} value={areaName} onChangeText={setAreaName} />
               <View style={st.row}>
-                <View style={{ flex: 1 }}><Button title="احفظ ما يظهر" onPress={saveVisible} /></View>
-                <View style={{ flex: 1 }}><Button title="إلغاء" kind="ghost" onPress={() => setSaving(null)} /></View>
+                <View style={{ flex: 1 }}><Button title={tt("احفظ ما يظهر")} onPress={saveVisible} /></View>
+                <View style={{ flex: 1 }}><Button title={tt("إلغاء")} kind="ghost" onPress={() => setSaving(null)} /></View>
               </View>
             </>
           )}
-          {saving.stage === "loading" && <Text style={st.v}>يتم التحميل {saving.pct}%... يمكنك الخروج، والتحميل يكمل.</Text>}
+          {saving.stage === "loading" && <Text style={st.v}>{tt("يتم التحميل")} {saving.pct}{tt("%... يمكنك الخروج، والتحميل يكمل.")}</Text>}
           {saving.stage === "done" && (
             <>
-              <Text style={[st.v, { color: C.good }]}>تم الحفظ. الخريطة هنا تعمل الآن دون إنترنت.</Text>
-              <Button title="تم" onPress={() => setSaving(null)} />
+              <Text style={[st.v, { color: C.good }]}>{tt("تم الحفظ. الخريطة هنا تعمل الآن دون إنترنت.")}</Text>
+              <Button title={tt("تم")} onPress={() => setSaving(null)} />
             </>
           )}
           {saving.stage === "error" && (
             <>
               <Text style={[st.v, { color: C.bad }]}>{saving.msg}</Text>
-              <Button title="حسنا" kind="ghost" onPress={() => setSaving({ stage: "frame" })} />
+              <Button title={tt("حسنا")} kind="ghost" onPress={() => setSaving({ stage: "frame" })} />
             </>
           )}
-          {!OFFLINE_SUPPORTED && <Text style={st.note}>حفظ الخرائط يعمل في تطبيق الجوال فقط.</Text>}
+          {!OFFLINE_SUPPORTED && <Text style={st.note}>{tt("حفظ الخرائط يعمل في تطبيق الجوال فقط.")}</Text>}
         </View>
       )}
 
       {/* ---------- anchor watch ---------- */}
       {anchorPick && loc.me && (
         <View style={[st.anchorBox, { top: insets.top + (trip ? 180 : 60) }]}>
-          <Text style={st.title}>منبه المرساة</Text>
-          <Text style={st.note}>نحفظ موضعك الآن موضعا للمرساة، وننبهك إن ابتعد القارب أكثر من:</Text>
+          <Text style={st.title}>{tt("منبه المرساة")}</Text>
+          <Text style={st.note}>{tt("نحفظ موضعك الآن موضعا للمرساة، وننبهك إن ابتعد القارب أكثر من:")}</Text>
           <View style={st.chips}>
             {[30, 50, 80, 120].map((r) => (
-              <Chip key={r} on={false} label={`${r} م`} onPress={() => { setAnchor({ at: { lat: loc.me!.lat, lng: loc.me!.lng }, r }); setAnchorPick(false); }} />
+              <Chip key={r} on={false} label={tt("{0} م", r)} onPress={() => { setAnchor({ at: { lat: loc.me!.lat, lng: loc.me!.lng }, r }); setAnchorPick(false); }} />
             ))}
           </View>
-          <Text style={st.note}>يبقى الجوال مضيئا والتطبيق مفتوحا أثناء المراقبة. اترك هامشا لطول حبل المرساة.</Text>
-          <Pressable onPress={() => setAnchorPick(false)} accessibilityRole="button"><Text style={st.link}>إلغاء</Text></Pressable>
+          <Text style={st.note}>{tt("يبقى الجوال مضيئا والتطبيق مفتوحا أثناء المراقبة. اترك هامشا لطول حبل المرساة.")}</Text>
+          <Pressable onPress={() => setAnchorPick(false)} accessibilityRole="button"><Text style={st.link}>{tt("إلغاء")}</Text></Pressable>
         </View>
       )}
       {anchor && !anchorPick && (
         <View style={[st.anchorBox, { top: insets.top + (trip ? 180 : 60) }, dragging && st.anchorAlarm]}>
-          <Text style={[st.title, dragging && { color: "#fff" }]}>{dragging ? "المرساة تنجرف!" : "المرساة تحت المراقبة"}</Text>
+          <Text style={[st.title, dragging && { color: "#fff" }]}>{dragging ? tt("المرساة تنجرف!") : tt("المرساة تحت المراقبة")}</Text>
           <Text style={[st.v, dragging && { color: "#fff" }]}>
-            {drift != null ? `${Math.round(drift)} م من موضع المرساة` : "أحدد موقعك..."} · الحد {anchor.r} م
+            {drift != null ? tt("{0} م من موضع المرساة", Math.round(drift)) : tt("أحدد موقعك...")} {tt("· الحد")} {anchor.r} {tt("م")}
           </Text>
           <View style={st.row}>
-            <Pressable onPress={() => setAnchor(null)} accessibilityRole="button"><Text style={[st.link, dragging && { color: "#fff" }]}>أوقف المنبه</Text></Pressable>
+            <Pressable onPress={() => setAnchor(null)} accessibilityRole="button"><Text style={[st.link, dragging && { color: "#fff" }]}>{tt("أوقف المنبه")}</Text></Pressable>
             {dragging && (
               <Pressable onPress={() => loc.me && setAnchor({ at: { lat: loc.me.lat, lng: loc.me.lng }, r: anchor.r })} accessibilityRole="button">
-                <Text style={[st.link, { color: "#fff" }]}>أعدت الإرساء هنا</Text>
+                <Text style={[st.link, { color: "#fff" }]}>{tt("أعدت الإرساء هنا")}</Text>
               </Pressable>
             )}
           </View>
@@ -612,17 +613,17 @@ export function MapScreen() {
       {!trip && plan && (
         <View style={[st.sheet, { maxHeight: "66%" }]}>
           <ScrollView contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
-            <Text style={st.title}>رحلة إلى {plan.dest.name}</Text>
-            {!!depthAt(plan.dest) && <Text style={st.note}>{depthAt(plan.dest)} عند الوجهة</Text>}
+            <Text style={st.title}>{tt("رحلة إلى")} {plan.dest.name}</Text>
+            {!!depthAt(plan.dest) && <Text style={st.note}>{depthAt(plan.dest)} {tt("عند الوجهة")}</Text>}
 
-            <Text style={st.k}>من أين تنطلق؟</Text>
+            <Text style={st.k}>{tt("من أين تنطلق؟")}</Text>
             <View style={st.chips}>
               <Chip
                 on={!plan.start && picking !== "start"}
-                label="موقعي"
+                label={tt("موقعي")}
                 onPress={() => { setPicking(null); setPlan({ ...plan, start: null, fixed: {}, checking: true }); }}
               />
-              <Chip on={picking === "start" || (!!plan.start && !plan.start.spotId)} label="نقطة على الخريطة" onPress={() => setPicking("start")} />
+              <Chip on={picking === "start" || (!!plan.start && !plan.start.spotId)} label={tt("نقطة على الخريطة")} onPress={() => setPicking("start")} />
               {spots
                 .filter((s) => s.id !== plan.dest.spotId)
                 .slice(0, 4)
@@ -635,36 +636,36 @@ export function MapScreen() {
                   />
                 ))}
             </View>
-            {picking === "start" && <Text style={st.ask}>اضغط على الخريطة حيث تبدأ رحلتك.</Text>}
-            {!startPt && picking !== "start" && <Text style={st.hint}>أحدد موقعك...</Text>}
+            {picking === "start" && <Text style={st.ask}>{tt("اضغط على الخريطة حيث تبدأ رحلتك.")}</Text>}
+            {!startPt && picking !== "start" && <Text style={st.hint}>{tt("أحدد موقعك...")}</Text>}
 
             {startPt && (
               <>
-                <Ground label="البداية" value={plan.startLand} onChange={(v) => setPlan({ ...plan, startLand: v, fixed: { ...plan.fixed, start: true } })} />
-                <Ground label="الوجهة" value={plan.destLand} onChange={(v) => setPlan({ ...plan, destLand: v, fixed: { ...plan.fixed, dest: true } })} />
-                <Text style={st.note}>{plan.checking ? "أقرأ الخريطة لأعرف أين اليابسة وأين البحر..." : "قدرنا اليابسة والبحر من الخريطة، فصحح إن لزم."}</Text>
+                <Ground label={tt("البداية")} value={plan.startLand} onChange={(v) => setPlan({ ...plan, startLand: v, fixed: { ...plan.fixed, start: true } })} />
+                <Ground label={tt("الوجهة")} value={plan.destLand} onChange={(v) => setPlan({ ...plan, destLand: v, fixed: { ...plan.fixed, dest: true } })} />
+                <Text style={st.note}>{plan.checking ? tt("أقرأ الخريطة لأعرف أين اليابسة وأين البحر...") : tt("قدرنا اليابسة والبحر من الخريطة، فصحح إن لزم.")}</Text>
               </>
             )}
 
             {ends && needsLaunch(ends.s, ends.d) && (
               <View style={st.box}>
-                <Text style={st.v}>{ends.s.land ? "نقطة الإنزال إلى البحر" : "نقطة الوصول إلى البر"}</Text>
+                <Text style={st.v}>{ends.s.land ? tt("نقطة الإنزال إلى البحر") : tt("نقطة الوصول إلى البر")}</Text>
                 <Text style={st.note}>
                   {plan.launch
                     ? plan.fixed.launch
-                      ? "اخترتها أنت."
-                      : "أقرب حد للبحر على الخط، وقد لا يكون مرفأ. الأفضل أن تختار المرفأ أو منزلة القوارب التي تستعملها."
-                    : "لم نجد حد البحر على الخط. اختر المرفأ أو منزلة القوارب."}
+                      ? tt("اخترتها أنت.")
+                      : tt("أقرب حد للبحر على الخط، وقد لا يكون مرفأ. الأفضل أن تختار المرفأ أو منزلة القوارب التي تستعملها.")
+                    : tt("لم نجد حد البحر على الخط. اختر المرفأ أو منزلة القوارب.")}
                 </Text>
                 <Pressable onPress={() => setPicking("launch")} accessibilityRole="button">
-                  <Text style={st.link}>{picking === "launch" ? "اضغط على الخريطة عند المرفأ..." : "اختر المرفأ على الخريطة"}</Text>
+                  <Text style={st.link}>{picking === "launch" ? tt("اضغط على الخريطة عند المرفأ...") : tt("اختر المرفأ على الخريطة")}</Text>
                 </Pressable>
               </View>
             )}
 
             {seaLeg && (
               <>
-                <Text style={st.k}>تخرج للبحر بـ</Text>
+                <Text style={st.k}>{tt("تخرج للبحر بـ")}</Text>
                 <View style={st.chips}>
                   {SEA_CRAFTS.map((c) => (
                     <Chip key={c} on={seaCraft === c} label={CRAFT_NAME[c]} onPress={() => setCraft(c)} />
@@ -679,25 +680,25 @@ export function MapScreen() {
                   <Text key={i} style={st.v}>
                     {i + 1}. 
                     {l.mode === "car"
-                      ? `بالسيارة إلى ${l.to.name}: ${fmtDistance(l.km)} خطا مستقيما`
-                      : `${CRAFT_WITH[seaCraft]} إلى ${l.to.name}: ${l.nm.toFixed(1)} ميل بحري باتجاه ${cardinal(l.deg)} (${Math.round(l.deg)}°)، نحو ${fmtDuration(etaMinutes(l.km, CRUISE_KN[seaCraft]) ?? 0)}`}
+                      ? tt("بالسيارة إلى {0}: {1} خطا مستقيما", l.to.name, fmtDistance(l.km))
+                      : tt("{0} إلى {1}: {2} ميل بحري باتجاه {3} ({4}°)، نحو {5}", CRAFT_WITH[seaCraft], l.to.name, l.nm.toFixed(1), cardinal(l.deg), Math.round(l.deg), fmtDuration(etaMinutes(l.km, CRUISE_KN[seaCraft]) ?? 0))}
                   </Text>
                 ))}
-                {legs.some((l) => l.mode === "car") && <Text style={st.note}>طريق السيارة الفعلي يفتح في خرائط الجوال.</Text>}
+                {legs.some((l) => l.mode === "car") && <Text style={st.note}>{tt("طريق السيارة الفعلي يفتح في خرائط الجوال.")}</Text>}
               </View>
             )}
-            {plan.overLand && <Text style={[st.note, { color: C.mid }]}>الخط المستقيم يمر على يابسة (جزيرة أو جسر). خطط مسارك حولها.</Text>}
+            {plan.overLand && <Text style={[st.note, { color: C.mid }]}>{tt("الخط المستقيم يمر على يابسة (جزيرة أو جسر). خطط مسارك حولها.")}</Text>}
             {seaLeg && <RouteCard from={seaLeg.from} to={seaLeg.to} />}
 
             <View style={st.row}>
-              <View style={{ flex: 1 }}><Button title="ابدأ الرحلة" onPress={startTrip} /></View>
-              <View style={{ flex: 1 }}><Button title="إلغاء" kind="ghost" onPress={() => { setPlan(null); setPicking(null); }} /></View>
+              <View style={{ flex: 1 }}><Button title={tt("ابدأ الرحلة")} onPress={startTrip} /></View>
+              <View style={{ flex: 1 }}><Button title={tt("إلغاء")} kind="ghost" onPress={() => { setPlan(null); setPicking(null); }} /></View>
             </View>
             <Pressable
               onPress={() => router.navigate({ pathname: "/trip", params: { lat: String(plan.dest.lat), lng: String(plan.dest.lng), name: plan.dest.name } })}
               accessibilityRole="link"
             >
-              <Text style={st.link}>أرسل خطة الرحلة لأهلك</Text>
+              <Text style={st.link}>{tt("أرسل خطة الرحلة لأهلك")}</Text>
             </Pressable>
           </ScrollView>
         </View>
@@ -706,7 +707,7 @@ export function MapScreen() {
       {/* ---------- browsing ---------- */}
       {!trip && !plan && !pending && !sel && !saving && (
         <View style={st.sheet}>
-          <Text style={st.hint}>اضغط على أي مكان في الخريطة لتحفظه نقطة أو تخطط رحلة إليه.</Text>
+          <Text style={st.hint}>{tt("اضغط على أي مكان في الخريطة لتحفظه نقطة أو تخطط رحلة إليه.")}</Text>
           {depth && (
             <View style={{ gap: 4 }}>
               <View style={st.legend}>
@@ -717,24 +718,24 @@ export function MapScreen() {
                   </View>
                 ))}
               </View>
-              <Text style={st.note}>{depthData ? "العمق بالمتر من GEBCO 2026 في الخليج. الرملي فشت أو ساحل منخفض يظهر عند الجزر. خارج الخليج تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية." : "أجهز طبقة الأعماق..."}</Text>
+              <Text style={st.note}>{depthData ? tt("العمق بالمتر من GEBCO 2026 في الخليج. الرملي فشت أو ساحل منخفض يظهر عند الجزر. خارج الخليج تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.") : tt("أجهز طبقة الأعماق...")}</Text>
             </View>
           )}
           {loc.me && (
             <View style={st.row}>
               <Pressable style={{ flex: 1 }} onPress={() => setPending({ lat: loc.me!.lat, lng: loc.me!.lng })} accessibilityRole="button">
-                <Text style={st.link}>احفظ موقعي نقطة</Text>
+                <Text style={st.link}>{tt("احفظ موقعي نقطة")}</Text>
               </Pressable>
               <Pressable style={{ flex: 1 }} onPress={sharePosition} accessibilityRole="button">
-                <Text style={st.link}>أرسل موقعي</Text>
+                <Text style={st.link}>{tt("أرسل موقعي")}</Text>
               </Pressable>
               <Pressable style={{ flex: 1 }} onPress={() => setAnchorPick(true)} accessibilityRole="button">
-                <Text style={st.link}>منبه المرساة</Text>
+                <Text style={st.link}>{tt("منبه المرساة")}</Text>
               </Pressable>
             </View>
           )}
           <Pressable onPress={() => router.navigate("/spots")} accessibilityRole="link">
-            <Text style={st.link}>إدارة نقاطي ({spots.length})</Text>
+            <Text style={st.link}>{tt("إدارة نقاطي (")}{spots.length})</Text>
           </Pressable>
           {spots.length > 0 && (
             <View style={st.chips}>
@@ -750,20 +751,20 @@ export function MapScreen() {
 
       {!trip && !plan && !saving && pending && (
         <View style={st.sheet}>
-          <Text style={st.title}>نقطة جديدة</Text>
+          <Text style={st.title}>{tt("نقطة جديدة")}</Text>
           <Text style={st.coords}>{fmtDM(pending)}</Text>
           {!!depthAt(pending) && <Text style={st.v}>{depthAt(pending)}</Text>}
-          {!tideModelFor(pending) && <Text style={st.note}>لا تتوفر أوقات المد لهذه النقطة، وقد تكون على اليابسة. التقييم يعمل في كل مكان.</Text>}
-          <TextInput style={st.in} placeholder="اسم النقطة (للحفظ)" placeholderTextColor={C.mute} value={name} onChangeText={setName} />
-          {loc.me && <Text style={st.note}>{guidance(loc.me, pending).text} من موقعك</Text>}
+          {!tideModelFor(pending) && <Text style={st.note}>{tt("لا تتوفر أوقات المد لهذه النقطة، وقد تكون على اليابسة. التقييم يعمل في كل مكان.")}</Text>}
+          <TextInput style={st.in} placeholder={tt("اسم النقطة (للحفظ)")} placeholderTextColor={C.mute} value={name} onChangeText={setName} />
+          {loc.me && <Text style={st.note}>{guidance(loc.me, pending).text} {tt("من موقعك")}</Text>}
           <View style={st.row}>
-            <View style={{ flex: 1 }}><Button title="احفظ نقطتي" onPress={save} /></View>
+            <View style={{ flex: 1 }}><Button title={tt("احفظ نقطتي")} onPress={save} /></View>
             <View style={{ flex: 1 }}>
-              <Button title="خطط وانطلق" kind="ghost" onPress={() => openPlan({ ...pending, name: name.trim() || "النقطة المحددة" })} />
+              <Button title={tt("خطط وانطلق")} kind="ghost" onPress={() => openPlan({ ...pending, name: name.trim() || tt("النقطة المحددة") })} />
             </View>
           </View>
-          <Pressable onPress={() => setPending(null)} accessibilityRole="button"><Text style={st.link}>إلغاء</Text></Pressable>
-          <Text style={st.note}>الحفظ على جهازك فقط، ولا يراها أحد. ويمكنك الانطلاق إليها دون حفظها.</Text>
+          <Pressable onPress={() => setPending(null)} accessibilityRole="button"><Text style={st.link}>{tt("إلغاء")}</Text></Pressable>
+          <Text style={st.note}>{tt("الحفظ على جهازك فقط، ولا يراها أحد. ويمكنك الانطلاق إليها دون حفظها.")}</Text>
         </View>
       )}
 
@@ -772,17 +773,17 @@ export function MapScreen() {
           <Text style={st.title}>{sel.name}</Text>
           <Text style={st.coords}>{fmtDM(sel)}</Text>
           {!!depthAt(sel) && <Text style={st.v}>{depthAt(sel)}</Text>}
-          {loc.me && <Text style={st.note}>{guidance(loc.me, sel).text} من موقعك</Text>}
-          <Button title="خطط وانطلق" onPress={() => openPlan({ lat: sel.lat, lng: sel.lng, name: sel.name, spotId: sel.id })} />
+          {loc.me && <Text style={st.note}>{guidance(loc.me, sel).text} {tt("من موقعك")}</Text>}
+          <Button title={tt("خطط وانطلق")} onPress={() => openPlan({ lat: sel.lat, lng: sel.lng, name: sel.name, spotId: sel.id })} />
           <View style={st.row}>
             <View style={{ flex: 1 }}>
-              <Button title="تقييم الصيد هنا" kind="ghost" onPress={() => { choose(sel); router.navigate("/"); }} />
+              <Button title={tt("تقييم الصيد هنا")} kind="ghost" onPress={() => { choose(sel); router.navigate("/"); }} />
             </View>
             <View style={{ flex: 1 }}>
-              <Button title="المد هنا" kind="ghost" onPress={() => { choose(sel); router.navigate("/tide"); }} />
+              <Button title={tt("المد هنا")} kind="ghost" onPress={() => { choose(sel); router.navigate("/tide"); }} />
             </View>
           </View>
-          <Pressable onPress={() => setSelected(undefined)} accessibilityRole="button"><Text style={st.link}>إغلاق</Text></Pressable>
+          <Pressable onPress={() => setSelected(undefined)} accessibilityRole="button"><Text style={st.link}>{tt("إغلاق")}</Text></Pressable>
         </View>
       )}
     </View>
@@ -818,8 +819,8 @@ function Ground({ label, value, onChange }: { label: string; value: boolean | nu
   return (
     <View style={st.ground}>
       <Text style={st.gk}>{label}</Text>
-      <Chip on={value === true} label="يابسة" onPress={() => onChange(true)} />
-      <Chip on={value === false} label="بحر" onPress={() => onChange(false)} />
+      <Chip on={value === true} label={tt("يابسة")} onPress={() => onChange(true)} />
+      <Chip on={value === false} label={tt("بحر")} onPress={() => onChange(false)} />
     </View>
   );
 }
@@ -880,7 +881,7 @@ const st = StyleSheet.create({
   k: { color: C.mute, fontFamily: F.reg, fontSize: 13, textAlign: "left" },
   v: { color: C.text, fontFamily: F.reg, fontSize: 14, textAlign: "left", lineHeight: 21 },
   box: { backgroundColor: C.bg, borderRadius: 12, padding: 10, gap: 4 },
-  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, textAlign: "right" },
+  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, textAlign: IS_RTL ? "right" : "left" },
   row: { flexDirection: "row", gap: 8 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
   chip: { backgroundColor: C.cardHi, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line },

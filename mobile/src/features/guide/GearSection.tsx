@@ -5,13 +5,14 @@ import { GUIDE, youtube } from "../../core/guide";
 import { checklistStore, gearStore, type MyGear } from "../../lib/local";
 import { C, F } from "../../theme";
 import { Rich } from "./GuideScreen";
+import { tt } from "../../i18n";
 
 const FIELDS: [keyof MyGear, string, string][] = [
-  ["min", "أقل وزن رمي للقصبة (غ)", "15"],
-  ["max", "أعلى وزن رمي للقصبة (غ)", "40"],
-  ["reel", "مقاس البكرة", "3000"],
-  ["pe", "رقم المضفر PE", "1"],
-  ["leader", "القائد (رطل)", "25"],
+  ["min", tt("أقل وزن رمي للقصبة (غ)"), "15"],
+  ["max", tt("أعلى وزن رمي للقصبة (غ)"), "40"],
+  ["reel", tt("مقاس البكرة"), "3000"],
+  ["pe", tt("رقم المضفر PE"), "1"],
+  ["leader", tt("القائد (رطل)"), "25"],
 ];
 
 export function GearSection() {
@@ -41,8 +42,8 @@ export function GearSection() {
   return (
     <>
       <Card style={{ borderColor: C.accent }}>
-        <H2>عدتي</H2>
-        <P mute>سجل معداتك مرة واحدة، فيراعيها "ماذا أربط؟" وينبهك إن اقترح وزنا لا يناسب قصبتك.</P>
+        <H2>{tt("عدتي")}</H2>
+        <P mute>{tt("سجل معداتك مرة واحدة، فيراعيها \"ماذا أربط؟\" وينبهك إن اقترح وزنا لا يناسب قصبتك.")}</P>
         {FIELDS.map(([k, label, ph]) => (
           <View key={k} style={st.field}>
             <Text style={st.fk}>{label}</Text>
@@ -57,11 +58,11 @@ export function GearSection() {
             />
           </View>
         ))}
-        <Button title={saved ? "حفظت عدتك" : "احفظ عدتي"} onPress={save} />
+        <Button title={saved ? tt("حفظت عدتك") : tt("احفظ عدتي")} onPress={save} />
       </Card>
 
       <Card>
-        <H2>قائمة قبل الخروج</H2>
+        <H2>{tt("قائمة قبل الخروج")}</H2>
         {GUIDE.gear.checklist.map((i) => (
           <Pressable key={i} style={st.check} onPress={() => toggle(i)} accessibilityRole="checkbox" accessibilityState={{ checked: done.includes(i) }}>
             <View style={[st.box, done.includes(i) && st.boxOn]}>{done.includes(i) && <Text style={st.tick}>✓</Text>}</View>
@@ -69,17 +70,17 @@ export function GearSection() {
           </Pressable>
         ))}
         {done.length > 0 && (
-          <Pressable onPress={() => { setDone([]); checklistStore.set([]); }}><Text style={st.link}>ابدأ القائمة من جديد</Text></Pressable>
+          <Pressable onPress={() => { setDone([]); checklistStore.set([]); }}><Text style={st.link}>{tt("ابدأ القائمة من جديد")}</Text></Pressable>
         )}
       </Card>
 
       <Card>
-        <H2>ثلاث تجهيزات جاهزة</H2>
+        <H2>{tt("ثلاث تجهيزات جاهزة")}</H2>
         {GUIDE.gear.setups.map((s) => (
           <View key={s.id} style={st.setup}>
             <Text style={st.sn}>{s.name}</Text>
             <Text style={st.mute}>{s.for}</Text>
-            {([["القصبة", s.rod], ["البكرة", s.reel], ["المضفر", s.braid], ["القائد", s.leader], ["الطعوم", s.lures]] as const).map(([k, v]) => (
+            {([[tt("القصبة"), s.rod], [tt("البكرة"), s.reel], [tt("المضفر"), s.braid], [tt("القائد"), s.leader], [tt("الطعوم"), s.lures]] as const).map(([k, v]) => (
               <View key={k} style={st.kv}>
                 <Text style={st.k}>{k}</Text>
                 <Text style={st.v}>{v}</Text>
@@ -90,7 +91,7 @@ export function GearSection() {
       </Card>
 
       <Card>
-        <H2>أي مقاس بكرة يناسبك؟</H2>
+        <H2>{tt("أي مقاس بكرة يناسبك؟")}</H2>
         {GUIDE.gear.reelSizes.map(([size, use, pe, note]) => (
           <View key={size} style={st.kv}>
             <Text style={st.size}>{size}</Text>
@@ -104,7 +105,7 @@ export function GearSection() {
 
       {GUIDE.gear.basics.map((b) => (
         <Card key={b.t}>
-          <H2>كيف تختار {b.t}؟</H2>
+          <H2>{tt("كيف تختار")} {b.t}{tt("؟")}</H2>
           {b.b.map((x, i) => <Rich key={i} s={`• ${x}`} />)}
         </Card>
       ))}
@@ -117,7 +118,7 @@ export function GearSection() {
               <Text style={st.sn}>{it.n}</Text>
               <Rich s={it.w} />
               {it.q && (
-                <Pressable onPress={() => Linking.openURL(youtube(it.q!))}><Text style={st.link}>شاهد على يوتيوب</Text></Pressable>
+                <Pressable onPress={() => Linking.openURL(youtube(it.q!))}><Text style={st.link}>{tt("شاهد على يوتيوب")}</Text></Pressable>
               )}
             </View>
           ))}

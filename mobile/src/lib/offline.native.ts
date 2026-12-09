@@ -1,6 +1,7 @@
 // Map areas saved on the phone, so the map still shows at sea with no signal.
 import { OfflineManager } from "@maplibre/maplibre-react-native";
 import { BASE_STYLE } from "../features/map/mapConfig";
+import { tt } from "../i18n";
 
 export type Area = { id: string; name: string; percent: number; done: boolean; sizeMb: number };
 export const OFFLINE_SUPPORTED = true;
@@ -14,7 +15,7 @@ export async function listAreas(): Promise<Area[]> {
       const s = await p.status().catch(() => null);
       return {
         id: p.id,
-        name: String(p.metadata?.name ?? "منطقة"),
+        name: String(p.metadata?.name ?? tt("منطقة")),
         percent: s ? Math.round(s.percentage) : 0,
         done: s?.state === "complete",
         sizeMb: s ? +(s.completedResourceSize / 1048576).toFixed(1) : 0,

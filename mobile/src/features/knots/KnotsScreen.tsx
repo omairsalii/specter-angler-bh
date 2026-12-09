@@ -2,11 +2,12 @@ import { Linking, StyleSheet, Text, View } from "react-native";
 import { Button, Card, H2, P, Screen } from "../../components/ui";
 import { KNOTS, youtubeSearch } from "../../core/knots";
 import { C, F } from "../../theme";
+import { tt } from "../../i18n";
 
 export function KnotsScreen() {
   return (
     <Screen underHeader>
-      <P mute>لكل عقدة: متى تستعملها، ومقاطع تعليمية مصورة على يوتيوب تفتح خارج التطبيق. اختر مقطعا تظهر فيه اليدان والخيط بوضوح.</P>
+      <P mute>{tt("لكل عقدة: متى تستعملها، ومقاطع تعليمية مصورة على يوتيوب تفتح خارج التطبيق. اختر مقطعا تظهر فيه اليدان والخيط بوضوح.")}</P>
       {KNOTS.map((k) => (
         <Card key={k.id}>
           <View style={st.head}>
@@ -20,7 +21,7 @@ export function KnotsScreen() {
           <P mute>💡 {k.tip}</P>
         </Card>
       ))}
-      <P mute>قاعدة لكل العقد: بلل العقدة قبل الشد النهائي، فالاحتكاك الجاف يحرق الخيط ويضعفه.</P>
+      <P mute>{tt("قاعدة لكل العقد: بلل العقدة قبل الشد النهائي، فالاحتكاك الجاف يحرق الخيط ويضعفه.")}</P>
     </Screen>
   );
 }

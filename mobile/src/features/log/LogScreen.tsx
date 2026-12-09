@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useState } from "react";
 import { Alert, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import * as ImagePicker from "expo-image-picker";
 import { Button, Card, H2, P, Screen } from "../../components/ui";
-import { COLORS, FISH, LURES, MAX_PHOTOS, fishName } from "../../core/catalog";
+import { COLORS, FISH, LURES, MAX_PHOTOS, fishName, label } from "../../core/catalog";
 import { moonName } from "../../core/astro";
 import { scoreHex } from "../../core/score";
 import { tripsStore, type Trip } from "../../lib/local";
@@ -14,9 +14,10 @@ import { ShareCard } from "./ShareCard";
 import { insights } from "../../core/insights";
 import { usePro } from "../pro/pro";
 import { currentHour, useConditions } from "../useConditions";
+import { IS_RTL, LOCALE, tt } from "../../i18n";
 
 const fmtDate = (t: number) =>
-  new Date(t).toLocaleString("ar-BH-u-nu-latn", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+  new Date(t).toLocaleString(LOCALE, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 export function LogScreen() {
   const [trips, setTrips] = useState<Trip[]>([]);
@@ -33,9 +34,9 @@ export function LogScreen() {
       reload();
     };
     if (Platform.OS === "web") return void go();
-    Alert.alert("حذف الرحلة", "تحذف الرحلة وصورها من جهازك. هل أنت متأكد؟", [
-      { text: "إلغاء", style: "cancel" },
-      { text: "حذف", style: "destructive", onPress: go },
+    Alert.alert(tt("حذف الرحلة"), tt("تحذف الرحلة وصورها من جهازك. هل أنت متأكد؟"), [
+      { text: tt("إلغاء"), style: "cancel" },
+      { text: tt("حذف"), style: "destructive", onPress: go },
     ]);
   };
 
@@ -48,21 +49,21 @@ export function LogScreen() {
 
   return (
     <Screen>
-      <Text style={st.h1}>سجلي</Text>
+      <Text style={st.h1}>{tt("سجلي")}</Text>
       <View style={st.stats}>
-        <Stat k="الرحلات" v={String(trips.length)} />
-        <Stat k="الأسماك" v={String(caught)} />
-        <Stat k="أنجح طعم" v={bestLure ?? "—"} />
+        <Stat k={tt("الرحلات")} v={String(trips.length)} />
+        <Stat k={tt("الأسماك")} v={String(caught)} />
+        <Stat k={tt("أنجح طعم")} v={bestLure ?? "—"} />
       </View>
       <Insights trips={trips} />
       {sharing && <ShareCard trip={sharing} onClose={() => setSharing(null)} />}
       {!open ? (
-        <Button title="+ سجل رحلة" onPress={() => setOpen(true)} />
+        <Button title={tt("+ سجل رحلة")} onPress={() => setOpen(true)} />
       ) : (
         <NewTrip onDone={() => { setOpen(false); reload(); }} onCancel={() => setOpen(false)} />
       )}
 
-      {trips.length === 0 && !open && <P mute>لا توجد رحلات بعد. سجل رحلتك القادمة، وتحفظ ظروف البحر معها تلقائيا.</P>}
+      {trips.length === 0 && !open && <P mute>{tt("لا توجد رحلات بعد. سجل رحلتك القادمة، وتحفظ ظروف البحر معها تلقائيا.")}</P>}
       {trips.map((t) => (
         <TripCard key={t.id} t={t} onDelete={() => remove(t)} onShare={() => setSharing(t)} />
       ))}
@@ -87,7 +88,7 @@ function NewTrip({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
     if (camera && Platform.OS !== "web") {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert("الكاميرا", "اسمح للتطبيق باستخدام الكاميرا من إعدادات الجوال لالتقاط صور الرحلة.");
+        Alert.alert(tt("الكاميرا"), tt("اسمح للتطبيق باستخدام الكاميرا من إعدادات الجوال لالتقاط صور الرحلة."));
         return;
       }
     }
@@ -126,13 +127,13 @@ function NewTrip({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
 
   return (
     <Card>
-      <H2>رحلة جديدة</H2>
-      <P mute>المكان</P>
+      <H2>{tt("رحلة جديدة")}</H2>
+      <P mute>{tt("المكان")}</P>
       <PlacePicker />
-      <Choice label="نوع الطعم" options={LURES} value={lure} onChange={setLure} />
-      <Choice label="اللون" options={COLORS} value={color} onChange={setColor} />
+      <Choice label={tt("نوع الطعم")} options={LURES} value={lure} onChange={setLure} render={label} />
+      <Choice label={tt("اللون")} options={COLORS} value={color} onChange={setColor} render={label} />
       <Choice
-        label="النوع المصطاد"
+        label={tt("النوع المصطاد")}
         options={["", ...FISH.map((f) => f.id), "other"]}
         render={fishName}
         value={fish}
@@ -140,40 +141,40 @@ function NewTrip({ onDone, onCancel }: { onDone: () => void; onCancel: () => voi
       />
       {!!fish && (
         <View style={st.counter}>
-          <P>العدد</P>
-          <Pressable style={st.step} onPress={() => setCount((c) => Math.max(1, c - 1))} accessibilityLabel="أنقص"><Text style={st.stepT}>−</Text></Pressable>
+          <P>{tt("العدد")}</P>
+          <Pressable style={st.step} onPress={() => setCount((c) => Math.max(1, c - 1))} accessibilityLabel={tt("أنقص")}><Text style={st.stepT}>−</Text></Pressable>
           <Text style={st.count}>{Math.max(1, count)}</Text>
-          <Pressable style={st.step} onPress={() => setCount((c) => Math.max(1, c) + 1)} accessibilityLabel="زد"><Text style={st.stepT}>+</Text></Pressable>
+          <Pressable style={st.step} onPress={() => setCount((c) => Math.max(1, c) + 1)} accessibilityLabel={tt("زد")}><Text style={st.stepT}>+</Text></Pressable>
         </View>
       )}
-      <P mute>ملاحظات</P>
+      <P mute>{tt("ملاحظات")}</P>
       <TextInput
         style={st.in}
         multiline
-        placeholder="مثلا: ضربات قرب نهاية الكاسر مع بداية المد"
+        placeholder={tt("مثلا: ضربات قرب نهاية الكاسر مع بداية المد")}
         placeholderTextColor={C.mute}
         value={note}
         onChangeText={setNote}
       />
-      <P mute>صور الرحلة (حتى {MAX_PHOTOS})</P>
+      <P mute>{tt("صور الرحلة (حتى")} {MAX_PHOTOS})</P>
       <View style={st.row}>
-        <View style={{ flex: 1 }}><Button title="📷 التقط صورة" kind="ghost" onPress={() => addPhotos(true)} /></View>
-        <View style={{ flex: 1 }}><Button title="🖼️ من الألبوم" kind="ghost" onPress={() => addPhotos(false)} /></View>
+        <View style={{ flex: 1 }}><Button title={tt("📷 التقط صورة")} kind="ghost" onPress={() => addPhotos(true)} /></View>
+        <View style={{ flex: 1 }}><Button title={tt("🖼️ من الألبوم")} kind="ghost" onPress={() => addPhotos(false)} /></View>
       </View>
       {photos.length > 0 && (
         <View style={st.thumbs}>
           {photos.map((u, i) => (
-            <Pressable key={u.slice(-40) + i} onPress={() => { dropPhoto(u); setPhotos((p) => p.filter((_, j) => j !== i)); }} accessibilityLabel="احذف الصورة">
+            <Pressable key={u.slice(-40) + i} onPress={() => { dropPhoto(u); setPhotos((p) => p.filter((_, j) => j !== i)); }} accessibilityLabel={tt("احذف الصورة")}>
               <Image source={{ uri: u }} style={st.thumb} />
               <Text style={st.x}>✕</Text>
             </Pressable>
           ))}
         </View>
       )}
-      <P mute>تحفظ ظروف البحر لحظة التسجيل تلقائيا مع الرحلة.</P>
+      <P mute>{tt("تحفظ ظروف البحر لحظة التسجيل تلقائيا مع الرحلة.")}</P>
       <View style={st.row}>
-        <View style={{ flex: 1 }}><Button title={busy ? "جار الحفظ..." : "احفظ الرحلة"} onPress={busy ? () => {} : save} /></View>
-        <View style={{ flex: 1 }}><Button title="إلغاء" kind="ghost" onPress={() => { photos.forEach(dropPhoto); onCancel(); }} /></View>
+        <View style={{ flex: 1 }}><Button title={busy ? tt("جار الحفظ...") : tt("احفظ الرحلة")} onPress={busy ? () => {} : save} /></View>
+        <View style={{ flex: 1 }}><Button title={tt("إلغاء")} kind="ghost" onPress={() => { photos.forEach(dropPhoto); onCancel(); }} /></View>
       </View>
     </Card>
   );
@@ -201,19 +202,19 @@ function Insights({ trips }: { trips: Trip[] }) {
   const list = insights(trips);
   return (
     <Card>
-      <H2>ماذا تعلمنا من سجلك؟</H2>
+      <H2>{tt("ماذا تعلمنا من سجلك؟")}</H2>
       {trips.length < 3 || !list.length ? (
-        <P mute>سجل بضع رحلات، حتى الرحلات التي لم تصطد فيها، لتظهر الأنماط: أي طعم ولون ومد ووقت ينجح معك.</P>
+        <P mute>{tt("سجل بضع رحلات، حتى الرحلات التي لم تصطد فيها، لتظهر الأنماط: أي طعم ولون ومد ووقت ينجح معك.")}</P>
       ) : unlocked ? (
         list.map((x) => (
           <View key={x.label} style={st.ins}>
             <Text style={st.insK}>{x.label}</Text>
             <Text style={st.insV}>{x.best}</Text>
-            <Text style={st.insR}>صدت في {x.rate}% من {x.trips} رحلات</Text>
+            <Text style={st.insR}>{tt("صدت في")} {x.rate}{tt("% من")} {x.trips} {tt("رحلات")}</Text>
           </View>
         ))
       ) : (
-        <Button title="اقرأ سجلك مع برو" kind="ghost" onPress={() => gate("insights")} />
+        <Button title={tt("اقرأ سجلك مع برو")} kind="ghost" onPress={() => gate("insights")} />
       )}
     </Card>
   );
@@ -238,12 +239,12 @@ const TripCard = memo(function TripCard({ t, onDelete, onShare }: { t: Trip; onD
         {c && <Text style={[st.badge, { color: scoreHex(c.score), borderColor: scoreHex(c.score) }]}>{c.score}</Text>}
       </View>
       <P>
-        {t.fish ? `${fishName(t.fish)} × ${t.count}` : "لم أصطد شيئا"} · {t.lure} · {t.color}
+        {t.fish ? `${fishName(t.fish)} × ${t.count}` : tt("لم أصطد شيئا")} · {label(t.lure)} · {label(t.color)}
       </P>
       {!!t.note && <P mute>{t.note}</P>}
       {c && (
         <P mute>
-          {c.tideState} · ريح {c.wind != null ? Math.round(c.wind) : "—"} كم/س · موج {c.wave != null ? c.wave.toFixed(1) : "—"} م · {c.moon}
+          {c.tideState} {tt("· ريح")} {c.wind != null ? Math.round(c.wind) : "—"} {tt("كم/س · موج")} {c.wave != null ? c.wave.toFixed(1) : "—"} {tt("م ·")} {c.moon}
         </P>
       )}
       {t.photos.length > 0 && (
@@ -252,8 +253,8 @@ const TripCard = memo(function TripCard({ t, onDelete, onShare }: { t: Trip; onD
         </ScrollView>
       )}
       <View style={[st.row, { justifyContent: "space-between", marginTop: 4 }]}>
-        <Pressable onPress={onShare} accessibilityRole="button"><Text style={st.share}>شارك صورة الصيدة</Text></Pressable>
-        <Pressable onPress={onDelete} accessibilityRole="button"><Text style={st.del}>حذف</Text></Pressable>
+        <Pressable onPress={onShare} accessibilityRole="button"><Text style={st.share}>{tt("شارك صورة الصيدة")}</Text></Pressable>
+        <Pressable onPress={onDelete} accessibilityRole="button"><Text style={st.del}>{tt("حذف")}</Text></Pressable>
       </View>
     </Card>
   );
@@ -261,7 +262,7 @@ const TripCard = memo(function TripCard({ t, onDelete, onShare }: { t: Trip; onD
 
 const st = StyleSheet.create({
   row: { flexDirection: "row", gap: 8, alignItems: "center" },
-  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, minHeight: 64, textAlign: "right" },
+  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, minHeight: 64, textAlign: IS_RTL ? "right" : "left" },
   opt: { borderWidth: 1, borderColor: C.line, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, backgroundColor: C.bg },
   optOn: { backgroundColor: C.accent, borderColor: C.accent },
   optT: { color: C.text, fontFamily: F.semi, fontSize: 13 },

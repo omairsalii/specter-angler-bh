@@ -2,6 +2,7 @@
 import { kmBetween, type LatLng } from "./geo";
 import { bearing, toNm } from "./nav";
 import type { Leg, Pt } from "./plan";
+import { tt } from "../i18n";
 
 /** Add a fix only when it moved far enough, so the track stays small. */
 export function addFix(track: LatLng[], p: LatLng, minMeters = 15): LatLng[] {
@@ -44,9 +45,9 @@ export function backLegs(track: LatLng[], from: LatLng, maxPts = 30): Leg[] {
   // Skip waypoints already behind us (closer to us than to the next one along the way).
   while (pts.length > 1 && kmBetween(from, pts[1]) < kmBetween(pts[0], pts[1])) pts.shift();
   const legs: Leg[] = [];
-  let prev: Pt = { ...from, name: "موقعي" };
+  let prev: Pt = { ...from, name: tt("موقعي") };
   pts.forEach((p, i) => {
-    const to: Pt = { ...p, name: i === pts.length - 1 ? "نقطة البداية" : `نقطة ${i + 1} من المسار` };
+    const to: Pt = { ...p, name: i === pts.length - 1 ? tt("نقطة البداية") : tt("نقطة {0} من المسار", i + 1) };
     const km = kmBetween(prev, to);
     if (km * 1000 < 20 && i < pts.length - 1) return;
     legs.push({ mode: "sea", from: prev, to, km, nm: toNm(km), deg: bearing(prev, to) });

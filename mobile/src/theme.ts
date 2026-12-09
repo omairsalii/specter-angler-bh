@@ -2,6 +2,7 @@
 // and deep teal. The palette is chosen once when the app opens (auto follows the clock), because
 // styles are built when the screens load; changing it in settings restarts the app.
 import { getSync, setSync } from "./lib/kv";
+import { IS_AR } from "./i18n";
 
 export type ThemeMode = "auto" | "day" | "night";
 
@@ -65,9 +66,11 @@ export const IS_DAY = MODE === "day" || (MODE === "auto" && h >= 6 && h < 18);
 export const C = IS_DAY ? DAY : NIGHT;
 
 /** Font families, loaded in the root layout. */
+// El Messiri for Arabic headings; its Latin letters are hard to read (I looks like l), so English
+// headings use the Kufi family's Latin.
 export const F = {
-  display: "ElMessiri_700Bold",
-  displayMed: "ElMessiri_500Medium",
+  display: IS_AR ? "ElMessiri_700Bold" : "NotoKufiArabic_700Bold",
+  displayMed: IS_AR ? "ElMessiri_500Medium" : "NotoKufiArabic_600SemiBold",
   reg: "NotoKufiArabic_400Regular",
   med: "NotoKufiArabic_500Medium",
   semi: "NotoKufiArabic_600SemiBold",

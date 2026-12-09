@@ -36,7 +36,7 @@
         "expo-localization",
         {
           "supportsRTL": true,
-          "forcesRTL": true
+          "forcesRTL": false
         }
       ],
       "expo-secure-store",
@@ -88,7 +88,7 @@
     ],
     "extra": {
       "supportsRTL": true,
-      "forcesRTL": true,
+      "forcesRTL": false,
       "eas": {
         "projectId": "bd828bc0-3e9a-4c3f-af6b-e7e4f7a89575"
       }

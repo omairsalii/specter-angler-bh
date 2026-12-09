@@ -14,6 +14,7 @@ import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { currentHour } from "../useConditions";
 import { useMyLocation } from "../map/useMyLocation";
+import { IS_RTL, tt } from "../../i18n";
 
 const SOURCE = { proxyUrl: CONDITIONS_PROXY, apiKey: SUPABASE_PUBLISHABLE_KEY };
 
@@ -75,8 +76,8 @@ export function SpotsScreen() {
 
   const add = async () => {
     const c = parseCoords(coords);
-    if (!name.trim()) return setErr("اكتب اسما للنقطة");
-    if (!c) return setErr("اكتب الإحداثيات هكذا: 26.21, 50.58");
+    if (!name.trim()) return setErr(tt("اكتب اسما للنقطة"));
+    if (!c) return setErr(tt("اكتب الإحداثيات هكذا: 26.21, 50.58"));
     setErr("");
     const s = await spotsStore.add({ name: name.trim(), ...c });
     setName("");
@@ -92,16 +93,16 @@ export function SpotsScreen() {
       await reloadSpots();
     };
     if (Platform.OS === "web") return void go();
-    Alert.alert("حذف النقطة", `هل تحذف «${n}»؟`, [
-      { text: "إلغاء", style: "cancel" },
-      { text: "حذف", style: "destructive", onPress: go },
+    Alert.alert(tt("حذف النقطة"), tt("هل تحذف «{0}»؟", n), [
+      { text: tt("إلغاء"), style: "cancel" },
+      { text: tt("حذف"), style: "destructive", onPress: go },
     ]);
   };
 
   const doImport = async () => {
     try {
       const list = parseBackup(importText);
-      if (!list.length) return setMsg("لم نجد نقاطا في النص. الصق محتوى ملف النسخة أو ملف GPX.");
+      if (!list.length) return setMsg(tt("لم نجد نقاطا في النص. الصق محتوى ملف النسخة أو ملف GPX."));
       const have = new Set(spots.map((s) => `${s.lat.toFixed(5)},${s.lng.toFixed(5)}`));
       let n = 0;
       for (const p of list) {
@@ -111,9 +112,9 @@ export function SpotsScreen() {
       }
       await reloadSpots();
       setImportText("");
-      setMsg(n ? `أضفنا ${n} نقاط.` : "كل هذه النقاط موجودة عندك.");
+      setMsg(n ? tt("أضفنا {0} نقاط.", n) : tt("كل هذه النقاط موجودة عندك."));
     } catch {
-      setMsg("النص غير صالح. الصق محتوى الملف كما هو.");
+      setMsg(tt("النص غير صالح. الصق محتوى الملف كما هو."));
     }
   };
 
@@ -126,18 +127,18 @@ export function SpotsScreen() {
     <Screen underHeader>
       {near && (
         <Card style={{ borderColor: C.accent }}>
-          <Text style={st.k}>الأفضل قريبا منك الآن</Text>
+          <Text style={st.k}>{tt("الأفضل قريبا منك الآن")}</Text>
           <Text style={st.big}>{near.s.name}</Text>
           <Text style={st.mute}>
-            التقييم {scores[near.s.id]} · على بعد {fmtDistance(near.km)}
+            {tt("التقييم")} {scores[near.s.id]} {tt("· على بعد")} {fmtDistance(near.km)}
           </Text>
-          <Button title="اعرض التقييم" onPress={() => open(near.s)} />
+          <Button title={tt("اعرض التقييم")} onPress={() => open(near.s)} />
         </Card>
       )}
 
-      <H2>نقاطي مرتبة حسب الأفضل الآن</H2>
-      {spots.length === 0 && <P mute>لا توجد نقاط بعد. اضغط على الخريطة لتحفظ أول نقطة، أو أضفها بالإحداثيات.</P>}
-      {loading && spots.length > 0 && <P mute>أقيم نقاطك...</P>}
+      <H2>{tt("نقاطي مرتبة حسب الأفضل الآن")}</H2>
+      {spots.length === 0 && <P mute>{tt("لا توجد نقاط بعد. اضغط على الخريطة لتحفظ أول نقطة، أو أضفها بالإحداثيات.")}</P>}
+      {loading && spots.length > 0 && <P mute>{tt("أقيم نقاطك...")}</P>}
       {ranked.map((s) => (
         <Pressable key={s.id} style={st.item} onPress={() => open(s)} accessibilityRole="button">
           <View style={[st.score, { backgroundColor: scores[s.id] != null ? scoreHex(scores[s.id]) : C.cardHi }]}>
@@ -151,44 +152,44 @@ export function SpotsScreen() {
             </Text>
           </View>
           <Pressable onPress={() => remove(s.id, s.name)} accessibilityRole="button" hitSlop={10}>
-            <Text style={st.del}>حذف</Text>
+            <Text style={st.del}>{tt("حذف")}</Text>
           </Pressable>
         </Pressable>
       ))}
 
       <Pressable onPress={() => setShowAdd((v) => !v)} accessibilityRole="button">
-        <Text style={st.link}>{showAdd ? "إخفاء" : "أضف نقطة بالإحداثيات"}</Text>
+        <Text style={st.link}>{showAdd ? tt("إخفاء") : tt("أضف نقطة بالإحداثيات")}</Text>
       </Pressable>
       {showAdd && (
         <Card>
-          <TextInput style={st.in} placeholder="اسم النقطة" placeholderTextColor={C.mute} value={name} onChangeText={setName} />
-          <TextInput style={st.in} placeholder="الإحداثيات (العرض ثم الطول)" placeholderTextColor={C.mute} value={coords} onChangeText={setCoords} keyboardType="numbers-and-punctuation" />
+          <TextInput style={st.in} placeholder={tt("اسم النقطة")} placeholderTextColor={C.mute} value={name} onChangeText={setName} />
+          <TextInput style={st.in} placeholder={tt("الإحداثيات (العرض ثم الطول)")} placeholderTextColor={C.mute} value={coords} onChangeText={setCoords} keyboardType="numbers-and-punctuation" />
           {!!err && <Text style={{ color: C.bad, textAlign: "left", fontFamily: F.reg }}>{err}</Text>}
-          <Button title="أضف نقطتي" onPress={add} />
+          <Button title={tt("أضف نقطتي")} onPress={add} />
         </Card>
       )}
 
       <Card>
-        <H2>نسخة من نقاطي</H2>
-        <P mute>دون حساب: احفظ نقاطك في ملف عندك (واتساب، الملفات، درايف). ملف GPX يفتح في Google Earth وأجهزة الملاحة.</P>
+        <H2>{tt("نسخة من نقاطي")}</H2>
+        <P mute>{tt("دون حساب: احفظ نقاطك في ملف عندك (واتساب، الملفات، درايف). ملف GPX يفتح في Google Earth وأجهزة الملاحة.")}</P>
         <View style={{ flexDirection: "row", gap: 8 }}>
           <View style={{ flex: 1 }}>
-            <Button title="ملف النسخة" kind="ghost" onPress={() => shareTextFile("my-spots.json", spotsJson(spots), "application/json").catch(() => {})} />
+            <Button title={tt("ملف النسخة")} kind="ghost" onPress={() => shareTextFile("my-spots.json", spotsJson(spots), "application/json").catch(() => {})} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button title="ملف GPX" kind="ghost" onPress={() => shareTextFile("my-spots.gpx", spotsGpx(spots), "application/gpx+xml").catch(() => {})} />
+            <Button title={tt("ملف GPX")} kind="ghost" onPress={() => shareTextFile("my-spots.gpx", spotsGpx(spots), "application/gpx+xml").catch(() => {})} />
           </View>
         </View>
-        <Text style={st.k}>استرجاع</Text>
+        <Text style={st.k}>{tt("استرجاع")}</Text>
         <TextInput
           style={[st.in, { minHeight: 70, textAlignVertical: "top" }]}
-          placeholder="الصق هنا محتوى ملف النسخة أو ملف GPX"
+          placeholder={tt("الصق هنا محتوى ملف النسخة أو ملف GPX")}
           placeholderTextColor={C.mute}
           value={importText}
           onChangeText={setImportText}
           multiline
         />
-        <Button title="استرجع النقاط" onPress={doImport} />
+        <Button title={tt("استرجع النقاط")} onPress={doImport} />
         {!!msg && <P mute>{msg}</P>}
       </Card>
     </Screen>
@@ -196,7 +197,7 @@ export function SpotsScreen() {
 }
 
 const st = StyleSheet.create({
-  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, textAlign: "right" },
+  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, textAlign: IS_RTL ? "right" : "left" },
   item: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 12 },
   score: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
   scoreT: { color: "#06121a", fontFamily: F.bold, fontSize: 16 },

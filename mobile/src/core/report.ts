@@ -2,6 +2,7 @@
 import { kmBetween, type LatLng } from "./geo";
 import { toNm, fmtDistance, fmtDuration } from "./nav";
 import { trackKm } from "./track";
+import { LOCALE, tt } from "../i18n";
 
 export type ReportTrack = { name: string; startedAt: number; endedAt?: number; maxKn?: number; points: LatLng[] };
 export type ReportCatch = { at: number; fish: string; count: number; lure: string };
@@ -38,21 +39,21 @@ export function tripReport(t: ReportTrack, log: ReportCatch[]): Report {
   };
 }
 
-const D = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { weekday: "long", day: "numeric", month: "long" });
+const D = new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long" });
 
 export function reportText(t: ReportTrack, r: Report, fishName: (id: string) => string): string {
   const lines = [
-    `تقرير رحلة: ${t.name}`,
+    tt("تقرير رحلة: {0}", t.name),
     D.format(new Date(t.startedAt)),
-    `المدة: ${fmtDuration(r.mins)}`,
-    `المسافة: ${fmtDistance(r.km)} (${r.nm.toFixed(1)} ميل بحري)`,
-    `أبعد نقطة عن البداية: ${fmtDistance(r.farKm)}`,
+    tt("المدة: {0}", fmtDuration(r.mins)),
+    tt("المسافة: {0} ({1} ميل بحري)", fmtDistance(r.km), r.nm.toFixed(1)),
+    tt("أبعد نقطة عن البداية: {0}", fmtDistance(r.farKm)),
   ];
-  if (r.avgKn != null) lines.push(`متوسط السرعة: ${r.avgKn} عقدة${r.maxKn != null ? `، وأعلاها ${r.maxKn}` : ""}`);
+  if (r.avgKn != null) lines.push(tt("متوسط السرعة: {0} عقدة{1}", r.avgKn, r.maxKn != null ? tt("، وأعلاها {0}", r.maxKn) : ""));
   lines.push(
     r.caught
-      ? `الصيد: ${r.catches.filter((c) => c.fish).map((c) => `${fishName(c.fish)} × ${c.count}`).join("، ")}`
-      : "الصيد: لم يسجل صيد في هذه الرحلة",
+      ? tt("الصيد: {0}", r.catches.filter((c) => c.fish).map((c) => `${fishName(c.fish)} × ${c.count}`).join(tt("، ")))
+      : tt("الصيد: لم يسجل صيد في هذه الرحلة"),
   );
   return lines.join("\n");
 }

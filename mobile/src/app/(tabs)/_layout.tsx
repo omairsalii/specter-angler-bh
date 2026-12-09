@@ -4,6 +4,7 @@ import type { ColorValue } from "react-native";
 import { IconLog, IconMap, IconMore, IconNow, IconTide } from "../../components/icons";
 import { usePlace } from "../../features/place";
 import { C, F } from "../../theme";
+import { tt } from "../../i18n";
 
 type IconProps = { color: ColorValue };
 
@@ -21,11 +22,11 @@ export default function TabsLayout() {
         tabBarItemStyle: { height: 58 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: "الآن", tabBarIcon: (p: IconProps) => <IconNow color={p.color} /> }} />
-      <Tabs.Screen name="map" options={{ title: "الخريطة", tabBarIcon: (p: IconProps) => <IconMap color={p.color} /> }} />
-      <Tabs.Screen name="tide" options={{ title: "المد", tabBarIcon: (p: IconProps) => <IconTide color={p.color} /> }} />
-      <Tabs.Screen name="log" options={{ title: "سجلي", tabBarIcon: (p: IconProps) => <IconLog color={p.color} /> }} />
-      <Tabs.Screen name="more" options={{ title: "المزيد", tabBarIcon: (p: IconProps) => <IconMore color={p.color} /> }} />
+      <Tabs.Screen name="index" options={{ title: tt("الآن"), tabBarIcon: (p: IconProps) => <IconNow color={p.color} /> }} />
+      <Tabs.Screen name="map" options={{ title: tt("الخريطة"), tabBarIcon: (p: IconProps) => <IconMap color={p.color} /> }} />
+      <Tabs.Screen name="tide" options={{ title: tt("المد"), tabBarIcon: (p: IconProps) => <IconTide color={p.color} /> }} />
+      <Tabs.Screen name="log" options={{ title: tt("سجلي"), tabBarIcon: (p: IconProps) => <IconLog color={p.color} /> }} />
+      <Tabs.Screen name="more" options={{ title: tt("المزيد"), tabBarIcon: (p: IconProps) => <IconMore color={p.color} /> }} />
     </Tabs>
   );
 }

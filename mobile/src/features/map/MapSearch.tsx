@@ -7,6 +7,7 @@ import type { LatLng } from "../../core/geo";
 import type { Spot } from "../../lib/local";
 import { tap } from "../../components/ui";
 import { C, F } from "../../theme";
+import { IS_RTL, tt } from "../../i18n";
 
 // Coastal names bundled from OpenStreetMap: instant and offline. Loaded on first search.
 let ROWS: PlaceRow[] | null = null;
@@ -91,7 +92,7 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
           value={q}
           onChangeText={(t) => { setQ(t); setOpen(true); }}
           onFocus={() => setOpen(true)}
-          placeholder="ابحث عن مكان أو نقطة أو إحداثيات"
+          placeholder={tt("ابحث عن مكان أو نقطة أو إحداثيات")}
           placeholderTextColor={C.mute}
           returnKeyType="search"
           onSubmitEditing={() => {
@@ -105,23 +106,23 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
                 .finally(() => setBusy(false));
               return;
             }
-            const first = coords ? { name: fmtDM(coords), sub: "إحداثيات", ...coords, kind: "coords" as const } : mine[0] ? { name: mine[0].name, sub: "نقطتي", lat: mine[0].lat, lng: mine[0].lng, kind: "spot" as const, spotId: mine[0].id } : local[0] ?? places[0];
+            const first = coords ? { name: fmtDM(coords), sub: tt("إحداثيات"), ...coords, kind: "coords" as const } : mine[0] ? { name: mine[0].name, sub: tt("نقطتي"), lat: mine[0].lat, lng: mine[0].lng, kind: "spot" as const, spotId: mine[0].id } : local[0] ?? places[0];
             if (first) pick(first);
           }}
-          accessibilityLabel="بحث في الخريطة"
+          accessibilityLabel={tt("بحث في الخريطة")}
         />
         {busy && <ActivityIndicator size="small" color={C.accent as string} />}
         {q.length > 0 && (
-          <Pressable onPress={clear} hitSlop={10} accessibilityRole="button" accessibilityLabel="مسح">
+          <Pressable onPress={clear} hitSlop={10} accessibilityRole="button" accessibilityLabel={tt("مسح")}>
             <Text style={st.x}>×</Text>
           </Pressable>
         )}
       </View>
       {showList && (
         <ScrollView style={st.list} keyboardShouldPersistTaps="handled">
-          {coords && <Row t={fmtDM(coords)} s="انتقل إلى هذه الإحداثيات" on={() => pick({ name: fmtDM(coords), sub: "إحداثيات", ...coords, kind: "coords" })} />}
+          {coords && <Row t={fmtDM(coords)} s={tt("انتقل إلى هذه الإحداثيات")} on={() => pick({ name: fmtDM(coords), sub: tt("إحداثيات"), ...coords, kind: "coords" })} />}
           {mine.map((s) => (
-            <Row key={s.id} t={s.name} s="من نقاطي" gold on={() => pick({ name: s.name, sub: "نقطتي", lat: s.lat, lng: s.lng, kind: "spot", spotId: s.id })} />
+            <Row key={s.id} t={s.name} s={tt("من نقاطي")} gold on={() => pick({ name: s.name, sub: tt("نقطتي"), lat: s.lat, lng: s.lng, kind: "spot", spotId: s.id })} />
           ))}
           {local.map((h, i) => (
             <Row key={`l${h.name}${i}`} t={h.name} s={h.sub} on={() => pick(h)} />
@@ -130,9 +131,9 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
             <Row key={`${h.name}${i}`} t={h.name} s={h.sub} on={() => pick(h)} />
           ))}
           {!busy && !coords && !mine.length && !local.length && !places.length && q.trim().length >= 2 && (
-            <Text style={st.empty}>{err ? "خدمة البحث بطيئة الآن. اضغط زر البحث في لوحة المفاتيح لأجرب خدمة أخرى، أو اكتب الإحداثيات." : "لا نتائج. جرب اسما آخر أو بالإنجليزية."}</Text>
+            <Text style={st.empty}>{err ? tt("خدمة البحث بطيئة الآن. اضغط زر البحث في لوحة المفاتيح لأجرب خدمة أخرى، أو اكتب الإحداثيات.") : tt("لا نتائج. جرب اسما آخر أو بالإنجليزية.")}</Text>
           )}
-          <Text style={st.credit}>الأماكن من OpenStreetMap</Text>
+          <Text style={st.credit}>{tt("الأماكن من OpenStreetMap")}</Text>
         </ScrollView>
       )}
     </View>
@@ -148,7 +149,7 @@ const Row = ({ t, s, on, gold }: { t: string; s: string; on: () => void; gold?: 
 
 const st = StyleSheet.create({
   bar: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, height: 46 },
-  in: { flex: 1, color: C.text, fontFamily: F.reg, fontSize: 15, textAlign: "right", paddingVertical: 0 },
+  in: { flex: 1, color: C.text, fontFamily: F.reg, fontSize: 15, textAlign: IS_RTL ? "right" : "left", paddingVertical: 0 },
   x: { color: C.mute, fontSize: 22, lineHeight: 24, paddingHorizontal: 2 },
   list: { marginTop: 6, maxHeight: 320, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 18 },
   row: { paddingVertical: 10, paddingHorizontal: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line },

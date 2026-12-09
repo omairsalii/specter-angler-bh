@@ -1,4 +1,5 @@
 // Solunar periods: moon transits = major (±1 h), moonrise / moonset = minor (±30 min)
+import { tt } from "../i18n";
 const rad = Math.PI / 180, e = rad * 23.4397, DAY = 864e5;
 const toDays = (t: number) => t / DAY - 0.5 + 2440588 - 2451545;
 
@@ -6,10 +7,10 @@ export type SolunarType = "upper" | "lower" | "rise" | "set";
 export type SolunarPeriod = { major: boolean; type: SolunarType; center: Date; start: Date; end: Date };
 
 export const SOLUNAR_NAME: Record<SolunarType, string> = {
-  upper: "القمر فوق الرأس",
-  lower: "القمر تحت القدم",
-  rise: "شروق القمر",
-  set: "غروب القمر",
+  upper: tt("القمر فوق الرأس"),
+  lower: tt("القمر تحت القدم"),
+  rise: tt("شروق القمر"),
+  set: tt("غروب القمر"),
 };
 
 function moonAt(t: number, lat: number, lng: number) {

@@ -9,6 +9,7 @@ import { supabase } from "../../lib/supabase";
 import { syncSpots } from "../../lib/sync";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
+import { IS_RTL, tt } from "../../i18n";
 
 // Optional account. The app is fully usable without it.
 export function AccountScreen() {
@@ -41,9 +42,9 @@ export function AccountScreen() {
     try {
       const r = await syncSpots();
       await reloadSpots();
-      setMsg(r.up || r.down ? `تمت المزامنة: رفعنا ${r.up} وأضفنا ${r.down} نقاط.` : "نقاطك متزامنة.");
+      setMsg(r.up || r.down ? tt("تمت المزامنة: رفعنا {0} وأضفنا {1} نقاط.", r.up, r.down) : tt("نقاطك متزامنة."));
     } catch {
-      setMsg("تعذرت المزامنة. تأكد من الإنترنت.");
+      setMsg(tt("تعذرت المزامنة. تأكد من الإنترنت."));
     }
     setBusy(false);
   };
@@ -55,23 +56,23 @@ export function AccountScreen() {
 
   const sendCode = async () => {
     const e = email.trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(e)) return setMsg("اكتب بريدا صحيحا.");
+    if (!/^\S+@\S+\.\S+$/.test(e)) return setMsg(tt("اكتب بريدا صحيحا."));
     setBusy(true);
     const { error } = await supabase.auth.signInWithOtp({
       email: e,
       options: { shouldCreateUser: true, emailRedirectTo: Linking.createURL("/account") },
     });
     setBusy(false);
-    if (error) return setMsg("تعذر إرسال الرمز. حاول بعد قليل.");
+    if (error) return setMsg(tt("تعذر إرسال الرمز. حاول بعد قليل."));
     setStep("code");
-    setMsg("أرسلنا رسالة إلى بريدك: افتحها من هذا الجوال واضغط الرابط، أو اكتب الرمز إن وجدته فيها.");
+    setMsg(tt("أرسلنا رسالة إلى بريدك: افتحها من هذا الجوال واضغط الرابط، أو اكتب الرمز إن وجدته فيها."));
   };
 
   const verify = async () => {
     setBusy(true);
     const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: "email" });
     setBusy(false);
-    if (error) return setMsg("الرمز غير صحيح أو انتهت صلاحيته.");
+    if (error) return setMsg(tt("الرمز غير صحيح أو انتهت صلاحيته."));
     setMsg("");
   };
 
@@ -82,7 +83,7 @@ export function AccountScreen() {
       });
       if (!cred.identityToken) return;
       const { error } = await supabase.auth.signInWithIdToken({ provider: "apple", token: cred.identityToken });
-      if (error) setMsg("تعذر الدخول بحساب أبل.");
+      if (error) setMsg(tt("تعذر الدخول بحساب أبل."));
     } catch {
       /* cancelled */
     }
@@ -92,12 +93,12 @@ export function AccountScreen() {
     const go = async () => {
       await supabase.rpc("delete_my_account");
       await supabase.auth.signOut();
-      setMsg("حذفنا حسابك ونسختك السحابية. نقاطك على هذا الجوال باقية.");
+      setMsg(tt("حذفنا حسابك ونسختك السحابية. نقاطك على هذا الجوال باقية."));
     };
     if (Platform.OS === "web") return void go();
-    Alert.alert("حذف الحساب", "يحذف حسابك ونسختك السحابية نهائيا. نقاطك على هذا الجوال تبقى. هل أنت متأكد؟", [
-      { text: "إلغاء", style: "cancel" },
-      { text: "حذف", style: "destructive", onPress: go },
+    Alert.alert(tt("حذف الحساب"), tt("يحذف حسابك ونسختك السحابية نهائيا. نقاطك على هذا الجوال تبقى. هل أنت متأكد؟"), [
+      { text: tt("إلغاء"), style: "cancel" },
+      { text: tt("حذف"), style: "destructive", onPress: go },
     ]);
   };
 
@@ -105,15 +106,15 @@ export function AccountScreen() {
     return (
       <Screen underHeader>
         <Card>
-          <H2>أنت مسجل</H2>
-          <P>{session.user.email ?? "حساب أبل"}</P>
-          <P mute>نقاطك تنسخ إلى حسابك تلقائيا، وتعود إليك إن غيرت جوالك.</P>
-          <Button title={busy ? "أزامن..." : "زامن الآن"} onPress={sync} />
+          <H2>{tt("أنت مسجل")}</H2>
+          <P>{session.user.email ?? tt("حساب أبل")}</P>
+          <P mute>{tt("نقاطك تنسخ إلى حسابك تلقائيا، وتعود إليك إن غيرت جوالك.")}</P>
+          <Button title={busy ? tt("أزامن...") : tt("زامن الآن")} onPress={sync} />
           {!!msg && <P mute>{msg}</P>}
         </Card>
-        <Button title="تسجيل الخروج" kind="ghost" onPress={() => supabase.auth.signOut()} />
+        <Button title={tt("تسجيل الخروج")} kind="ghost" onPress={() => supabase.auth.signOut()} />
         <Pressable onPress={deleteAccount} accessibilityRole="button">
-          <Text style={st.del}>حذف حسابي نهائيا</Text>
+          <Text style={st.del}>{tt("حذف حسابي نهائيا")}</Text>
         </Pressable>
       </Screen>
     );
@@ -122,12 +123,12 @@ export function AccountScreen() {
   return (
     <Screen underHeader>
       <Card>
-        <H2>التطبيق يعمل كاملا دون حساب</H2>
-        <P>نقاطك وسجلك محفوظة على جهازك. الحساب اختياري، وفائدته:</P>
-        <P>• نسخة احتياطية تلقائية، فلا تضيع نقاطك إن ضاع جوالك.</P>
-        <P>• مزامنة بين جوالك وجهازك اللوحي.</P>
-        <P>• نقل اشتراكك بين آيفون وأندرويد.</P>
-        <P mute>نقاطك تبقى خاصة بك، ولا يراها أحد.</P>
+        <H2>{tt("التطبيق يعمل كاملا دون حساب")}</H2>
+        <P>{tt("نقاطك وسجلك محفوظة على جهازك. الحساب اختياري، وفائدته:")}</P>
+        <P>{tt("• نسخة احتياطية تلقائية، فلا تضيع نقاطك إن ضاع جوالك.")}</P>
+        <P>{tt("• مزامنة بين جوالك وجهازك اللوحي.")}</P>
+        <P>{tt("• نقل اشتراكك بين آيفون وأندرويد.")}</P>
+        <P mute>{tt("نقاطك تبقى خاصة بك، ولا يراها أحد.")}</P>
       </Card>
 
       {AUTH.apple && Platform.OS === "ios" && (
@@ -142,12 +143,12 @@ export function AccountScreen() {
 
       {AUTH.email && (
         <Card>
-          <H2>الدخول عبر بريدك</H2>
+          <H2>{tt("الدخول عبر بريدك")}</H2>
           {step === "email" ? (
             <>
               <TextInput
                 style={st.in}
-                placeholder="بريدك الإلكتروني"
+                placeholder={tt("بريدك الإلكتروني")}
                 placeholderTextColor={C.mute}
                 autoCapitalize="none"
                 keyboardType="email-address"
@@ -155,13 +156,13 @@ export function AccountScreen() {
                 value={email}
                 onChangeText={setEmail}
               />
-              <Button title={busy ? "أرسل..." : "أرسل رابط الدخول"} onPress={sendCode} />
+              <Button title={busy ? tt("أرسل...") : tt("أرسل رابط الدخول")} onPress={sendCode} />
             </>
           ) : (
             <>
               <TextInput
                 style={[st.in, { letterSpacing: 6, textAlign: "center" }]}
-                placeholder="الرمز"
+                placeholder={tt("الرمز")}
                 placeholderTextColor={C.mute}
                 keyboardType="number-pad"
                 autoComplete="one-time-code"
@@ -169,9 +170,9 @@ export function AccountScreen() {
                 value={code}
                 onChangeText={setCode}
               />
-              <Button title={busy ? "أتحقق..." : "دخول"} onPress={verify} />
+              <Button title={busy ? tt("أتحقق...") : tt("دخول")} onPress={verify} />
               <Pressable onPress={() => setStep("email")} accessibilityRole="button">
-                <Text style={st.link}>غير البريد</Text>
+                <Text style={st.link}>{tt("غير البريد")}</Text>
               </Pressable>
             </>
           )}
@@ -184,7 +185,7 @@ export function AccountScreen() {
 }
 
 const st = StyleSheet.create({
-  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, textAlign: "right" },
+  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 15, textAlign: IS_RTL ? "right" : "left" },
   link: { color: C.accent, fontFamily: F.semi, fontSize: 14, textAlign: "left" },
   del: { color: C.bad, fontFamily: F.semi, fontSize: 14, textAlign: "center", marginTop: 8 },
 });

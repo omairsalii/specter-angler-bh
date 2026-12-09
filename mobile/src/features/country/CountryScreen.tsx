@@ -6,6 +6,7 @@ import { COUNTRIES, REGIONS } from "../../core/countries";
 import { fold } from "../../core/search";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
+import { IS_RTL, tt } from "../../i18n";
 
 export function CountryScreen() {
   const { country, setCountry } = usePlace();
@@ -17,8 +18,8 @@ export function CountryScreen() {
   }, [q]);
   return (
     <Screen underHeader>
-      <P mute>اختر دولتك لتفتح الخريطة والتقييم على سواحلها. نقاطك المحفوظة تبقى كما هي في أي دولة.</P>
-      <TextInput style={st.in} value={q} onChangeText={setQ} placeholder="ابحث عن دولة" placeholderTextColor={C.mute} accessibilityLabel="بحث عن دولة" />
+      <P mute>{tt("اختر دولتك لتفتح الخريطة والتقييم على سواحلها. نقاطك المحفوظة تبقى كما هي في أي دولة.")}</P>
+      <TextInput style={st.in} value={q} onChangeText={setQ} placeholder={tt("ابحث عن دولة")} placeholderTextColor={C.mute} accessibilityLabel={tt("بحث عن دولة")} />
       {groups.map(({ r, list }) => (
         <View key={r} style={{ gap: 8 }}>
           <Text style={st.region}>{r}</Text>
@@ -42,13 +43,13 @@ export function CountryScreen() {
           })}
         </View>
       ))}
-      {!groups.length && <P mute>لم أجد دولة بهذا الاسم. إن كانت دولتك غير موجودة، اختر الأقرب لك، والتطبيق يعمل في أي مكان تحدده على الخريطة.</P>}
+      {!groups.length && <P mute>{tt("لم أجد دولة بهذا الاسم. إن كانت دولتك غير موجودة، اختر الأقرب لك، والتطبيق يعمل في أي مكان تحدده على الخريطة.")}</P>}
     </Screen>
   );
 }
 
 const st = StyleSheet.create({
-  in: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, height: 46, color: C.text, fontFamily: F.reg, fontSize: 15, textAlign: "right" },
+  in: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, height: 46, color: C.text, fontFamily: F.reg, fontSize: 15, textAlign: IS_RTL ? "right" : "left" },
   region: { color: C.accent, fontFamily: F.semi, fontSize: 13, textAlign: "left", marginTop: 6 },
   row: { flexDirection: "row", alignItems: "center", backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14 },
   rowOn: { borderColor: C.accent },

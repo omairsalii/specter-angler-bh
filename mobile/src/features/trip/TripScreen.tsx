@@ -8,6 +8,7 @@ import { activeReminder, cancelReturnReminder, scheduleReturnReminder } from "..
 import { C, F } from "../../theme";
 import { CraftPicker } from "../now/SafetyCard";
 import { usePlace } from "../place";
+import { IS_RTL, tt } from "../../i18n";
 
 const HOURS = [2, 3, 4, 6, 8, 12];
 
@@ -16,7 +17,7 @@ function parseTarget(p: Record<string, string | string[] | undefined>) {
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
   const lat = Number(one(p.lat)), lng = Number(one(p.lng));
   if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
-  const name = (one(p.name) ?? "").slice(0, 60) || "النقطة المحددة";
+  const name = (one(p.name) ?? "").slice(0, 60) || tt("النقطة المحددة");
   return { lat, lng, name };
 }
 
@@ -55,7 +56,7 @@ export function TripScreen() {
     try {
       await Share.share({ message: text });
     } catch {
-      setMsg("تعذرت المشاركة هنا، انسخ النص الظاهر أدناه وأرسله.");
+      setMsg(tt("تعذرت المشاركة هنا، انسخ النص الظاهر أدناه وأرسله."));
     }
   };
 
@@ -65,16 +66,16 @@ export function TripScreen() {
       setReminder(back);
       setMsg("");
     } else {
-      setMsg(Platform.OS === "web" ? "التذكير يعمل في تطبيق الجوال فقط." : "اسمح بالإشعارات من إعدادات الجوال ليصلك التذكير.");
+      setMsg(Platform.OS === "web" ? tt("التذكير يعمل في تطبيق الجوال فقط.") : tt("اسمح بالإشعارات من إعدادات الجوال ليصلك التذكير."));
     }
   };
 
   return (
     <Screen underHeader>
-      <P mute>اكتب خطتك وأرسلها لأحد أهلك قبل أن تخرج، حتى يعرف أين أنت ومتى تعود.</P>
+      <P mute>{tt("اكتب خطتك وأرسلها لأحد أهلك قبل أن تخرج، حتى يعرف أين أنت ومتى تعود.")}</P>
 
       <Card>
-        <H2>الوجهة</H2>
+        <H2>{tt("الوجهة")}</H2>
         <Text style={st.v}>{to.name}</Text>
         <View style={st.chips}>
           {spots.slice(0, 8).map((s) => (
@@ -83,36 +84,36 @@ export function TripScreen() {
             </Pressable>
           ))}
         </View>
-        <Text style={st.k}>الوسيلة</Text>
+        <Text style={st.k}>{tt("الوسيلة")}</Text>
         <CraftPicker />
-        <Text style={st.k}>عدد الأشخاص</Text>
+        <Text style={st.k}>{tt("عدد الأشخاص")}</Text>
         <View style={st.stepper}>
-          <Pressable style={st.step} onPress={() => setPeople((n) => Math.max(1, n - 1))} accessibilityLabel="أقل"><Text style={st.stepT}>−</Text></Pressable>
+          <Pressable style={st.step} onPress={() => setPeople((n) => Math.max(1, n - 1))} accessibilityLabel={tt("أقل")}><Text style={st.stepT}>−</Text></Pressable>
           <Text style={st.num}>{people}</Text>
-          <Pressable style={st.step} onPress={() => setPeople((n) => Math.min(30, n + 1))} accessibilityLabel="أكثر"><Text style={st.stepT}>+</Text></Pressable>
+          <Pressable style={st.step} onPress={() => setPeople((n) => Math.min(30, n + 1))} accessibilityLabel={tt("أكثر")}><Text style={st.stepT}>+</Text></Pressable>
         </View>
-        <Text style={st.k}>أعود بعد</Text>
+        <Text style={st.k}>{tt("أعود بعد")}</Text>
         <View style={st.chips}>
           {HOURS.map((h) => (
             <Pressable key={h} style={[st.chip, h === hours && st.chipOn]} onPress={() => setHours(h)}>
-              <Text style={[st.chipT, h === hours && { color: C.onAccent }]}>{h} {h <= 10 ? "ساعات" : "ساعة"}</Text>
+              <Text style={[st.chipT, h === hours && { color: C.onAccent }]}>{h} {h <= 10 ? tt("ساعات") : tt("ساعة")}</Text>
             </Pressable>
           ))}
         </View>
-        <Text style={st.v}>موعد العودة: {fmtTime(back)}</Text>
-        <TextInput style={st.in} placeholder="ملاحظة (لون القارب، رقمه، رقم جوال آخر...)" placeholderTextColor={C.mute} value={note} onChangeText={setNote} maxLength={160} />
+        <Text style={st.v}>{tt("موعد العودة:")} {fmtTime(back)}</Text>
+        <TextInput style={st.in} placeholder={tt("ملاحظة (لون القارب، رقمه، رقم جوال آخر...)")} placeholderTextColor={C.mute} value={note} onChangeText={setNote} maxLength={160} />
       </Card>
 
-      <Button title="أرسل الخطة (واتساب)" onPress={share} />
-      <Button title={reminder ? `ذكرني عند ${fmtTime(back)} (يستبدل تذكير ${fmtTime(reminder)})` : `ذكرني عند موعد العودة ${fmtTime(back)}`} kind="ghost" onPress={remind} />
+      <Button title={tt("أرسل الخطة (واتساب)")} onPress={share} />
+      <Button title={reminder ? tt("ذكرني عند {0} (يستبدل تذكير {1})", fmtTime(back), fmtTime(reminder)) : tt("ذكرني عند موعد العودة {0}", fmtTime(back))} kind="ghost" onPress={remind} />
       {reminder && (
         <Pressable onPress={async () => { await cancelReturnReminder(); setReminder(null); }} accessibilityRole="button">
-          <Text style={st.link}>عدت بالسلامة: ألغ التذكير</Text>
+          <Text style={st.link}>{tt("عدت بالسلامة: ألغ التذكير")}</Text>
         </Pressable>
       )}
       {!!msg && <P mute>{msg}</P>}
       <Card>
-        <Text style={st.k}>نص الرسالة</Text>
+        <Text style={st.k}>{tt("نص الرسالة")}</Text>
         <Text selectable style={st.msg}>{text}</Text>
       </Card>
 
@@ -137,20 +138,20 @@ function RangeCard() {
 
   return (
     <Card>
-      <H2>مدى الوقود</H2>
-      <P mute>أدخل وقودك واستهلاك محركك. القيم المبدئية تقريبية فقط، واستعمل أرقام محركك.</P>
-      <Field label="الوقود في الخزان (لتر)" value={litres} onChange={setLitres} />
-      <Field label="الاستهلاك (لتر في الساعة)" value={lph} onChange={setLph} />
-      <Field label="السرعة (عقدة)" value={kn} onChange={setKn} />
+      <H2>{tt("مدى الوقود")}</H2>
+      <P mute>{tt("أدخل وقودك واستهلاك محركك. القيم المبدئية تقريبية فقط، واستعمل أرقام محركك.")}</P>
+      <Field label={tt("الوقود في الخزان (لتر)")} value={litres} onChange={setLitres} />
+      <Field label={tt("الاستهلاك (لتر في الساعة)")} value={lph} onChange={setLph} />
+      <Field label={tt("السرعة (عقدة)")} value={kn} onChange={setKn} />
       {r ? (
         <>
-          <Text style={st.big}>أبعد مسافة للذهاب: {r.outNm.toFixed(1)} ميل بحري ({r.outKm.toFixed(0)} كم)</Text>
+          <Text style={st.big}>{tt("أبعد مسافة للذهاب:")} {r.outNm.toFixed(1)} {tt("ميل بحري (")}{r.outKm.toFixed(0)} {tt("كم)")}</Text>
           <P mute>
-            قاعدة الأثلاث: ثلث الوقود للذهاب، وثلث للعودة، وثلث احتياط للريح والموج والطوارئ. الوقود يكفي نحو {r.hours.toFixed(1)} ساعة تشغيل ({r.totalNm.toFixed(0)} ميل بحري).
+            {tt("قاعدة الأثلاث: ثلث الوقود للذهاب، وثلث للعودة، وثلث احتياط للريح والموج والطوارئ. الوقود يكفي نحو")} {r.hours.toFixed(1)} {tt("ساعة تشغيل (")}{r.totalNm.toFixed(0)} {tt("ميل بحري).")}
           </P>
         </>
       ) : (
-        <P mute>أدخل أرقاما أكبر من صفر.</P>
+        <P mute>{tt("أدخل أرقاما أكبر من صفر.")}</P>
       )}
     </Card>
   );
@@ -174,7 +175,7 @@ const st = StyleSheet.create({
   step: { width: 40, height: 40, borderRadius: 20, backgroundColor: C.cardHi, alignItems: "center", justifyContent: "center" },
   stepT: { color: C.text, fontFamily: F.bold, fontSize: 22 },
   num: { color: C.text, fontFamily: F.bold, fontSize: 20, minWidth: 28, textAlign: "center" },
-  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 14, textAlign: "right", marginTop: 6 },
+  in: { backgroundColor: C.bg, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 14, textAlign: IS_RTL ? "right" : "left", marginTop: 6 },
   link: { color: C.accent, fontFamily: F.semi, fontSize: 14, textAlign: "left" },
   field: { flexDirection: "row", alignItems: "center", gap: 10 },
   fk: { color: C.text, fontFamily: F.reg, fontSize: 14, flex: 1, textAlign: "left" },

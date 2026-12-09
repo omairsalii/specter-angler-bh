@@ -9,6 +9,7 @@ import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { HeroScene, phaseAt } from "../scene/HeroScene";
 import { boatFor } from "../scene/boats";
+import { IS_AR, switchLang, tt } from "../../i18n";
 
 const CRAFTS: Craft[] = ["shore", "boat", "yacht", "jetski", "kayak"];
 
@@ -27,17 +28,25 @@ export function WelcomeScreen() {
         <View style={[st.logo, { paddingTop: insets.top + 36 }]}>
           <LogoMark size={84} />
         </View>
+        <Pressable
+          onPress={() => switchLang(IS_AR ? "en" : "ar")}
+          style={[st.lang, { top: insets.top + 12 }]}
+          accessibilityRole="button"
+          accessibilityLabel={IS_AR ? "Switch to English" : "التحويل إلى العربية"}
+        >
+          <Text style={st.langT}>{IS_AR ? "English" : "العربية"}</Text>
+        </Pressable>
       </HeroScene>
       <View style={st.body}>
         <Rise>
-          <Text style={st.h1}>أهلا بك على البحر</Text>
-          <Text style={st.p}>سؤالان فقط لنجهز لك التطبيق.</Text>
+          <Text style={st.h1}>{tt("أهلا بك على البحر")}</Text>
+          <Text style={st.p}>{tt("سؤالان فقط لنجهز لك التطبيق.")}</Text>
         </Rise>
 
         <Rise delay={120} style={{ gap: 10 }}>
-          <Text style={st.q}>أين تصطاد؟</Text>
+          <Text style={st.q}>{tt("أين تصطاد؟")}</Text>
           <View style={st.wrap}>
-            {COUNTRIES.filter((c) => c.region === "الخليج" || c.id === country.id).map((c) => {
+            {COUNTRIES.filter((c) => c.region === tt("الخليج") || c.id === country.id).map((c) => {
               const on = c.id === country.id;
               return (
                 <Pressable key={c.id} onPress={() => { tap(); setCountry(c.id); }} style={[st.chip, on && st.chipOn]} accessibilityState={{ selected: on }}>
@@ -46,14 +55,14 @@ export function WelcomeScreen() {
               );
             })}
             <Pressable onPress={() => { tap(); router.push("/country"); }} style={st.chip} accessibilityRole="button">
-              <Text style={st.chipT}>دولة أخرى…</Text>
+              <Text style={st.chipT}>{tt("دولة أخرى…")}</Text>
             </Pressable>
           </View>
-          <Text style={st.note}>سفينة بلدك على الشاشة: {boatFor(country.id).name}</Text>
+          <Text style={st.note}>{tt("سفينة بلدك على الشاشة:")} {boatFor(country.id).name}</Text>
         </Rise>
 
         <Rise delay={240} style={{ gap: 10 }}>
-          <Text style={st.q}>كيف تخرج غالبا؟</Text>
+          <Text style={st.q}>{tt("كيف تخرج غالبا؟")}</Text>
           <View style={st.wrap}>
             {CRAFTS.map((c) => {
               const on = c === craft;
@@ -67,8 +76,8 @@ export function WelcomeScreen() {
         </Rise>
 
         <Rise delay={360} style={{ gap: 8, marginTop: 8 }}>
-          <Button title="ابدأ" onPress={go} />
-          <Text style={[st.note, { textAlign: "center" }]}>لا حاجة لحساب. تقدر تغير هذا لاحقا من المزيد.</Text>
+          <Button title={tt("ابدأ")} onPress={go} />
+          <Text style={[st.note, { textAlign: "center" }]}>{tt("لا حاجة لحساب. تقدر تغير هذا لاحقا من المزيد.")}</Text>
         </Rise>
       </View>
     </ScrollView>
@@ -77,6 +86,8 @@ export function WelcomeScreen() {
 
 const st = StyleSheet.create({
   logo: { alignItems: "center" },
+  lang: { position: "absolute", end: 16, backgroundColor: "rgba(0,0,0,0.35)", borderRadius: 999, paddingHorizontal: 14, paddingVertical: 7 },
+  langT: { color: "#fff", fontFamily: F.semi, fontSize: 13 },
   body: { padding: 22, gap: 22 },
   h1: { color: C.text, fontFamily: F.display, fontSize: 30, lineHeight: 44, textAlign: "left" },
   p: { color: C.mute, fontFamily: F.reg, fontSize: 14, lineHeight: 24, textAlign: "left" },

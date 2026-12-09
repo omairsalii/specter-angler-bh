@@ -4,6 +4,7 @@ import { createTidePredictor } from "@neaps/tide-predictor";
 import mina from "../data/mina-salman.json";
 import { kmBetween, type LatLng } from "./geo";
 import type { FesGrid } from "./fesGrid";
+import { tt } from "../i18n";
 
 export type TideExtreme = { type: "high" | "low"; t: Date; h: number };
 
@@ -13,7 +14,7 @@ const minaPredictor = createTidePredictor(mina);
 
 export const MINA_SALMAN: TideStation = {
   id: "mina-salman",
-  name: "ميناء سلمان",
+  name: tt("ميناء سلمان"),
   lat: 26.233,
   lng: 50.6,
   covers: ({ lat, lng }) => lat >= 25.5 && lat <= 26.75 && lng >= 50.15 && lng <= 50.95,
@@ -101,7 +102,7 @@ export function ensureFes(): Promise<FesGrid[] | null> {
 }
 
 export const FES_ATTRIBUTION =
-  "المد خارج البحرين من نموذج FES2022 الذي أنتجته LEGOS وNOVELTIS وCLS بتمويل من CNES، ويوزعه AVISO+ (aviso.altimetry.fr). عدلناه بقص المناطق الساحلية وتقريب القيم.";
+  tt("المد خارج البحرين من نموذج FES2022 الذي أنتجته LEGOS وNOVELTIS وCLS بتمويل من CNES، ويوزعه AVISO+ (aviso.altimetry.fr). عدلناه بقص المناطق الساحلية وتقريب القيم.");
 
 // World packs, by tile: grid, or null when that tile has no coast / could not be fetched.
 const world = new Map<string, FesGrid | null>();
@@ -140,7 +141,7 @@ export function tideModelFor(p: LatLng): TideModel | null {
     let c: ReturnType<FesGrid["constituentsAt"]> = null;
     for (const g of fes ?? []) if ((c = g.constituentsAt(p.lat, p.lng))) break;
     if (!c) for (const g of world.values()) if (g && (c = g.constituentsAt(p.lat, p.lng))) break;
-    fesCache.set(key, c ? wrap(createTidePredictor(c), "model", "نموذج FES2022") : null);
+    fesCache.set(key, c ? wrap(createTidePredictor(c), "model", tt("نموذج FES2022")) : null);
   }
   return fesCache.get(key) ?? null;
 }

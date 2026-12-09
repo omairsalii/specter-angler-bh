@@ -1,5 +1,6 @@
 // Map search: coordinates typed by hand, and place results from Photon (OpenStreetMap data).
 import type { LatLng } from "./geo";
+import { IS_AR, tt } from "../i18n";
 
 export type Hit = { name: string; sub: string; lat: number; lng: number; kind: "spot" | "coords" | "place" };
 
@@ -33,7 +34,7 @@ export function photonHits(json: { features?: PhotonFeature[] }): Hit[] {
     const p = f.properties;
     const name = p.name ?? p.street;
     if (!name) continue;
-    const sub = [p.city ?? p.district ?? p.county, p.state, p.country].filter((x, i, a) => x && x !== name && a.indexOf(x) === i).join("، ");
+    const sub = [p.city ?? p.district ?? p.county, p.state, p.country].filter((x, i, a) => x && x !== name && a.indexOf(x) === i).join(tt("، "));
     const key = `${name}|${sub}`;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -93,8 +94,8 @@ export function searchPlaces(rows: PlaceRow[], q: string, near?: LatLng, limit =
   scored.sort((a, b) => b.s - a.s || d(a.r) - d(b.r));
   const plain = (t: string) => t.replace(/[\u064B-\u0652]/g, "");
   return scored.slice(0, limit).map(({ r }) => ({
-    name: plain(r[0]) || r[1],
-    sub: [r[4], r[0] && r[1] && r[1] !== r[0] ? r[1] : ""].filter(Boolean).join(" · "),
+    name: IS_AR ? plain(r[0]) || r[1] : r[1] || plain(r[0]),
+    sub: [r[4] ? tt(r[4]) : "", r[0] && r[1] && r[1] !== r[0] ? (IS_AR ? r[1] : plain(r[0])) : ""].filter(Boolean).join(" · "),
     lat: r[2],
     lng: r[3],
     kind: "place" as const,
@@ -107,5 +108,5 @@ export const nominatimUrl = (q: string) =>
 export const nominatimHits = (rows: NominatimRow[]): Hit[] =>
   rows.map((r) => {
     const parts = r.display_name.split(/,\s*/);
-    return { name: r.name || parts[0], sub: parts.slice(1, 3).join("، "), lat: +r.lat, lng: +r.lon, kind: "place" as const };
+    return { name: r.name || parts[0], sub: parts.slice(1, 3).join(tt("، ")), lat: +r.lat, lng: +r.lon, kind: "place" as const };
   });

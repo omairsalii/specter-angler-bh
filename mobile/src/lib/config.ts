@@ -1,6 +1,7 @@
 // Public project values. The publishable key is meant to ship inside the app:
 // what a user can read or write is enforced by row level security on the server.
 // Never put a secret / service_role key here.
+import { tt } from "../i18n";
 export const SUPABASE_URL = "https://mnphskjkudefjinosewk.supabase.co";
 export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_o8XkXrlWgz5T7Ewn5yEEeA_iMkndWL0";
 
@@ -25,7 +26,7 @@ export const PRO_ENFORCED = false;
  * GitHub secrets ESRI_KEY / GOOGLE_MAPS_KEY. Esri first (free tier, no surprise charges).
  */
 /** Public name (not decided yet): change it here only. */
-export const BRAND = "صياد الخليج";
+export const BRAND = tt("صياد الخليج");
 
 export const SATELLITE = {
   provider: (process.env.EXPO_PUBLIC_ESRI_KEY ? "esri" : process.env.EXPO_PUBLIC_GOOGLE_MAPS_KEY ? "google" : "none") as "esri" | "google" | "none",

@@ -1,6 +1,7 @@
 // Point-to-point guidance: distance and compass bearing from the angler to a spot.
 // For orientation only, not a certified marine navigation aid.
 import { kmBetween, type LatLng } from "./geo";
+import { tt } from "../i18n";
 
 /** Initial great-circle bearing in degrees (0 = north, clockwise). */
 export function bearing(a: LatLng, b: LatLng): number {
@@ -10,13 +11,13 @@ export function bearing(a: LatLng, b: LatLng): number {
   return (Math.atan2(y, x) / d + 360) % 360;
 }
 
-const POINTS = ["شمال", "شمال شرق", "شرق", "جنوب شرق", "جنوب", "جنوب غرب", "غرب", "شمال غرب"];
+const POINTS = [tt("شمال"), tt("شمال شرق"), tt("شرق"), tt("جنوب شرق"), tt("جنوب"), tt("جنوب غرب"), tt("غرب"), tt("شمال غرب")];
 export const cardinal = (deg: number) => POINTS[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
 
 export function fmtDistance(km: number): string {
-  if (km < 1) return `${Math.round((km * 1000) / 10) * 10} م`;
-  if (km < 10) return `${km.toFixed(1)} كم`;
-  return `${Math.round(km)} كم`;
+  if (km < 1) return tt("{0} م", Math.round((km * 1000) / 10) * 10);
+  if (km < 10) return tt("{0} كم", km.toFixed(1));
+  return tt("{0} كم", Math.round(km));
 }
 
 /** Nautical miles, which boat users read on their charts. */
@@ -26,7 +27,7 @@ export const ARRIVED_KM = 0.05;
 
 export function guidance(me: LatLng, to: LatLng) {
   const km = kmBetween(me, to), deg = bearing(me, to);
-  return { km, deg, nm: toNm(km), arrived: km <= ARRIVED_KM, text: `${fmtDistance(km)} باتجاه ${cardinal(deg)} (${Math.round(deg)}°)` };
+  return { km, deg, nm: toNm(km), arrived: km <= ARRIVED_KM, text: tt("{0} باتجاه {1} ({2}°)", fmtDistance(km), cardinal(deg), Math.round(deg)) };
 }
 
 /** Land route in the phone's maps app (to reach a shore spot by car). */
@@ -46,18 +47,18 @@ export function crossTrack(a: LatLng, b: LatLng, p: LatLng): number {
 
 export function xteText(km: number): string {
   const m = Math.abs(km) * 1000;
-  if (m < 30) return "على المسار";
-  return `انحرفت ${fmtDistance(Math.abs(km))} ${km > 0 ? "يمين" : "يسار"} المسار`;
+  if (m < 30) return tt("على المسار");
+  return tt("انحرفت {0} {1} المسار", fmtDistance(Math.abs(km)), km > 0 ? tt("يمين") : tt("يسار"));
 }
 
 /** Minutes to go at a given speed in knots. */
 export const etaMinutes = (km: number, kn: number) => (kn > 0 ? (toNm(km) / kn) * 60 : null);
 
 export function fmtDuration(min: number): string {
-  if (min < 1) return "أقل من دقيقة";
-  if (min < 60) return `${Math.round(min)} دقيقة`;
+  if (min < 1) return tt("أقل من دقيقة");
+  if (min < 60) return tt("{0} دقيقة", Math.round(min));
   const h = Math.floor(min / 60), m = Math.round(min % 60);
-  return m ? `${h} س ${m} د` : `${h} س`;
+  return m ? tt("{0} س {1} د", h, m) : tt("{0} س", h);
 }
 
 /** Degrees and decimal minutes, the format read out on marine radio: 26°06.000'N 050°33.000'E */

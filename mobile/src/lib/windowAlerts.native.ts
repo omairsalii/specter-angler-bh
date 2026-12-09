@@ -4,6 +4,7 @@ import * as Notifications from "expo-notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import type { Window } from "../core/alerts";
+import { LOCALE, tt } from "../i18n";
 
 export type AlertPrefs = { on: boolean; min: 70 | 80; lead: 1 | 2 | 3 };
 export const DEFAULT_ALERTS: AlertPrefs = { on: false, min: 70, lead: 2 };
@@ -32,7 +33,7 @@ export async function setAlertPrefs(p: AlertPrefs): Promise<boolean> {
   return true;
 }
 
-const TITLE = "وقت صيد ممتاز";
+const TITLE = tt("وقت صيد ممتاز");
 const isOurs = (r: Notifications.NotificationRequest) =>
   r.identifier.startsWith("window-") || (r.content.data as { kind?: string } | null)?.kind === "window" || (r.content.title ?? "").startsWith(TITLE);
 
@@ -57,8 +58,8 @@ async function clearShown() {
   }
 }
 
-const T = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { hour: "numeric", minute: "2-digit" });
-const D = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { weekday: "long" });
+const T = new Intl.DateTimeFormat(LOCALE, { hour: "numeric", minute: "2-digit" });
+const D = new Intl.DateTimeFormat(LOCALE, { weekday: "long" });
 const SIG = "sa.alerts.sig";
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 
@@ -81,17 +82,17 @@ async function plan(list: { w: Window; at: Date }[], place: string): Promise<num
   await cancelWindowAlerts();
   if (!list.length) return 0;
   if (Platform.OS === "android") {
-    await Notifications.setNotificationChannelAsync("windows", { name: "أوقات الصيد الممتازة", importance: Notifications.AndroidImportance.DEFAULT });
+    await Notifications.setNotificationChannelAsync("windows", { name: tt("أوقات الصيد الممتازة"), importance: Notifications.AndroidImportance.DEFAULT });
   }
   let n = 0;
   for (const { w, at } of list) {
     const sameDay = at.toDateString() === w.start.toDateString();
-    const when = `${sameDay ? "اليوم" : D.format(w.start)} من ${T.format(w.start)} إلى ${T.format(w.end)}`;
+    const when = tt("{0} من {1} إلى {2}", sameDay ? tt("اليوم") : D.format(w.start), T.format(w.start), T.format(w.end));
     try {
       await Notifications.scheduleNotificationAsync({
         // One fixed id per day: scheduling again replaces it instead of adding a copy.
         identifier: `window-${dayKey(w.start)}`,
-        content: { title: `${TITLE} في ${place}`, body: `${when}. التقييم ${w.peak} من 100، ${w.tide}. راجع حالة البحر قبل الخروج.`, data: { kind: "window", start: +w.start } },
+        content: { title: tt("{0} في {1}", TITLE, place), body: tt("{0}. التقييم {1} من 100، {2}. راجع حالة البحر قبل الخروج.", when, w.peak, w.tide), data: { kind: "window", start: +w.start } },
         trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: "windows" },
       });
       n++;

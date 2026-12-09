@@ -1,5 +1,6 @@
 // Extra tide tools from the first app, now for any place the model covers.
 import type { TideExtreme } from "./tide";
+import { tt } from "../i18n";
 
 type Model = { extremes: (a: number, b: number, off: number) => TideExtreme[] };
 const DAY = 864e5;
@@ -36,7 +37,7 @@ export function coefficient(m: Model, dayStart: number): number {
   return Math.round(20 + 100 * Math.max(0, Math.min(1, k)));
 }
 
-export const coefLabel = (c: number) => (c >= 90 ? "مد كبير" : c >= 60 ? "مد متوسط" : "مد صغير");
+export const coefLabel = (c: number) => (c >= 90 ? tt("مد كبير") : c >= 60 ? tt("مد متوسط") : tt("مد صغير"));
 
 /** Calibration from the angler's own eyes: minutes between what he saw and the nearest predicted extreme. */
 export function calibrationOffset(m: Model, kind: "high" | "low", now = Date.now()): number | null {

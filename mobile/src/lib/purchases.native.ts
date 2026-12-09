@@ -2,6 +2,7 @@
 import { Platform } from "react-native";
 import Purchases, { type CustomerInfo, type PurchasesPackage } from "react-native-purchases";
 import { REVENUECAT } from "./config";
+import { tt } from "../i18n";
 
 export type Plan = { id: string; title: string; price: string; period: string; trial?: string; pkg: PurchasesPackage };
 
@@ -34,17 +35,17 @@ export function onProChange(cb: (pro: boolean) => void): () => void {
   return () => Purchases.removeCustomerInfoUpdateListener(l);
 }
 
-const PERIOD: Record<string, string> = { MONTHLY: "شهريا", ANNUAL: "سنويا", WEEKLY: "أسبوعيا" };
+const PERIOD: Record<string, string> = { MONTHLY: tt("شهريا"), ANNUAL: tt("سنويا"), WEEKLY: tt("أسبوعيا") };
 
 export async function plans(): Promise<Plan[]> {
   if (!ensure()) return [];
   const o = await Purchases.getOfferings();
   return (o.current?.availablePackages ?? []).map((p) => ({
     id: p.identifier,
-    title: p.packageType === "ANNUAL" ? "سنوي" : p.packageType === "MONTHLY" ? "شهري" : p.product.title,
+    title: p.packageType === "ANNUAL" ? tt("سنوي") : p.packageType === "MONTHLY" ? tt("شهري") : p.product.title,
     price: p.product.priceString,
     period: PERIOD[p.packageType] ?? "",
-    trial: p.product.introPrice?.price === 0 ? `${p.product.introPrice.periodNumberOfUnits} أيام مجانا` : undefined,
+    trial: p.product.introPrice?.price === 0 ? tt("{0} أيام مجانا", p.product.introPrice.periodNumberOfUnits) : undefined,
     pkg: p,
   }));
 }

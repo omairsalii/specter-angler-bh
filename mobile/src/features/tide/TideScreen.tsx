@@ -11,6 +11,7 @@ import { Loading } from "../../components/ui";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { PlacePicker } from "../spots/PlacePicker";
+import { IS_RTL, LOCALE, tt } from "../../i18n";
 
 const DAY = 864e5;
 
@@ -33,11 +34,11 @@ export function TideScreen() {
       <Screen>
         <PlacePicker />
         {!fesReady ? (
-          <Loading label="أجهز بيانات المد..." />
+          <Loading label={tt("أجهز بيانات المد...")} />
         ) : (
           <Card>
-            <H2>المد والجزر</H2>
-            <P>لا تتوفر أوقات المد لهذا المكان. قد يكون على اليابسة أو بعيدا عن البحر.</P>
+            <H2>{tt("المد والجزر")}</H2>
+            <P>{tt("لا تتوفر أوقات المد لهذا المكان. قد يكون على اليابسة أو بعيدا عن البحر.")}</P>
           </Card>
         )}
       </Screen>
@@ -53,22 +54,22 @@ function Calibrate({ model }: { model: TideModel }) {
   if (!spot) return null;
   const mark = async (kind: "high" | "low") => {
     const off = calibrationOffset(model, kind);
-    if (off == null) return setMsg(kind === "high" ? "لا يوجد مد عال متوقع قريب من الآن. سجل عند الذروة فعلا." : "لا يوجد جزر متوقع قريب من الآن. سجل عند أدنى مستوى فعلا.");
+    if (off == null) return setMsg(kind === "high" ? tt("لا يوجد مد عال متوقع قريب من الآن. سجل عند الذروة فعلا.") : tt("لا يوجد جزر متوقع قريب من الآن. سجل عند أدنى مستوى فعلا."));
     await tideCalStore.add(spot.lat, spot.lng, spot.name, off);
     choose(spot);
-    setMsg(`سجلنا ملاحظتك: الفرق ${off > 0 ? "+" : ""}${off} دقيقة عن التوقع. كل ملاحظة تحسن دقة نقطتك.`);
+    setMsg(tt("سجلنا ملاحظتك: الفرق {0}{1} دقيقة عن التوقع. كل ملاحظة تحسن دقة نقطتك.", off > 0 ? "+" : "", off));
   };
   return (
     <Card>
-      <H2>معايرة المد لنقطتك</H2>
-      <P mute>إن رأيت الماء في أعلى مستوى أو أدناه الآن، اضغط الزر المناسب. نحسب الفرق ونصحح أوقات هذه النقطة.</P>
+      <H2>{tt("معايرة المد لنقطتك")}</H2>
+      <P mute>{tt("إن رأيت الماء في أعلى مستوى أو أدناه الآن، اضغط الزر المناسب. نحسب الفرق ونصحح أوقات هذه النقطة.")}</P>
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <View style={{ flex: 1 }}><Button title="أعلى مد الآن" kind="ghost" onPress={() => mark("high")} /></View>
-        <View style={{ flex: 1 }}><Button title="أدنى جزر الآن" kind="ghost" onPress={() => mark("low")} /></View>
+        <View style={{ flex: 1 }}><Button title={tt("أعلى مد الآن")} kind="ghost" onPress={() => mark("high")} /></View>
+        <View style={{ flex: 1 }}><Button title={tt("أدنى جزر الآن")} kind="ghost" onPress={() => mark("low")} /></View>
       </View>
       {!!place.tideOffsetMin && (
-        <Pressable onPress={async () => { await tideCalStore.clear(spot.lat, spot.lng); choose(spot); setMsg("مسحنا معايرة هذه النقطة."); }} accessibilityRole="button">
-          <Text style={st.link}>امسح المعايرة ({place.tideOffsetMin > 0 ? "+" : ""}{place.tideOffsetMin} دقيقة)</Text>
+        <Pressable onPress={async () => { await tideCalStore.clear(spot.lat, spot.lng); choose(spot); setMsg(tt("مسحنا معايرة هذه النقطة.")); }} accessibilityRole="button">
+          <Text style={st.link}>{tt("امسح المعايرة (")}{place.tideOffsetMin > 0 ? "+" : ""}{place.tideOffsetMin} {tt("دقيقة)")}</Text>
         </Pressable>
       )}
       {!!msg && <P mute>{msg}</P>}
@@ -76,7 +77,7 @@ function Calibrate({ model }: { model: TideModel }) {
   );
 }
 
-const WEEKDAY = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { weekday: "long", day: "numeric", month: "numeric" });
+const WEEKDAY = new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "numeric" });
 
 function SunMoon({ dayStart }: { dayStart: number }) {
   const { place } = usePlace();
@@ -84,20 +85,20 @@ function SunMoon({ dayStart }: { dayStart: number }) {
   const per = solunarPeriods(dayStart, place.lat, place.lng);
   return (
     <Card>
-      <H2>الشمس والقمر اليوم</H2>
+      <H2>{tt("الشمس والقمر اليوم")}</H2>
       <View style={st.row}>
-        <Text style={st.kind}>الشروق</Text><Text style={st.time}>{fmtTime(sun.sunrise)}</Text>
-        <Text style={st.kind}>الغروب</Text><Text style={st.time}>{fmtTime(sun.sunset)}</Text>
+        <Text style={st.kind}>{tt("الشروق")}</Text><Text style={st.time}>{fmtTime(sun.sunrise)}</Text>
+        <Text style={st.kind}>{tt("الغروب")}</Text><Text style={st.time}>{fmtTime(sun.sunset)}</Text>
       </View>
-      <P mute>القمر {moonName(moonPhase(new Date(dayStart + DAY / 2)))}</P>
+      <P mute>{tt("القمر")} {moonName(moonPhase(new Date(dayStart + DAY / 2)))}</P>
       {per.map((p) => (
         <View key={+p.center} style={st.row}>
-          <Text style={[st.kind, { color: p.major ? C.accent : C.mute }]}>{p.major ? "فترة كبرى" : "فترة صغرى"}</Text>
-          <Text style={st.time}>{fmtTime(p.start)} إلى {fmtTime(p.end)}</Text>
+          <Text style={[st.kind, { color: p.major ? C.accent : C.mute }]}>{p.major ? tt("فترة كبرى") : tt("فترة صغرى")}</Text>
+          <Text style={st.time}>{fmtTime(p.start)} {tt("إلى")} {fmtTime(p.end)}</Text>
           <Text style={st.h}>{SOLUNAR_NAME[p.type]}</Text>
         </View>
       ))}
-      <P mute>الفترات الشمسية القمرية: أوقات يكثر فيها نشاط السمك، والكبرى أقوى. تزيد قوتها إن وافقت حركة المد أو الفجر والغروب.</P>
+      <P mute>{tt("الفترات الشمسية القمرية: أوقات يكثر فيها نشاط السمك، والكبرى أقوى. تزيد قوتها إن وافقت حركة المد أو الفجر والغروب.")}</P>
     </Card>
   );
 }
@@ -114,17 +115,17 @@ function Coming({ model, dayStart, off }: { model: TideModel; dayStart: number; 
   );
   return (
     <Card>
-      <H2>المد في الأيام القادمة</H2>
+      <H2>{tt("المد في الأيام القادمة")}</H2>
       {days.map(({ d, c, highs }, i) => (
         <View key={d} style={st.dayRow}>
-          <Text style={st.dayN}>{i === 0 ? "اليوم" : i === 1 ? "غدا" : WEEKDAY.format(d)}</Text>
-          <Text style={st.dayH}>{highs.map((h) => fmtTime(h.t)).join("، ")}</Text>
+          <Text style={st.dayN}>{i === 0 ? tt("اليوم") : i === 1 ? tt("غدا") : WEEKDAY.format(d)}</Text>
+          <Text style={st.dayH}>{highs.map((h) => fmtTime(h.t)).join(tt("، "))}</Text>
           <View style={[st.coef, { opacity: 0.35 + (c / 120) * 0.65 }]}>
             <Text style={st.coefT}>{c}</Text>
           </View>
         </View>
       ))}
-      <P mute>الأوقات أوقات المد العالي. الرقم معامل المد من 20 إلى 120: كلما كبر كانت حركة الماء والتيار أقوى ({coefLabel(90)} من 90 فما فوق).</P>
+      <P mute>{tt("الأوقات أوقات المد العالي. الرقم معامل المد من 20 إلى 120: كلما كبر كانت حركة الماء والتيار أقوى (")}{coefLabel(90)} {tt("من 90 فما فوق).")}</P>
     </Card>
   );
 }
@@ -146,47 +147,47 @@ function TideBody({ now, off, model }: { now: number; off: number; model: TideMo
     <Screen>
       <PlacePicker />
       <Card style={{ alignItems: "center" }}>
-        <P mute>الماء الآن</P>
-        <Text style={st.big}>{rising ? "يرتفع ▲" : "ينخفض ▼"}</Text>
+        <P mute>{tt("الماء الآن")}</P>
+        <Text style={st.big}>{rising ? tt("يرتفع ▲") : tt("ينخفض ▼")}</Text>
         <P>
-          المستوى {level >= 0 ? "+" : ""}
-          {level.toFixed(2)} م عن المتوسط
+          {tt("المستوى")} {level >= 0 ? "+" : ""}
+          {level.toFixed(2)} {tt("م عن المتوسط")}
         </P>
         {next && (
           <P>
-            {next.type === "high" ? "أعلى مد" : "أدنى جزر"} بعد {Math.floor(mins / 60)} س {mins % 60} د، الساعة {fmtTime(next.t)}
+            {next.type === "high" ? tt("أعلى مد") : tt("أدنى جزر")} {tt("بعد")} {Math.floor(mins / 60)} {tt("س")} {mins % 60} {tt("د، الساعة")} {fmtTime(next.t)}
           </P>
         )}
       </Card>
 
       <View style={st.coefBox}>
-        <Text style={st.kind}>معامل المد اليوم</Text>
+        <Text style={st.kind}>{tt("معامل المد اليوم")}</Text>
         <Text style={st.coefBig}>{coefficient(model, dayStart)}</Text>
         <Text style={st.h}>{coefLabel(coefficient(model, dayStart))}</Text>
       </View>
 
       <Card>
-        <H2>منحنى اليوم</H2>
+        <H2>{tt("منحنى اليوم")}</H2>
         <Curve dayStart={dayStart} now={now} off={off} model={model} />
       </Card>
 
       <Card>
-        <H2>أوقات اليوم</H2>
+        <H2>{tt("أوقات اليوم")}</H2>
         {today.map((e) => (
           <View key={+e.t} style={st.row}>
-            <Text style={[st.kind, { color: e.type === "high" ? C.accent : C.mid }]}>{e.type === "high" ? "مد عال" : "جزر"}</Text>
+            <Text style={[st.kind, { color: e.type === "high" ? C.accent : C.mid }]}>{e.type === "high" ? tt("مد عال") : tt("جزر")}</Text>
             <Text style={st.time}>{fmtTime(e.t)}</Text>
             <Text style={st.h}>
               {e.h >= 0 ? "+" : ""}
-              {e.h.toFixed(2)} م
+              {e.h.toFixed(2)} {tt("م")}
             </Text>
           </View>
         ))}
         <P mute>
           {model.kind === "gauge"
-            ? `المصدر: محطة ${model.name} (TICON-4)، على بعد ${(model.km ?? 0).toFixed(0)} كم.`
-            : "المصدر: نموذج FES2022 العالمي. الأوقات تقريبية بفارق قد يصل إلى نصف ساعة قرب السواحل الضحلة."}
-          {off ? ` تصحيح نقطتك: ${off > 0 ? "+" : ""}${off} دقيقة.` : ""}
+            ? tt("المصدر: محطة {0} (TICON-4)، على بعد {1} كم.", model.name, (model.km ?? 0).toFixed(0))
+            : tt("المصدر: نموذج FES2022 العالمي. الأوقات تقريبية بفارق قد يصل إلى نصف ساعة قرب السواحل الضحلة.")}
+          {off ? tt(" تصحيح نقطتك: {0}{1} دقيقة.", off > 0 ? "+" : "", off) : ""}
         </P>
       </Card>
       <Calibrate model={model} />
@@ -250,5 +251,5 @@ const st = StyleSheet.create({
   coef: { minWidth: 40, borderRadius: 10, backgroundColor: C.teal, alignItems: "center", paddingVertical: 2 },
   coefT: { color: "#06121a", fontFamily: F.bold, fontSize: 13 },
   time: { color: C.text, fontFamily: F.semi, fontSize: 16 },
-  h: { color: C.mute, width: 80, textAlign: "right" },
+  h: { color: C.mute, width: 80, textAlign: IS_RTL ? "right" : "left" },
 });

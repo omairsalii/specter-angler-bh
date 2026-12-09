@@ -6,6 +6,7 @@ import Svg, { Circle, Defs, G, LinearGradient, Path, RadialGradient, Rect, Stop 
 import { sunTimes } from "../../core/astro";
 import type { CountryId } from "../../core/countries";
 import { boatFor, shoreFor } from "./boats";
+import { tt } from "../../i18n";
 
 export type Phase = "night" | "dawn" | "day" | "dusk";
 
@@ -128,7 +129,7 @@ export function HeroScene({ country, phase, height = 330, children }: Props) {
             { rotate: swell.interpolate({ inputRange: [0, 1], outputRange: ["-1.5deg", "1.5deg"] }) },
           ],
         }}
-        accessibilityLabel={`${boat.name} على البحر`}
+        accessibilityLabel={tt("{0} على البحر", boat.name)}
       >
         <Svg width="100%" height="100%" viewBox="0 0 120 72">
           {boat.sails.map((d, i) => (

@@ -5,6 +5,7 @@ import { usePlace } from "./place";
 import { refreshWindowAlerts } from "./now/AlertsCard";
 import { updateWidget } from "../widget/update";
 import { CONDITIONS_PROXY, SUPABASE_PUBLISHABLE_KEY } from "../lib/config";
+import { tt } from "../i18n";
 
 const SOURCE = { proxyUrl: CONDITIONS_PROXY, apiKey: SUPABASE_PUBLISHABLE_KEY };
 
@@ -28,7 +29,7 @@ export function useConditions() {
       refreshWindowAlerts(scored, craftRef.current, place.name).catch(() => undefined);
       updateWidget(place.name, rows, scored, craftRef.current).catch(() => undefined);
     } catch {
-      setState({ status: "error", message: "تعذر جلب حالة البحر. تأكد من الاتصال ثم أعد المحاولة." });
+      setState({ status: "error", message: tt("تعذر جلب حالة البحر. تأكد من الاتصال ثم أعد المحاولة.") });
     }
   }, [place]);
 

@@ -1,15 +1,16 @@
 // Go / no-go guidance per craft. Deliberately conservative: it is advice, not a guarantee,
 // and the angler must still check the official marine forecast before going out.
 import type { Row } from "./conditions";
+import { tt } from "../i18n";
 
 export type Craft = "shore" | "boat" | "yacht" | "jetski" | "kayak";
 
 export const CRAFT_NAME: Record<Craft, string> = {
-  shore: "من الشاطئ",
-  boat: "قارب",
-  yacht: "يخت",
-  jetski: "جتسكي",
-  kayak: "كاياك",
+  shore: tt("من الشاطئ"),
+  boat: tt("قارب"),
+  yacht: tt("يخت"),
+  jetski: tt("جتسكي"),
+  kayak: tt("كاياك"),
 };
 
 export type Level = "go" | "caution" | "nogo";
@@ -40,15 +41,15 @@ export function verdict(r: Row, craft: Craft, isNight = false): Verdict {
   const reasons: string[] = [];
   let level: Level = "go";
   const w = grade(r.wind, L.wind), g = grade(r.gust, L.gust), v = grade(r.wave, L.wave);
-  if (w !== "go") reasons.push(`ريح ${Math.round(r.wind!)} كم/س`);
-  if (g !== "go") reasons.push(`هبات ${Math.round(r.gust!)} كم/س`);
-  if (v !== "go") reasons.push(`موج ${r.wave!.toFixed(1)} م`);
+  if (w !== "go") reasons.push(tt("ريح {0} كم/س", Math.round(r.wind!)));
+  if (g !== "go") reasons.push(tt("هبات {0} كم/س", Math.round(r.gust!)));
+  if (v !== "go") reasons.push(tt("موج {0} م", r.wave!.toFixed(1)));
   level = worse(worse(w, g), v);
   if (isNight && (craft === "kayak" || craft === "jetski")) {
     level = worse(level, "caution");
-    reasons.push("ليل: الرؤية ضعيفة ويصعب أن يراك الآخرون");
+    reasons.push(tt("ليل: الرؤية ضعيفة ويصعب أن يراك الآخرون"));
   }
-  if (r.wind == null && r.wave == null) reasons.push("بيانات الريح والموج غير متوفرة");
+  if (r.wind == null && r.wave == null) reasons.push(tt("بيانات الريح والموج غير متوفرة"));
   return { level, reasons };
 }
 
@@ -63,7 +64,7 @@ export function safeUntil(rows: Row[], from: number, craft: Craft, nightAt: (t: 
 }
 
 export const LEVEL_TEXT: Record<Level, string> = {
-  go: "الظروف مناسبة",
-  caution: "بحذر",
-  nogo: "لا ينصح بالخروج",
+  go: tt("الظروف مناسبة"),
+  caution: tt("بحذر"),
+  nogo: tt("لا ينصح بالخروج"),
 };

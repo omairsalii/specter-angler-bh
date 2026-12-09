@@ -1,5 +1,6 @@
 // Field guide carried over from the first app: Gulf fish, lures, gear and terms.
 import data from "../data/guide/guide.json";
+import { tt } from "../i18n";
 
 export type Photo = { file: string; by: string; lic: string; note?: string };
 export type Fish = { id: string; ar: string; en: string; sci: string; tags: string[]; look: string; where: string; lure: string; warn: string; svg: string; photo: Photo | null };
@@ -37,8 +38,8 @@ export function runs(s: string): { t: string; b: boolean }[] {
 
 /** First aid for venomous stings (general awareness, not medical advice). */
 export const FIRST_AID = [
-  "اخرج من الماء فورا واطلب المساعدة.",
-  "اغمر مكان اللسعة في ماء ساخن بقدر ما تتحمل دون أن يحرقك (نحو 45 درجة) لمدة 30 إلى 90 دقيقة، فالحرارة تضعف كثيرا من سموم الأشواك.",
-  "لا تجرح المكان ولا تمصه، ولا تربطه برباط ضاغط.",
-  "اذهب إلى الطوارئ، خصوصا مع لسعة السمكة الحجرية أو الراي، أو إن بقي جزء من الشوكة في الجرح.",
+  tt("اخرج من الماء فورا واطلب المساعدة."),
+  tt("اغمر مكان اللسعة في ماء ساخن بقدر ما تتحمل دون أن يحرقك (نحو 45 درجة) لمدة 30 إلى 90 دقيقة، فالحرارة تضعف كثيرا من سموم الأشواك."),
+  tt("لا تجرح المكان ولا تمصه، ولا تربطه برباط ضاغط."),
+  tt("اذهب إلى الطوارئ، خصوصا مع لسعة السمكة الحجرية أو الراي، أو إن بقي جزء من الشوكة في الجرح."),
 ];

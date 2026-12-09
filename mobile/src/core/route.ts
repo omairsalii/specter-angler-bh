@@ -5,6 +5,7 @@ import type { Row } from "./conditions";
 import { kmBetween, type LatLng } from "./geo";
 import { toNm } from "./nav";
 import { verdict, type Craft, type Level } from "./safety";
+import { tt } from "../i18n";
 
 /** Typical cruising speed in knots, used only to size the time window we check. */
 export const CRUISE_KN: Record<Craft, number> = { shore: 0, kayak: 3, jetski: 25, boat: 18, yacht: 12 };
@@ -70,7 +71,7 @@ export function checkRoute(series: Row[][], pts: LatLng[], from: Date, hours: nu
 }
 
 export function whereText(i: number, n: number): string {
-  if (n <= 1 || i === 0) return "عند نقطة الانطلاق";
-  if (i === n - 1) return "عند الوجهة";
-  return "في منتصف الطريق";
+  if (n <= 1 || i === 0) return tt("عند نقطة الانطلاق");
+  if (i === n - 1) return tt("عند الوجهة");
+  return tt("في منتصف الطريق");
 }

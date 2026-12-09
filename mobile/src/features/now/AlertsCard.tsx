@@ -7,6 +7,7 @@ import type { Craft } from "../../core/safety";
 import { ALERTS_SUPPORTED, DEFAULT_ALERTS, alertPrefs, scheduleWindowAlerts, setAlertPrefs, type AlertPrefs } from "../../lib/windowAlerts";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
+import { LOCALE, tt } from "../../i18n";
 
 /** Re-plan the notifications from a fresh forecast (called whenever conditions load). */
 export async function refreshWindowAlerts(scored: Scored[], craft: Craft, place: string): Promise<number> {
@@ -15,7 +16,7 @@ export async function refreshWindowAlerts(scored: Scored[], craft: Craft, place:
   return scheduleWindowAlerts(pickAlerts(excellentWindows(scored, craft, p.min), p.lead), place);
 }
 
-const T = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { weekday: "long", hour: "numeric", minute: "2-digit" });
+const T = new Intl.DateTimeFormat(LOCALE, { weekday: "long", hour: "numeric", minute: "2-digit" });
 
 export function AlertsCard({ scored }: { scored: Scored[] }) {
   const { craft, place } = usePlace();
@@ -36,31 +37,31 @@ export function AlertsCard({ scored }: { scored: Scored[] }) {
     const ok = await setAlertPrefs(next);
     if (!ok && next.on) {
       setP({ ...next, on: false });
-      setMsg("لم يسمح الجوال بالتنبيهات. فعلها للتطبيق من إعدادات الجوال ثم حاول مرة أخرى.");
+      setMsg(tt("لم يسمح الجوال بالتنبيهات. فعلها للتطبيق من إعدادات الجوال ثم حاول مرة أخرى."));
       return;
     }
     const n = next.on ? await refreshWindowAlerts(scored, craft, place.name) : 0;
-    setMsg(next.on ? (n ? `جهزت ${n === 1 ? "تنبيها واحدا" : n === 2 ? "تنبيهين" : `${n} تنبيهات`} للأيام القادمة.` : "لا توجد أوقات ممتازة في الأيام القادمة حاليا، وسأعيد الفحص كلما فتحت التطبيق.") : "");
+    setMsg(next.on ? (n ? tt("جهزت {0} للأيام القادمة.", n === 1 ? tt("تنبيها واحدا") : n === 2 ? tt("تنبيهين") : tt("{0} تنبيهات", n)) : tt("لا توجد أوقات ممتازة في الأيام القادمة حاليا، وسأعيد الفحص كلما فتحت التطبيق.")) : "");
   };
 
   return (
     <Card>
       <View style={st.row}>
         <View style={{ flex: 1 }}>
-          <H2>نبهني قبل الوقت الممتاز</H2>
+          <H2>{tt("نبهني قبل الوقت الممتاز")}</H2>
         </View>
-        <Switch value={p.on} onValueChange={(on) => change({ ...p, on })} disabled={!ALERTS_SUPPORTED} trackColor={{ true: C.accent, false: C.line }} thumbColor={C.text as string} accessibilityLabel="تنبيهات الأوقات الممتازة" />
+        <Switch value={p.on} onValueChange={(on) => change({ ...p, on })} disabled={!ALERTS_SUPPORTED} trackColor={{ true: C.accent, false: C.line }} thumbColor={C.text as string} accessibilityLabel={tt("تنبيهات الأوقات الممتازة")} />
       </View>
-      <P mute>تنبيه على جوالك قبل أفضل فترة في كل يوم عند {place.name}، إذا كان البحر مناسبا لـ{craftWord(craft)}.</P>
-      {!ALERTS_SUPPORTED && <P mute>التنبيهات تعمل في تطبيق الجوال فقط.</P>}
+      <P mute>{tt("تنبيه على جوالك قبل أفضل فترة في كل يوم عند")} {place.name}{tt("، إذا كان البحر مناسبا لـ")}{craftWord(craft)}.</P>
+      {!ALERTS_SUPPORTED && <P mute>{tt("التنبيهات تعمل في تطبيق الجوال فقط.")}</P>}
       {p.on && (
         <>
-          <Opts label="أنبهك قبلها بـ" value={p.lead} list={[[1, "ساعة"], [2, "ساعتين"], [3, "3 ساعات"]]} onPick={(lead) => change({ ...p, lead })} />
-          <Opts label="أي وقت؟" value={p.min} list={[[70, "ممتاز (70+)"], [80, "الأفضل فقط (80+)"]]} onPick={(min) => change({ ...p, min })} />
+          <Opts label={tt("أنبهك قبلها بـ")} value={p.lead} list={[[1, tt("ساعة")], [2, tt("ساعتين")], [3, tt("3 ساعات")]]} onPick={(lead) => change({ ...p, lead })} />
+          <Opts label={tt("أي وقت؟")} value={p.min} list={[[70, tt("ممتاز (70+)")], [80, tt("الأفضل فقط (80+)")]]} onPick={(min) => change({ ...p, min })} />
           {plan.slice(0, 3).map(({ w }) => (
-            <Text key={+w.start} style={st.item}>• {T.format(w.start)}، تقييم {w.peak}</Text>
+            <Text key={+w.start} style={st.item}>• {T.format(w.start)}{tt("، تقييم")} {w.peak}</Text>
           ))}
-          <P mute>تنبيهات بعد منتصف الليل تأتيك الساعة 9 مساء اليوم السابق. يعاد حسابها كلما فتحت التطبيق.</P>
+          <P mute>{tt("تنبيهات بعد منتصف الليل تأتيك الساعة 9 مساء اليوم السابق. يعاد حسابها كلما فتحت التطبيق.")}</P>
         </>
       )}
       {!!msg && <Text style={st.msg}>{msg}</Text>}
@@ -68,7 +69,7 @@ export function AlertsCard({ scored }: { scored: Scored[] }) {
   );
 }
 
-const craftWord = (c: Craft) => ({ shore: "الصيد من الشاطئ", boat: "القارب", yacht: "اليخت", jetski: "الجتسكي", kayak: "الكاياك" })[c];
+const craftWord = (c: Craft) => ({ shore: tt("الصيد من الشاطئ"), boat: tt("القارب"), yacht: tt("اليخت"), jetski: tt("الجتسكي"), kayak: tt("الكاياك") })[c];
 
 function Opts<V extends number>({ label, value, list, onPick }: { label: string; value: V; list: [V, string][]; onPick: (v: V) => void }) {
   return (

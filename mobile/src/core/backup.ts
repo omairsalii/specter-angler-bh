@@ -1,5 +1,6 @@
 // Backup without an account: the angler's spots as a file he keeps, and GPX for Google Earth or a chartplotter.
 import type { Spot } from "../lib/local";
+import { tt } from "../i18n";
 
 export function spotsJson(spots: Spot[]): string {
   return JSON.stringify({ app: "gulf-angler", v: 1, at: new Date().toISOString(), spots: spots.map(({ remoteId: _r, ...s }) => s) }, null, 1);
@@ -27,7 +28,7 @@ export function parseBackup(text: string): { name: string; lat: number; lng: num
   const re = /<wpt[^>]*lat="(-?[\d.]+)"[^>]*lon="(-?[\d.]+)"[^>]*>([\s\S]*?)<\/wpt>/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(t))) {
-    const name = (m[3].match(/<name>([\s\S]*?)<\/name>/)?.[1] ?? "نقطة").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim().slice(0, 80);
+    const name = (m[3].match(/<name>([\s\S]*?)<\/name>/)?.[1] ?? tt("نقطة")).replace(/<!\[CDATA\[|\]\]>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&amp;/g, "&").trim().slice(0, 80);
     if (ok(+m[1], +m[2])) out.push({ name, lat: +m[1], lng: +m[2] });
   }
   return out;

@@ -10,9 +10,10 @@ import { usePlace } from "../place";
 import { GearSection } from "./GearSection";
 import { myFishName, myFishPhoto, setMyFishName, setMyFishPhoto } from "../../lib/fishPrefs";
 import { PICKER_BASE64, dropPhoto, keepPhoto } from "../../lib/photos";
+import { IS_RTL, IS_AR, tt } from "../../i18n";
 
 type Tab = "fish" | "lures" | "gear" | "terms";
-const TABS: [Tab, string][] = [["fish", "الأسماك"], ["lures", "الطعوم"], ["gear", "المعدات"], ["terms", "المصطلحات"]];
+const TABS: [Tab, string][] = [["fish", tt("الأسماك")], ["lures", tt("الطعوم")], ["gear", tt("المعدات")], ["terms", tt("المصطلحات")]];
 
 /** The field guide from the first app: Gulf fish, lures, gear, terms. */
 export function GuideScreen() {
@@ -20,6 +21,7 @@ export function GuideScreen() {
   const [tab, setTab] = useState<Tab>((TABS.find(([k]) => k === p.tab)?.[0] as Tab) ?? "fish");
   return (
     <Screen underHeader>
+      {!IS_AR && <P mute>{tt("تفاصيل الدليل بالعربية حاليا، والترجمة الكاملة قادمة.")}</P>}
       <View style={st.seg}>
         {TABS.map(([k, l]) => (
           <Pressable key={k} style={[st.segB, tab === k && st.segOn]} onPress={() => { tap(); setTab(k); }} accessibilityState={{ selected: tab === k }}>
@@ -57,10 +59,10 @@ function Picture({ photo, svg, h, label }: { photo: Photo | null; svg: string | 
 const Credit = ({ photo }: { photo: Photo | null }) =>
   photo ? (
     <Pressable onPress={() => Linking.openURL(commonsPage(photo.file))} accessibilityRole="link">
-      <Text style={st.credit}>صورة: {photo.by || "Wikimedia Commons"}{photo.lic ? ` · ${photo.lic}` : ""} · Wikimedia Commons{photo.note ? ` · ${photo.note}` : ""}</Text>
+      <Text style={st.credit}>{tt("صورة:")} {photo.by || "Wikimedia Commons"}{photo.lic ? ` · ${photo.lic}` : ""} · Wikimedia Commons{photo.note ? ` · ${photo.note}` : ""}</Text>
     </Pressable>
   ) : (
-    <Text style={st.credit}>رسم توضيحي، لا تتوفر صورة مرخصة لهذا النوع بعد.</Text>
+    <Text style={st.credit}>{tt("رسم توضيحي، لا تتوفر صورة مرخصة لهذا النوع بعد.")}</Text>
   );
 
 function FishList() {
@@ -70,7 +72,7 @@ function FishList() {
   return (
     <>
       <View style={st.chips}>
-        {([["all", "الكل"], ["lure", "تصاد بالطعم الصناعي"], ["danger", "خطرة"]] as const).map(([k, l]) => (
+        {([["all", tt("الكل")], ["lure", tt("تصاد بالطعم الصناعي")], ["danger", tt("خطرة")]] as const).map(([k, l]) => (
           <Pressable key={k} style={[st.chip, filter === k && st.chipOn]} onPress={() => setFilter(k)}>
             <Text style={[st.chipT, filter === k && { color: C.onAccent }]}>{l}</Text>
           </Pressable>
@@ -86,6 +88,7 @@ function FishList() {
 
 const FishCard = memo(function FishCard({ f, open, onToggle, delay }: { f: Fish; open: boolean; onToggle: () => void; delay: number }) {
   const danger = isDanger(f);
+  const fn = IS_AR ? f.ar : f.en || f.ar;
   const [name, setName] = useState(myFishName(f.id));
   const [mine, setMine] = useState(myFishPhoto(f.id));
   const [editing, setEditing] = useState(false);
@@ -100,7 +103,7 @@ const FishCard = memo(function FishCard({ f, open, onToggle, delay }: { f: Fish;
     if (camera && Platform.OS !== "web") {
       const perm = await ImagePicker.requestCameraPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert("الكاميرا", "اسمح للتطبيق باستخدام الكاميرا من إعدادات الجوال.");
+        Alert.alert(tt("الكاميرا"), tt("اسمح للتطبيق باستخدام الكاميرا من إعدادات الجوال."));
         return;
       }
     }
@@ -123,56 +126,56 @@ const FishCard = memo(function FishCard({ f, open, onToggle, delay }: { f: Fish;
     <Rise delay={delay}>
       <Pressable onPress={onToggle} style={[st.card, danger && { borderColor: C.bad }]} accessibilityRole="button" accessibilityState={{ expanded: open }}>
         {mine ? (
-          <Image source={{ uri: mine }} style={[st.pic, { height: open ? 200 : 140 }]} resizeMode="cover" accessibilityLabel={name ?? f.ar} />
+          <Image source={{ uri: mine }} style={[st.pic, { height: open ? 200 : 140 }]} resizeMode="cover" accessibilityLabel={name ?? fn} />
         ) : (
-          <Picture photo={f.photo} svg={f.svg} h={open ? 200 : 140} label={f.ar} />
+          <Picture photo={f.photo} svg={f.svg} h={open ? 200 : 140} label={fn} />
         )}
         <View style={st.cardBody}>
           <View style={st.row}>
-            <Text style={st.name}>{name ?? f.ar}</Text>
-            {danger && <Text style={st.danger}>خطرة</Text>}
+            <Text style={st.name}>{name ?? fn}</Text>
+            {danger && <Text style={st.danger}>{tt("خطرة")}</Text>}
           </View>
-          {!!name && <Text style={st.orig}>الاسم في الدليل: {f.ar}</Text>}
+          {!!name && <Text style={st.orig}>{tt("الاسم في الدليل:")} {f.ar}</Text>}
           <Text style={st.en}>{f.en} · {f.sci}</Text>
           {open ? (
             <View style={{ gap: 10, marginTop: 6 }}>
-              <Sec t="كيف تميزها؟" b={f.look} />
-              <Sec t="أين تجدها؟" b={f.where} />
-              <Sec t="بماذا تصاد؟" b={f.lure} />
+              <Sec t={tt("كيف تميزها؟")} b={f.look} />
+              <Sec t={tt("أين تجدها؟")} b={f.where} />
+              <Sec t={tt("بماذا تصاد؟")} b={f.lure} />
               {!!f.warn && (
                 <View style={[st.warn, danger && { borderColor: C.bad }]}>
-                  <Text style={[st.secT, { color: danger ? C.bad : C.mid }]}>تنبيه</Text>
+                  <Text style={[st.secT, { color: danger ? C.bad : C.mid }]}>{tt("تنبيه")}</Text>
                   <Text style={st.p}>{f.warn}</Text>
                 </View>
               )}
-              {mine ? <Text style={st.credit}>صورتك. الصورة الأصلية تعود إذا حذفتها.</Text> : <Credit photo={f.photo} />}
+              {mine ? <Text style={st.credit}>{tt("صورتك. الصورة الأصلية تعود إذا حذفتها.")}</Text> : <Credit photo={f.photo} />}
 
               <View style={st.mineBox}>
-                <Text style={st.secT}>اسمها عندكم وصورتك</Text>
+                <Text style={st.secT}>{tt("اسمها عندكم وصورتك")}</Text>
                 {editing ? (
                   <View style={{ gap: 8 }}>
-                    <TextInput style={st.in} value={draft} onChangeText={setDraft} placeholder={`مثلا: اسمها في منطقتك بدل «${f.ar}»`} placeholderTextColor={C.mute} maxLength={40} autoFocus />
+                    <TextInput style={st.in} value={draft} onChangeText={setDraft} placeholder={tt("مثلا: اسمها في منطقتك بدل «{0}»", f.ar)} placeholderTextColor={C.mute} maxLength={40} autoFocus />
                     <View style={st.chips}>
-                      <Small t="حفظ" on={saveName} strong />
-                      <Small t="إلغاء" on={() => { setDraft(name ?? ""); setEditing(false); }} />
-                      {!!name && <Small t="الاسم الأصلي" on={() => { setMyFishName(f.id, null); setName(null); setDraft(""); setEditing(false); }} />}
+                      <Small t={tt("حفظ")} on={saveName} strong />
+                      <Small t={tt("إلغاء")} on={() => { setDraft(name ?? ""); setEditing(false); }} />
+                      {!!name && <Small t={tt("الاسم الأصلي")} on={() => { setMyFishName(f.id, null); setName(null); setDraft(""); setEditing(false); }} />}
                     </View>
                   </View>
                 ) : (
                   <View style={st.chips}>
-                    <Small t={name ? "عدل الاسم" : "سمها باسمها عندكم"} on={() => setEditing(true)} />
-                    <Small t="صورة من الكاميرا" on={() => pickPhoto(true)} />
-                    <Small t="من الصور" on={() => pickPhoto(false)} />
-                    {!!mine && <Small t="احذف صورتي" on={removePhoto} />}
+                    <Small t={name ? tt("عدل الاسم") : tt("سمها باسمها عندكم")} on={() => setEditing(true)} />
+                    <Small t={tt("صورة من الكاميرا")} on={() => pickPhoto(true)} />
+                    <Small t={tt("من الصور")} on={() => pickPhoto(false)} />
+                    {!!mine && <Small t={tt("احذف صورتي")} on={removePhoto} />}
                   </View>
                 )}
-                <Text style={st.credit}>يظهر اسمك في الدليل والسجل وبطاقة المشاركة، ويبقى على جوالك.</Text>
+                <Text style={st.credit}>{tt("يظهر اسمك في الدليل والسجل وبطاقة المشاركة، ويبقى على جوالك.")}</Text>
               </View>
 
               {danger && <FirstAid />}
             </View>
           ) : (
-            <Text style={st.more}>اضغط للتفاصيل</Text>
+            <Text style={st.more}>{tt("اضغط للتفاصيل")}</Text>
           )}
         </View>
       </Pressable>
@@ -198,16 +201,16 @@ function FirstAid() {
   const n = country.sea[0];
   return (
     <Card style={{ borderColor: C.bad }}>
-      <H2>إسعاف أولي عند اللسع</H2>
+      <H2>{tt("إسعاف أولي عند اللسع")}</H2>
       {FIRST_AID.map((s, i) => (
         <Text key={i} style={st.p}>{i + 1}. {s}</Text>
       ))}
       {n && (
         <Pressable onPress={() => Linking.openURL(`tel:${n.number}`)} accessibilityRole="button">
-          <Text style={[st.link, { color: C.bad }]}>اتصل بالطوارئ في {country.name}: {n.number}</Text>
+          <Text style={[st.link, { color: C.bad }]}>{tt("اتصل بالطوارئ في")} {country.name}: {n.number}</Text>
         </Pressable>
       )}
-      <P mute>إرشادات عامة للتوعية، وليست بديلا عن الطبيب.</P>
+      <P mute>{tt("إرشادات عامة للتوعية، وليست بديلا عن الطبيب.")}</P>
     </Card>
   );
 }
@@ -220,9 +223,9 @@ function LureCard({ l, delay }: { l: Lure; delay: number }) {
         <View style={st.cardBody}>
           <Text style={st.name}>{l.name}</Text>
           <Text style={st.p}>{l.desc}</Text>
-          {l.tip && <Sec t="طريقة التحريك" b={l.tip} />}
+          {l.tip && <Sec t={tt("طريقة التحريك")} b={l.tip} />}
           <Pressable onPress={() => Linking.openURL(youtube(l.video))} accessibilityRole="link">
-            <Text style={st.link}>شاهد طريقة استعماله على يوتيوب</Text>
+            <Text style={st.link}>{tt("شاهد طريقة استعماله على يوتيوب")}</Text>
           </Pressable>
           {l.photo && <Credit photo={l.photo} />}
         </View>
@@ -236,7 +239,7 @@ function Terms() {
   const list = GUIDE.terms.filter((t) => !q.trim() || t.t.includes(q.trim()) || t.d.includes(q.trim()));
   return (
     <>
-      <TextInput style={st.in} placeholder="ابحث عن مصطلح" placeholderTextColor={C.mute} value={q} onChangeText={setQ} />
+      <TextInput style={st.in} placeholder={tt("ابحث عن مصطلح")} placeholderTextColor={C.mute} value={q} onChangeText={setQ} />
       <ScrollView scrollEnabled={false} contentContainerStyle={{ gap: 8 }}>
         {list.map((t) => (
           <View key={t.t} style={st.term}>
@@ -273,7 +276,7 @@ const st = StyleSheet.create({
   warn: { borderWidth: 1, borderColor: C.mid, borderRadius: 14, padding: 10, gap: 2 },
   credit: { color: C.mute, fontFamily: F.reg, fontSize: 11, textAlign: "left" },
   link: { color: C.accent, fontFamily: F.semi, fontSize: 14, textAlign: "left", marginTop: 4 },
-  in: { backgroundColor: C.card, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 14, textAlign: "right" },
+  in: { backgroundColor: C.card, color: C.text, borderWidth: 1, borderColor: C.line, borderRadius: 12, padding: 12, fontFamily: F.reg, fontSize: 14, textAlign: IS_RTL ? "right" : "left" },
   mineBox: { borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 10, gap: 8 },
   term: { backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.line, padding: 12, gap: 2 },
 });

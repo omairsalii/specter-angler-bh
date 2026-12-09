@@ -11,6 +11,7 @@ import { CRAFT_NAME } from "../../core/safety";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import { currentHour, useConditions } from "../useConditions";
+import { tt } from "../../i18n";
 
 type Picks = { clarity: Clarity; light: Light; bottom: Bottom; depth: Depth };
 
@@ -45,8 +46,8 @@ export function RigScreen() {
     <Screen underHeader>
       <P mute>
         {cur
-          ? `الريح والموج وحرارة الماء من بيانات البحر الآن في ${place.name}. اختر ما تراه أمامك:`
-          : "بيانات البحر غير متوفرة الآن، فالاقتراح على ظروف معتادة. اختر ما تراه أمامك:"}
+          ? tt("الريح والموج وحرارة الماء من بيانات البحر الآن في {0}. اختر ما تراه أمامك:", place.name)
+          : tt("بيانات البحر غير متوفرة الآن، فالاقتراح على ظروف معتادة. اختر ما تراه أمامك:")}
       </P>
       <Seg k="clarity" value={p.clarity} onChange={(v) => setP({ ...p, clarity: v as Clarity })} />
       <Seg k="light" value={p.light} onChange={(v) => { setLightTouched(true); setP({ ...p, light: v as Light }); }} />
@@ -54,25 +55,25 @@ export function RigScreen() {
       <Seg k="depth" value={p.depth} onChange={(v) => setP({ ...p, depth: v as Depth })} />
 
       <Card>
-        <H2>تجهيزتك</H2>
+        <H2>{tt("تجهيزتك")}</H2>
         <Text style={st.lure}>{rig.lure}</Text>
-        {!!rig.alt && <P mute>البديل: {rig.alt}</P>}
-        <Row k="اللون" v={rig.color} />
-        <Row k="الوزن" v={rig.weight} />
+        {!!rig.alt && <P mute>{tt("البديل:")} {rig.alt}</P>}
+        <Row k={tt("اللون")} v={rig.color} />
+        <Row k={tt("الوزن")} v={rig.weight} />
         <Pressable onPress={() => router.navigate({ pathname: "/guide", params: { tab: "lures" } })} accessibilityRole="link">
-          <Text style={st.link}>كيف تحرك هذا الطعم؟ دليل الطعوم</Text>
+          <Text style={st.link}>{tt("كيف تحرك هذا الطعم؟ دليل الطعوم")}</Text>
         </Pressable>
         {!myGear && (
           <Pressable onPress={() => router.navigate({ pathname: "/guide", params: { tab: "gear" } })} accessibilityRole="link">
-            <Text style={st.link}>سجل عدتك ليناسب الاقتراح قصبتك</Text>
+            <Text style={st.link}>{tt("سجل عدتك ليناسب الاقتراح قصبتك")}</Text>
           </Pressable>
         )}
         {!!gearWarning(rig.weight, myGear) && <P><Text style={{ color: C.mid }}>{gearWarning(rig.weight, myGear)}</Text></P>}
-        <Row k="السحب" v={rig.retrieve} />
-        <Row k="الخيط" v={rig.main} />
-        <Row k="القائد" v={rig.leader} />
+        <Row k={tt("السحب")} v={rig.retrieve} />
+        <Row k={tt("الخيط")} v={rig.main} />
+        <Row k={tt("القائد")} v={rig.leader} />
         <View style={st.row}>
-          <Text style={st.k}>العقد</Text>
+          <Text style={st.k}>{tt("العقد")}</Text>
           <View style={{ flex: 1, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
             {rig.knots.map((id) => (
               <Pressable key={id} onPress={() => router.navigate("/knots")} accessibilityRole="link">
@@ -81,17 +82,17 @@ export function RigScreen() {
             ))}
           </View>
         </View>
-        <P mute>لماذا؟ {rig.why.join("، ")}.</P>
-        <P mute>إن كنت تستهدف الكنعد أو الباراكودا فأسنانهما تقطع الفلوروكربون، فاستعمل سلكا معدنيا قصيرا قبل الطعم.</P>
+        <P mute>{tt("لماذا؟")} {rig.why.join(tt("، "))}.</P>
+        <P mute>{tt("إن كنت تستهدف الكنعد أو الباراكودا فأسنانهما تقطع الفلوروكربون، فاستعمل سلكا معدنيا قصيرا قبل الطعم.")}</P>
       </Card>
       {craft !== "shore" && (
         <Card>
-          <H2>من {CRAFT_NAME[craft]}</H2>
-          <Text style={st.segT}>العمق تحت {craft === "kayak" ? "الكاياك" : craft === "jetski" ? "الجتسكي" : craft === "yacht" ? "اليخت" : "القارب"}</Text>
+          <H2>{tt("من")} {CRAFT_NAME[craft]}</H2>
+          <Text style={st.segT}>{tt("العمق تحت")} {craft === "kayak" ? tt("الكاياك") : craft === "jetski" ? tt("الجتسكي") : craft === "yacht" ? tt("اليخت") : tt("القارب")}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {[3, 5, 10, 15, 20, 30, 40].map((m) => (
               <Pressable key={m} onPress={() => setBoatDepth(m)} style={[st.opt, m === boatDepth && st.optOn]} accessibilityState={{ selected: m === boatDepth }}>
-                <Text style={[st.optT, m === boatDepth && { color: C.onAccent }]}>{m} م</Text>
+                <Text style={[st.optT, m === boatDepth && { color: C.onAccent }]}>{m} {tt("م")}</Text>
               </Pressable>
             ))}
           </ScrollView>
@@ -107,12 +108,12 @@ export function RigScreen() {
       )}
       {craft === "shore" && (
         <Pressable onPress={() => router.navigate("/")} accessibilityRole="link">
-          <Text style={st.link}>تخرج بقارب أو جتسكي أو كاياك؟ اختر وسيلتك في شاشة الآن لتظهر نصائح الجر والجك.</Text>
+          <Text style={st.link}>{tt("تخرج بقارب أو جتسكي أو كاياك؟ اختر وسيلتك في شاشة الآن لتظهر نصائح الجر والجك.")}</Text>
         </Pressable>
       )}
       {cur && (
         <P mute>
-          الريح {Math.round(input.wind)} كم/س · الموج {input.wave.toFixed(1)} م · حرارة الماء {Math.round(input.sst)}°
+          {tt("الريح")} {Math.round(input.wind)} {tt("كم/س · الموج")} {input.wave.toFixed(1)} {tt("م · حرارة الماء")} {Math.round(input.sst)}°
         </P>
       )}
     </Screen>

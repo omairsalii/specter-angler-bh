@@ -1,4 +1,5 @@
 // Sun and moon, after the SunCalc formulas (ported from the web app)
+import { tt } from "../i18n";
 const rad = Math.PI / 180, dayMs = 864e5, J1970 = 2440588, J2000 = 2451545, OBL = rad * 23.4397;
 const toDays = (d: Date) => d.valueOf() / dayMs - 0.5 + J1970 - J2000;
 const fromJulian = (j: number) => new Date((j + 0.5 - J1970) * dayMs);
@@ -28,14 +29,14 @@ export function moonPhase(date: Date): number {
 }
 
 export function moonName(p: number): string {
-  if (p < 0.04 || p > 0.96) return "محاق";
-  if (p < 0.21) return "هلال متزايد";
-  if (p < 0.29) return "تربيع أول";
-  if (p < 0.46) return "أحدب متزايد";
-  if (p < 0.54) return "بدر";
-  if (p < 0.71) return "أحدب متناقص";
-  if (p < 0.79) return "تربيع أخير";
-  return "هلال متناقص";
+  if (p < 0.04 || p > 0.96) return tt("محاق");
+  if (p < 0.21) return tt("هلال متزايد");
+  if (p < 0.29) return tt("تربيع أول");
+  if (p < 0.46) return tt("أحدب متزايد");
+  if (p < 0.54) return tt("بدر");
+  if (p < 0.71) return tt("أحدب متناقص");
+  if (p < 0.79) return tt("تربيع أخير");
+  return tt("هلال متناقص");
 }
 
 /** True before sunrise or after sunset on that day at that place. */

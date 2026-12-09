@@ -7,14 +7,15 @@ import { captureRef } from "react-native-view-shot";
 import * as Sharing from "expo-sharing";
 import { Button } from "../../components/ui";
 import { LogoMark } from "../../components/Logo";
-import { fishName } from "../../core/catalog";
+import { fishName, label } from "../../core/catalog";
 import type { Trip } from "../../lib/local";
 import { F } from "../../theme";
 import { usePlace } from "../place";
 import { HeroScene } from "../scene/HeroScene";
+import { LOCALE, tt } from "../../i18n";
 
 const W = 320, H = 400;
-const day = (t: number) => new Date(t).toLocaleDateString("ar-BH-u-nu-latn", { day: "numeric", month: "long", year: "numeric" });
+const day = (t: number) => new Date(t).toLocaleDateString(LOCALE, { day: "numeric", month: "long", year: "numeric" });
 
 export function ShareCard({ trip, onClose }: { trip: Trip; onClose: () => void }) {
   const ref = useRef<React.ComponentRef<typeof View>>(null);
@@ -28,7 +29,7 @@ export function ShareCard({ trip, onClose }: { trip: Trip; onClose: () => void }
     setBusy(true);
     try {
       const uri = await captureRef(ref as never, { format: "jpg", quality: 0.92, width: 1080, height: 1350 });
-      await Sharing.shareAsync(uri, { mimeType: "image/jpeg", dialogTitle: "شارك صيدتك" });
+      await Sharing.shareAsync(uri, { mimeType: "image/jpeg", dialogTitle: tt("شارك صيدتك") });
     } catch {
       /* closed or not available */
     }
@@ -52,18 +53,18 @@ export function ShareCard({ trip, onClose }: { trip: Trip; onClose: () => void }
             <Text style={st.brand}>{BRAND}</Text>
           </View>
           <View style={st.bottom}>
-            <Text style={st.fish}>{trip.fish ? `${fishName(trip.fish)}${trip.count > 1 ? ` × ${trip.count}` : ""}` : "يوم على البحر"}</Text>
+            <Text style={st.fish}>{trip.fish ? `${fishName(trip.fish)}${trip.count > 1 ? ` × ${trip.count}` : ""}` : tt("يوم على البحر")}</Text>
             <Text style={st.place}>{trip.spotName} · {day(trip.at)}</Text>
             <Text style={st.meta}>
-              {trip.lure} · {trip.color}
-              {c ? ` · ${c.tideState} · ريح ${c.wind != null ? Math.round(c.wind) : "—"} كم/س` : ""}
+              {label(trip.lure)} · {label(trip.color)}
+              {c ? tt(" · {0} · ريح {1} كم/س", c.tideState, c.wind != null ? Math.round(c.wind) : "—") : ""}
             </Text>
           </View>
         </View>
         <View style={st.actions}>
-          {Platform.OS !== "web" ? <Button title={busy ? "أجهز الصورة..." : "شارك الصورة"} onPress={share} /> : <Text style={st.meta}>المشاركة تعمل في تطبيق الجوال.</Text>}
+          {Platform.OS !== "web" ? <Button title={busy ? tt("أجهز الصورة...") : tt("شارك الصورة")} onPress={share} /> : <Text style={st.meta}>{tt("المشاركة تعمل في تطبيق الجوال.")}</Text>}
           <Pressable onPress={onClose} accessibilityRole="button" style={{ alignSelf: "center", padding: 10 }}>
-            <Text style={st.close}>إغلاق</Text>
+            <Text style={st.close}>{tt("إغلاق")}</Text>
           </Pressable>
         </View>
       </View>

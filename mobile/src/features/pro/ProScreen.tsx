@@ -7,12 +7,13 @@ import { LogoMark } from "../../components/Logo";
 import { PURCHASES_READY, buy, plans, restore, type Plan } from "../../lib/purchases";
 import { C, F } from "../../theme";
 import { usePro } from "./pro";
+import { tt } from "../../i18n";
 
 const PERKS = [
-  ["أفضل الأيام والأوقات", "أي يوم في الأسبوع القادم أفضل للصيد، وفي أي ساعة"],
-  ["خرائط دون إنترنت", "احفظ منطقتك لتعمل الخريطة في البحر بلا إرسال"],
-  ["الأعماق وخطوطها", "ألوان الأعماق والفشوت والعمق عند أي نقطة"],
-  ["قراءة سجلك", "أي طعم ولون ووقت ينجح معك أكثر"],
+  [tt("أفضل الأيام والأوقات"), tt("أي يوم في الأسبوع القادم أفضل للصيد، وفي أي ساعة")],
+  [tt("خرائط دون إنترنت"), tt("احفظ منطقتك لتعمل الخريطة في البحر بلا إرسال")],
+  [tt("الأعماق وخطوطها"), tt("ألوان الأعماق والفشوت والعمق عند أي نقطة")],
+  [tt("قراءة سجلك"), tt("أي طعم ولون ووقت ينجح معك أكثر")],
 ];
 
 export function ProScreen() {
@@ -21,7 +22,7 @@ export function ProScreen() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   useEffect(() => {
-    plans().then(setList).catch(() => setMsg("تعذر جلب الأسعار."));
+    plans().then(setList).catch(() => setMsg(tt("تعذر جلب الأسعار.")));
   }, []);
 
   const go = async (p: Plan) => {
@@ -35,8 +36,8 @@ export function ProScreen() {
     <Screen underHeader>
       <Rise style={st.head}>
         <LogoMark size={64} />
-        <Text style={st.h}>{BRAND} برو</Text>
-        <Text style={st.sub}>المجاني يخبرك كيف البحر اليوم. برو يخبرك متى وأين.</Text>
+        <Text style={st.h}>{BRAND} {tt("برو")}</Text>
+        <Text style={st.sub}>{tt("المجاني يخبرك كيف البحر اليوم. برو يخبرك متى وأين.")}</Text>
       </Rise>
       <Card>
         {PERKS.map(([t, d]) => (
@@ -48,26 +49,26 @@ export function ProScreen() {
             </View>
           </View>
         ))}
-        <P mute>أدوات السلامة مجانية دائما: رجل في البحر، وأرقام الطوارئ، ومنبه المرساة، وخطة الرحلة.</P>
+        <P mute>{tt("أدوات السلامة مجانية دائما: رجل في البحر، وأرقام الطوارئ، ومنبه المرساة، وخطة الرحلة.")}</P>
       </Card>
 
-      {isPro && <P>اشتراكك فعال. شكرا لك.</P>}
-      {!isPro && !PURCHASES_READY && <P mute>الاشتراك يتاح عند إطلاق التطبيق في المتاجر. كل المزايا مفتوحة الآن خلال التجربة.</P>}
+      {isPro && <P>{tt("اشتراكك فعال. شكرا لك.")}</P>}
+      {!isPro && !PURCHASES_READY && <P mute>{tt("الاشتراك يتاح عند إطلاق التطبيق في المتاجر. كل المزايا مفتوحة الآن خلال التجربة.")}</P>}
       {!isPro &&
         list.map((p) => (
           <Pressable key={p.id} style={st.plan} onPress={() => go(p)} disabled={busy} accessibilityRole="button">
             <View style={{ flex: 1 }}>
               <Text style={st.pt}>{p.title}</Text>
-              {!!p.trial && <Text style={st.trial}>{p.trial}، ثم {p.price} {p.period}</Text>}
+              {!!p.trial && <Text style={st.trial}>{p.trial}{tt("، ثم")} {p.price} {p.period}</Text>}
             </View>
             <Text style={st.price}>{p.price}</Text>
           </Pressable>
         ))}
       {PURCHASES_READY && !isPro && (
-        <Button title="استعادة اشتراك سابق" kind="ghost" onPress={async () => setMsg((await restore()) ? "استعدنا اشتراكك." : "لم نجد اشتراكا سابقا.")} />
+        <Button title={tt("استعادة اشتراك سابق")} kind="ghost" onPress={async () => setMsg((await restore()) ? tt("استعدنا اشتراكك.") : tt("لم نجد اشتراكا سابقا."))} />
       )}
       {!!msg && <P mute>{msg}</P>}
-      <P mute>يتجدد الاشتراك تلقائيا ويمكن إلغاؤه في أي وقت من إعدادات المتجر. الدفع عبر حسابك في App Store أو Google Play.</P>
+      <P mute>{tt("يتجدد الاشتراك تلقائيا ويمكن إلغاؤه في أي وقت من إعدادات المتجر. الدفع عبر حسابك في App Store أو Google Play.")}</P>
     </Screen>
   );
 }

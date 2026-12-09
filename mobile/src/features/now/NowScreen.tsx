@@ -15,8 +15,9 @@ import { usePlace } from "../place";
 import { usePro } from "../pro/pro";
 import { HeroScene, phaseAt } from "../scene/HeroScene";
 import { AlertsCard } from "./AlertsCard";
+import { LOCALE, tt } from "../../i18n";
 
-const DAY = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { weekday: "long", day: "numeric", month: "long" });
+const DAY = new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long" });
 
 export function NowScreen() {
   const insets = useSafeAreaInsets();
@@ -34,7 +35,7 @@ export function NowScreen() {
             <Text style={st.date}>{DAY.format(now)}</Text>
             <Text style={st.place} numberOfLines={1}>{place.name}</Text>
           </View>
-          <Pressable style={st.round} onPress={() => router.navigate("/map")} accessibilityRole="button" accessibilityLabel="اختر مكانا من الخريطة">
+          <Pressable style={st.round} onPress={() => router.navigate("/map")} accessibilityRole="button" accessibilityLabel={tt("اختر مكانا من الخريطة")}>
             <Svg width={20} height={20} viewBox="0 0 24 24">
               <Path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" stroke="#fdf6ea" strokeWidth={1.6} fill="none" />
               <Circle cx="12" cy="9.5" r="2.5" stroke="#fdf6ea" strokeWidth={1.6} fill="none" />
@@ -45,8 +46,8 @@ export function NowScreen() {
           <View style={st.glass}>
             {cur ? <ScoreRing score={cur.score} /> : <View style={st.ringEmpty} />}
             <View style={{ flex: 1, gap: 2 }}>
-              <Text style={st.verdict}>{cur ? `الصيد الآن ${cur.score >= 70 ? "ممتاز" : cur.score >= 50 ? "متوسط" : "ضعيف"}` : state.status === "error" ? "تعذر جلب البيانات" : "أقرأ حالة البحر..."}</Text>
-              {bw && <Text style={st.best}>أفضل وقت {fmtTime(bw.row.t)} إلى {fmtTime(+bw.row.t + 2 * 36e5)}</Text>}
+              <Text style={st.verdict}>{cur ? tt("الصيد الآن {0}", cur.score >= 70 ? tt("ممتاز") : cur.score >= 50 ? tt("متوسط") : tt("ضعيف")) : state.status === "error" ? tt("تعذر جلب البيانات") : tt("أقرأ حالة البحر...")}</Text>
+              {bw && <Text style={st.best}>{tt("أفضل وقت")} {fmtTime(bw.row.t)} {tt("إلى")} {fmtTime(+bw.row.t + 2 * 36e5)}</Text>}
             </View>
           </View>
         </View>
@@ -55,7 +56,7 @@ export function NowScreen() {
       <View style={st.body}>
         <PlacePicker />
         <CraftPicker />
-        {state.status === "loading" && <Loading label="أقرأ حالة البحر..." />}
+        {state.status === "loading" && <Loading label={tt("أقرأ حالة البحر...")} />}
         {state.status === "error" && <ErrorBox message={state.message} onRetry={reload} />}
         {state.status === "ready" && <NowBody scored={state.scored} />}
       </View>
@@ -73,7 +74,7 @@ function ScoreRing({ score }: { score: number }) {
     Animated.timing(v, { toValue: score / 100, duration: 1100, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, [score, v]);
   return (
-    <View style={st.ring} accessibilityLabel={`تقييم الصيد ${score} من 100`}>
+    <View style={st.ring} accessibilityLabel={tt("تقييم الصيد {0} من 100", score)}>
       <Svg width={76} height={76} viewBox="0 0 76 76">
         <Defs>
           <LinearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
@@ -103,7 +104,7 @@ function ScoreRing({ score }: { score: number }) {
 function NowBody({ scored }: { scored: Scored[] }) {
   const { craft } = usePlace();
   const cur = currentHour(scored);
-  if (!cur) return <P mute>لا توجد بيانات لهذه الساعة.</P>;
+  if (!cur) return <P mute>{tt("لا توجد بيانات لهذه الساعة.")}</P>;
   const start = scored.indexOf(cur);
   const next = scored.slice(Math.max(0, start - 2), start + 30);
   const r = cur.row;
@@ -112,20 +113,20 @@ function NowBody({ scored }: { scored: Scored[] }) {
   return (
     <>
       <SafetyCard scored={scored} idx={start} />
-      {unsafe && <P>للسمك وقت جيد، لكن البحر الآن غير مناسب لـ{CRAFT_NAME[craft]}.</P>}
+      {unsafe && <P>{tt("للسمك وقت جيد، لكن البحر الآن غير مناسب لـ")}{CRAFT_NAME[craft]}.</P>}
 
       <Rise delay={80} style={st.tiles}>
-        <Tile k="الريح" v={r.wind != null ? `${Math.round(r.wind)}` : "—"} u="كم/س" />
-        <Tile k="الموج" v={r.wave != null ? r.wave.toFixed(1) : "—"} u="متر" />
-        <Tile k="المد" v={cur.tideState.split(" (")[0].split(":")[0]} />
-        <Tile k="الماء" v={r.sst != null ? `${Math.round(r.sst)}°` : "—"} u="مئوية" />
+        <Tile k={tt("الريح")} v={r.wind != null ? `${Math.round(r.wind)}` : "—"} u={tt("كم/س")} />
+        <Tile k={tt("الموج")} v={r.wave != null ? r.wave.toFixed(1) : "—"} u={tt("متر")} />
+        <Tile k={tt("المد")} v={cur.tideState.split(" (")[0].split(":")[0]} />
+        <Tile k={tt("الماء")} v={r.sst != null ? `${Math.round(r.sst)}°` : "—"} u={tt("مئوية")} />
       </Rise>
 
-      <Button title="ماذا أربط الآن؟" onPress={() => router.navigate("/rig")} />
+      <Button title={tt("ماذا أربط الآن؟")} onPress={() => router.navigate("/rig")} />
 
       <Card>
-        <H2>الساعات القادمة</H2>
-        <View style={st.bars} accessibilityLabel="تقييم الساعات القادمة">
+        <H2>{tt("الساعات القادمة")}</H2>
+        <View style={st.bars} accessibilityLabel={tt("تقييم الساعات القادمة")}>
           {next.map((x) => (
             <Bar key={+x.row.t} s={x} now={x === cur} />
           ))}
@@ -139,15 +140,15 @@ function NowBody({ scored }: { scored: Scored[] }) {
             ) : null,
           )}
         </View>
-        <P mute>الأخضر وقت ممتاز، والذهبي متوسط، والأحمر ضعيف. العمود المضيء هو الساعة الحالية.</P>
+        <P mute>{tt("الأخضر وقت ممتاز، والذهبي متوسط، والأحمر ضعيف. العمود المضيء هو الساعة الحالية.")}</P>
       </Card>
 
       <BestDays scored={scored} />
       <AlertsCard scored={scored} />
 
       <Card>
-        <H2>لماذا هذا التقييم</H2>
-        {cur.why.length === 0 && <P mute>الظروف عادية، لا عامل بارز.</P>}
+        <H2>{tt("لماذا هذا التقييم")}</H2>
+        {cur.why.length === 0 && <P mute>{tt("الظروف عادية، لا عامل بارز.")}</P>}
         {cur.why.map(([sign, text], i) => (
           <P key={i}>
             <Text style={{ color: sign === "+" ? C.good : C.bad }}>{sign === "+" ? "▲ " : "▼ "}</Text>
@@ -157,18 +158,18 @@ function NowBody({ scored }: { scored: Scored[] }) {
       </Card>
 
       <Card>
-        <H2>تفاصيل البحر</H2>
+        <H2>{tt("تفاصيل البحر")}</H2>
         <View style={st.chips}>
-          <Chip k="الضغط" v={cur.p3 != null ? `${cur.p3 > 0 ? "+" : ""}${cur.p3.toFixed(1)} خلال 3 س` : "—"} />
-          <Chip k="القمر" v={moonName(cur.moon)} />
-          <Chip k="الهبات" v={r.gust != null ? `${Math.round(r.gust)} كم/س` : "—"} />
+          <Chip k={tt("الضغط")} v={cur.p3 != null ? tt("{0}{1} خلال 3 س", cur.p3 > 0 ? "+" : "", cur.p3.toFixed(1)) : "—"} />
+          <Chip k={tt("القمر")} v={moonName(cur.moon)} />
+          <Chip k={tt("الهبات")} v={r.gust != null ? tt("{0} كم/س", Math.round(r.gust)) : "—"} />
         </View>
       </Card>
     </>
   );
 }
 
-const WEEKDAY = new Intl.DateTimeFormat("ar-BH-u-nu-latn", { weekday: "long" });
+const WEEKDAY = new Intl.DateTimeFormat(LOCALE, { weekday: "long" });
 
 /** The coming days, best first by their best two hours (the "when"). */
 function BestDays({ scored }: { scored: Scored[] }) {
@@ -186,12 +187,12 @@ function BestDays({ scored }: { scored: Scored[] }) {
   const top = Math.max(...days.map((x) => x.best.score));
   return (
     <Card>
-      <H2>أفضل الأيام القادمة</H2>
+      <H2>{tt("أفضل الأيام القادمة")}</H2>
       {days.slice(0, 7).map(({ d, best }, i) => {
         const isTop = best.score === top;
         return (
           <View key={d.toDateString()} style={st.dayRow}>
-            <Text style={[st.dayName, isTop && { color: C.accent }]}>{i === 0 ? "اليوم" : i === 1 ? "غدا" : WEEKDAY.format(d)}</Text>
+            <Text style={[st.dayName, isTop && { color: C.accent }]}>{i === 0 ? tt("اليوم") : i === 1 ? tt("غدا") : WEEKDAY.format(d)}</Text>
             {unlocked ? (
               <>
                 <Text style={st.dayTime}>{fmtTime(best.row.t)}</Text>
@@ -200,13 +201,13 @@ function BestDays({ scored }: { scored: Scored[] }) {
                 </View>
               </>
             ) : (
-              <Text style={st.dayLock}>برو</Text>
+              <Text style={st.dayLock}>{tt("برو")}</Text>
             )}
           </View>
         );
       })}
-      {!unlocked && <Button title="اعرف أفضل الأيام مع برو" kind="ghost" onPress={() => gate("days")} />}
-      <P mute>الوقت المعروض بداية أفضل ساعتين في ذلك اليوم.</P>
+      {!unlocked && <Button title={tt("اعرف أفضل الأيام مع برو")} kind="ghost" onPress={() => gate("days")} />}
+      <P mute>{tt("الوقت المعروض بداية أفضل ساعتين في ذلك اليوم.")}</P>
     </Card>
   );
 }

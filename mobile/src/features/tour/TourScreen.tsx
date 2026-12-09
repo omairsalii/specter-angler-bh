@@ -6,57 +6,58 @@ import { Button, Rise, tap } from "../../components/ui";
 import { IconLog, IconMap, IconMore, IconNow, IconTide } from "../../components/icons";
 import { GUIDE } from "../../core/guide";
 import { C, F } from "../../theme";
+import { tt } from "../../i18n";
 
 type Slide = { icon: (c: string) => React.ReactNode; title: string; lines: string[] };
 
 const SLIDES: Slide[] = [
   {
     icon: (c) => <IconNow color={c} size={56} />,
-    title: "الآن: هل البحر مناسب؟",
+    title: tt("الآن: هل البحر مناسب؟"),
     lines: [
-      "رقم من 100 يحسب من المد والرياح والموج وحرارة الماء والقمر.",
-      "تحت الرقم ساعات اليوم، والأعلى منها أنسب وقت للخروج.",
-      "كل رقم يخص المكان الذي اخترته، فاختر نقطتك أولا.",
+      tt("رقم من 100 يحسب من المد والرياح والموج وحرارة الماء والقمر."),
+      tt("تحت الرقم ساعات اليوم، والأعلى منها أنسب وقت للخروج."),
+      tt("كل رقم يخص المكان الذي اخترته، فاختر نقطتك أولا."),
     ],
   },
   {
     icon: (c) => <IconTide color={c} size={56} />,
-    title: "المد: متى يتحرك الماء؟",
+    title: tt("المد: متى يتحرك الماء؟"),
     lines: [
-      "السمك ينشط حين يتحرك الماء، قبل ذروة المد أو الجزر وبعدها.",
-      "معامل المد يبين قوة الحركة: كلما كبر الرقم كان التيار أقوى.",
-      "إن لاحظت فرقا على شاطئك، عاير الوقت ليصير أدق لك.",
+      tt("السمك ينشط حين يتحرك الماء، قبل ذروة المد أو الجزر وبعدها."),
+      tt("معامل المد يبين قوة الحركة: كلما كبر الرقم كان التيار أقوى."),
+      tt("إن لاحظت فرقا على شاطئك، عاير الوقت ليصير أدق لك."),
     ],
   },
   {
     icon: (c) => <IconMap color={c} size={56} />,
-    title: "الخريطة: نقاطك ومسارك",
+    title: tt("الخريطة: نقاطك ومسارك"),
     lines: [
-      "اضغط على أي مكان لتحفظه نقطة صيد.",
-      "حدد البداية والوجهة، والتطبيق يفصل طريق السيارة عن طريق البحر.",
-      "في البحر: وضع القيادة، والأعماق، والعودة على مسارك، ومنبه المرساة.",
+      tt("اضغط على أي مكان لتحفظه نقطة صيد."),
+      tt("حدد البداية والوجهة، والتطبيق يفصل طريق السيارة عن طريق البحر."),
+      tt("في البحر: وضع القيادة، والأعماق، والعودة على مسارك، ومنبه المرساة."),
     ],
   },
   {
     icon: (c) => <IconLog color={c} size={56} />,
-    title: "سجلي: ماذا ينجح معك؟",
+    title: tt("سجلي: ماذا ينجح معك؟"),
     lines: [
-      "سجل كل رحلة: الطعم واللون والسمك والصور.",
-      "التطبيق يحفظ ظروف البحر معها، ثم يخبرك بما ينجح معك أكثر.",
+      tt("سجل كل رحلة: الطعم واللون والسمك والصور."),
+      tt("التطبيق يحفظ ظروف البحر معها، ثم يخبرك بما ينجح معك أكثر."),
     ],
   },
   {
     icon: (c) => <IconMore color={c} size={56} />,
-    title: "قبل أن تخرج",
+    title: tt("قبل أن تخرج"),
     lines: [
-      "خطة الرحلة: أرسلها لأهلك مع موعد العودة، وسيذكرك التطبيق.",
-      "رقم طوارئ البحر لدولتك في المزيد، وزر رجل في الماء على الخريطة.",
-      "احفظ خريطة منطقتك لتعمل في البحر بلا إنترنت.",
+      tt("خطة الرحلة: أرسلها لأهلك مع موعد العودة، وسيذكرك التطبيق."),
+      tt("رقم طوارئ البحر لدولتك في المزيد، وزر رجل في الماء على الخريطة."),
+      tt("احفظ خريطة منطقتك لتعمل في البحر بلا إنترنت."),
     ],
   },
 ];
 
-const BASICS = ["المد", "الجزر", "الركود", "المضفر (PE)", "القائد (Leader)", "الدراغ (الفرامل)", "الجك (Jig)", "الكاسر"];
+const BASICS = [tt("المد"), tt("الجزر"), tt("الركود"), tt("المضفر (PE)"), tt("القائد (Leader)"), tt("الدراغ (الفرامل)"), tt("الجك (Jig)"), tt("الكاسر")];
 
 /** A short tour after the welcome questions; also reachable from More. */
 export function TourScreen() {
@@ -75,9 +76,9 @@ export function TourScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.bg, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }}>
       <View style={st.top}>
-        <Text style={st.step}>{i + 1} من {total}</Text>
+        <Text style={st.step}>{i + 1} {tt("من")} {total}</Text>
         <Pressable onPress={done} hitSlop={12} accessibilityRole="button">
-          <Text style={st.skip}>تخطى</Text>
+          <Text style={st.skip}>{tt("تخطى")}</Text>
         </Pressable>
       </View>
       <ScrollView key={i} style={{ flex: 1 }} contentContainerStyle={st.page}>
@@ -94,14 +95,14 @@ export function TourScreen() {
           </Rise>
         ) : (
           <Rise style={{ gap: 10 }}>
-            <Text style={st.h1}>كلمات ستسمعها كثيرا</Text>
+            <Text style={st.h1}>{tt("كلمات ستسمعها كثيرا")}</Text>
             {terms.map((t) => (
               <View key={t.t} style={st.term}>
                 <Text style={st.termT}>{t.t}</Text>
                 <Text style={st.p}>{t.d}</Text>
               </View>
             ))}
-            <Text style={st.note}>تجد بقية المصطلحات في الدليل.</Text>
+            <Text style={st.note}>{tt("تجد بقية المصطلحات في الدليل.")}</Text>
           </Rise>
         )}
       </ScrollView>
@@ -113,8 +114,8 @@ export function TourScreen() {
         ))}
       </View>
       <View style={{ paddingHorizontal: 22, gap: 8 }}>
-        <Button title={i < total - 1 ? "التالي" : "ابدأ الصيد"} onPress={() => (i < total - 1 ? go(i + 1) : done())} />
-        {i > 0 && <Button kind="ghost" title="السابق" onPress={() => go(i - 1)} />}
+        <Button title={i < total - 1 ? tt("التالي") : tt("ابدأ الصيد")} onPress={() => (i < total - 1 ? go(i + 1) : done())} />
+        {i > 0 && <Button kind="ghost" title={tt("السابق")} onPress={() => go(i - 1)} />}
 
       </View>
     </View>
