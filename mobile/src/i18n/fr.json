@@ -196,7 +196,7 @@
 "لوصل الخيط المضفر بالقائد الفلوروكربون. أقوى وصلة وأنحفها، وتمر من حلقات القصبة بسلاسة فلا تعيق الرمي البعيد.": "Relie la tresse au bas de ligne fluorocarbone. La jonction la plus solide et la plus fine, elle passe dans les anneaux sans gêner les lancers longs.",
 "إن كانت صعبة عليك في البداية فاستعمل عقدة Double Uni، فهي أسهل وتكفي للصيد من الشاطئ.": "Si c'est difficile au début, utilisez un Double Uni : plus facile et suffisant pour la pêche du bord.",
 "فيديو FG بالإنجليزية": "Vidéo du FG en anglais",
-"فيديو بالعربية": "Vidéo en arabe",
+"فيديو بالعربية": "Vidéo en français",
 "عقدة FG ربط المضفر بالليدر": "noeud FG tresse fluoro",
 "عقدة Double Uni": "Nœud Double Uni",
 "سهلة": "Facile",
@@ -1021,7 +1021,7 @@
 "{0} تنبيهات": "{0} alertes",
 "يمينا": "droite",
 "يسارا": "gauche",
-" على {0}": " le {0}",
+" على {0}": " au {0}",
 "، ثقلناه لأن الريح تسرع الانجراف": ", plus lourd car le vent accélère la dérive",
 "، وأعلاها {0}": ", max {0}"
 }

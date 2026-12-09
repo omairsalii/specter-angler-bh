@@ -1,6 +1,20 @@
 // One dictionary per language, keyed by the Arabic source text.
 import en from "./en.json";
+import ml from "./ml.json";
+import fa from "./fa.json";
+import ur from "./ur.json";
+import hi from "./hi.json";
+import th from "./th.json";
+import ko from "./ko.json";
+import ja from "./ja.json";
+import vi from "./vi.json";
+import fil from "./fil.json";
+import ms from "./ms.json";
+import id from "./id.json";
+import ru from "./ru.json";
+import tr from "./tr.json";
+import de from "./de.json";
 import fr from "./fr.json";
 import pt from "./pt.json";
 import es from "./es.json";
-export const DICTS: Partial<Record<string, Record<string, string>>> & { en: Record<string, string> } = { en, fr, pt, es };
+export const DICTS: Partial<Record<string, Record<string, string>>> & { en: Record<string, string> } = { en, ml, fa, ur, hi, th, ko, ja, vi, fil, ms, id, ru, tr, de, fr, pt, es };
