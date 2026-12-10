@@ -84,7 +84,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       <Camera ref={cam} initialViewState={{ center: home ? [home.lng, home.lat] : GULF_START.center, zoom: home?.zoom ?? GULF_START.zoom }} />
       {depth && ocean && (
         <RasterSource id="ocean" tiles={ocean.tiles} tileSize={ocean.tileSize} maxzoom={ocean.maxzoom}>
-          <Layer id="ocean-layer" type="raster" paint={{ "raster-opacity": 0.9 }} />
+          <Layer id="ocean-layer" type="raster" afterId={WATER_LAYER} paint={{ "raster-opacity": 0.9 }} />
         </RasterSource>
       )}
       {satellite && (

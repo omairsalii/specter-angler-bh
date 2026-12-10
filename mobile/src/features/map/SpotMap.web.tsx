@@ -24,6 +24,13 @@ function ensureRtl() {
   }
 }
 
+// Seabed shading goes just above the base map's water, so roads, towns and names stay drawn on top of it.
+function aboveWater(m: MLMap): string {
+  const ids = m.getStyle().layers.map((l) => l.id);
+  const i = ids.indexOf(WATER_LAYER);
+  return (i >= 0 && ids[i + 1]) || "depth-fill";
+}
+
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
   { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot },
   ref,
@@ -133,7 +140,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       m.setLayoutProperty("seamarks-layer", "visibility", seamarks ? "visible" : "none");
       if (ocean && !m.getSource("ocean")) {
         m.addSource("ocean", { type: "raster", tiles: ocean.tiles, tileSize: ocean.tileSize, maxzoom: ocean.maxzoom });
-        m.addLayer({ id: "ocean-layer", type: "raster", source: "ocean", paint: { "raster-opacity": 0.9 } }, "depth-fill");
+        m.addLayer({ id: "ocean-layer", type: "raster", source: "ocean", paint: { "raster-opacity": 0.9 } }, aboveWater(m));
       }
       if (m.getLayer("ocean-layer")) m.setLayoutProperty("ocean-layer", "visibility", depth ? "visible" : "none");
       const satUrl = satellite?.tiles[0] ?? "";
