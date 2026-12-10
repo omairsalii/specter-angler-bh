@@ -1023,5 +1023,7 @@
 "يسارا": "kiri",
 " على {0}": " di {0}",
 "، ثقلناه لأن الريح تسرع الانجراف": ", lebih berat kerana angin mempercepat hanyutan",
-"، وأعلاها {0}": ", maks {0}"
+"، وأعلاها {0}": ", maks {0}",
+"العمق بالمتر من GEBCO 2026، مقصوص على خط الساحل الحالي. الرملي فشت أو ساحل منخفض يظهر عند الجزر. بعيدا عن الساحل تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.": "Kedalaman dalam meter daripada GEBCO 2026, dipotong mengikut garis pantai semasa. Warna pasir ialah beting atau pantai rendah yang timbul ketika surut. Jauh dari pantai, relief dasar laut umum daripada Esri dipaparkan. Panduan sahaja, bukan carta navigasi.",
+"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Zum peta ke sesuatu pantai untuk melihat kedalaman dalam meter; ia disimpan dalam telefon anda pada kali pertama. Sehingga itu, relief dasar laut umum daripada Esri dipaparkan."
 }

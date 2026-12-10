@@ -1023,5 +1023,7 @@
 "يسارا": "kaliwa",
 " على {0}": " sa {0}",
 "، ثقلناه لأن الريح تسرع الانجراف": ", mas mabigat dahil pinabibilis ng hangin ang anod",
-"، وأعلاها {0}": ", pinakamataas {0}"
+"، وأعلاها {0}": ", pinakamataas {0}",
+"العمق بالمتر من GEBCO 2026، مقصوص على خط الساحل الحالي. الرملي فشت أو ساحل منخفض يظهر عند الجزر. بعيدا عن الساحل تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.": "Lalim sa metro mula sa GEBCO 2026, na sinukat ayon sa kasalukuyang baybayin. Ang kulay-buhangin ay mababaw o mababang baybayin na lumilitaw kapag low tide. Malayo sa baybayin, ang pangkalahatang relief ng sahig-dagat mula sa Esri ang lumalabas. Gabay lamang, hindi navigation chart.",
+"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "I-zoom ang mapa sa isang baybayin para makita ang lalim sa metro; mase-save ito sa iyong telepono sa unang pagkakataon. Hanggang doon, ang pangkalahatang relief ng sahig-dagat mula sa Esri ang lumalabas."
 }

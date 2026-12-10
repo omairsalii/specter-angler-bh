@@ -7,7 +7,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import {
   ATTRIBUTION, BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
-  CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, inDepthBox, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
+  CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, esriOff, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
 // Arabic labels need the RTL text plugin in maplibre-gl JS (native SDKs shape Arabic themselves).
@@ -26,12 +26,12 @@ function ensureRtl() {
 
 // Seabed shading goes just above the base map's water, so roads, towns and names stay drawn on top of it.
 const oceanOn = { current: false };
-const gulfData = { current: false };
+const shownDepth: { current: SpotMapProps["depthData"] } = { current: null };
 // Esri sea-floor tiles only outside the Gulf box; inside it our own bands show the depth.
 function oceanVis(m: MLMap) {
   if (!m.getLayer("ocean-layer")) return;
   const c = m.getCenter();
-  const show = oceanOn.current && !(gulfData.current && inDepthBox(c.lng, c.lat, m.getZoom()));
+  const show = oceanOn.current && !esriOff(shownDepth.current, c.lng, c.lat, m.getZoom());
   m.setLayoutProperty("ocean-layer", "visibility", show ? "visible" : "none");
 }
 
@@ -42,7 +42,7 @@ function aboveWater(m: MLMap): string {
 }
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
-  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot },
+  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot, onView },
   ref,
 ) {
   const host = useRef<HTMLDivElement | null>(null);
@@ -68,6 +68,8 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
   const syncRef = useRef<() => void>(() => {});
   const cb = useRef({ onPressMap, onPressSpot });
   cb.current = { onPressMap, onPressSpot };
+  const viewCb = useRef(onView);
+  viewCb.current = onView;
 
   useEffect(() => {
     if (!host.current) return;
@@ -117,7 +119,11 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       ready.current = true;
       syncRef.current();
     });
-    m.on("moveend", () => oceanVis(m));
+    m.on("moveend", () => {
+      oceanVis(m);
+      const c = m.getCenter(), b = m.getBounds();
+      viewCb.current?.({ lng: c.lng, lat: c.lat, zoom: m.getZoom(), bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] });
+    });
     m.on("click", (e: MapMouseEvent) => {
       const hit = m.queryRenderedFeatures(e.point, { layers: ready.current ? ["spots-circle"] : [] })[0];
       const id = hit?.properties?.id;
@@ -154,7 +160,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
         m.addLayer({ id: "ocean-layer", type: "raster", source: "ocean", paint: { "raster-opacity": 0.9 } }, aboveWater(m));
       }
       oceanOn.current = !!depth;
-      gulfData.current = !!depthData;
+      shownDepth.current = depthData;
       oceanVis(m);
       const satUrl = satellite?.tiles[0] ?? "";
       const cur = m.getSource("satellite") as { tiles?: string[] } | undefined;

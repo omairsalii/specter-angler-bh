@@ -1023,5 +1023,7 @@
 "يسارا": "sola",
 " على {0}": " ({0})",
 "، ثقلناه لأن الريح تسرع الانجراف": ", daha ağır çünkü rüzgâr sürüklenmeyi hızlandırır",
-"، وأعلاها {0}": ", en fazla {0}"
+"، وأعلاها {0}": ", en fazla {0}",
+"العمق بالمتر من GEBCO 2026، مقصوص على خط الساحل الحالي. الرملي فشت أو ساحل منخفض يظهر عند الجزر. بعيدا عن الساحل تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.": "GEBCO 2026'dan metre cinsinden derinlik, bugünkü kıyı çizgisine göre kesilmiştir. Kum rengi, alçalmada açığa çıkan sığlık ya da alçak kıyıdır. Kıyıdan uzakta Esri'nin genel deniz tabanı kabartması görünür. Yalnızca rehberdir, seyir haritası değildir.",
+"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Derinliği metre olarak görmek için haritayı bir kıyıya yakınlaştırın; ilk seferde telefonunuza kaydedilir. O zamana kadar Esri'nin genel deniz tabanı kabartması görünür."
 }

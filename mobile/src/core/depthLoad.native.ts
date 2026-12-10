@@ -1,7 +1,7 @@
 import { Asset } from "expo-asset";
 import { File } from "expo-file-system";
 import index from "../data/depth/grid.json";
-import { DepthGrid, type DepthData, type DepthIndex } from "./depth";
+import { DepthGrid, GULF_BOX, type DepthData, type DepthIndex } from "./depth";
 
 async function file(mod: number) {
   const a = Asset.fromModule(mod);
@@ -16,5 +16,5 @@ export async function loadDepth(): Promise<DepthData> {
     file(require("../data/depth/grid.bin")),
   ]);
   const bytes = await g.bytes();
-  return { bands: JSON.parse(await b.text()), contours: JSON.parse(await c.text()), grid: new DepthGrid(index as DepthIndex, bytes) };
+  return { bands: JSON.parse(await b.text()), contours: JSON.parse(await c.text()), grid: new DepthGrid(index as DepthIndex, bytes), boxes: [GULF_BOX] };
 }

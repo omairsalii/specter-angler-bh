@@ -12,11 +12,11 @@ import { CRUISE_KN } from "../../core/route";
 import { CRAFT_NAME, type Craft } from "../../core/safety";
 import { crossesLand, edgeIndex, lineSamples, needsLaunch, planLegs, type End, type Leg, type Pt } from "../../core/plan";
 import type { LatLng } from "../../core/geo";
-import { DEPTH_COLORS, DEPTH_LEGEND, depthText, ensureDepth, type DepthData } from "../../core/depth";
+import { DEPTH_COLORS, DEPTH_LEGEND, depthForView, depthText, ensureDepth, type DepthData } from "../../core/depth";
 import { C, F } from "../../theme";
 import { usePlace } from "../place";
 import SpotMap from "./SpotMap";
-import type { SpotMapHandle } from "./mapConfig";
+import type { MapView, SpotMapHandle } from "./mapConfig";
 import { MapSearch } from "./MapSearch";
 import { oceanSource, satelliteCredit, satelliteReady, satelliteSource, zoomFromBounds, type SatSource } from "../../lib/satellite";
 import { RouteCard } from "./RouteCard";
@@ -104,13 +104,24 @@ export function MapScreen() {
   const [depth, setDepth] = useState(false);
   const { gate } = usePro();
   const [depthData, setDepthData] = useState<DepthData | null>(null);
-  // The depth layer ships with the app (works offline); it is read the first time it is switched on.
-  useEffect(() => {
-    if (depth && !depthData) ensureDepth().then((d) => d && setDepthData(d));
-  }, [depth, depthData]);
+  const [depthBusy, setDepthBusy] = useState(false);
+  const [view, setView] = useState<MapView | null>(null);
+  // The Gulf layer ships with the app (works offline); elsewhere the coast's world pack is
+  // downloaded the first time the map looks there, and kept.
   useEffect(() => {
     ensureDepth().then((d) => d && setDepthData((x) => x ?? d));
   }, []);
+  useEffect(() => {
+    if (!depth || !view) return;
+    let live = true;
+    setDepthBusy(true);
+    depthForView(view.lng, view.lat, view.zoom, view.bounds)
+      .then((d) => live && setDepthData(d))
+      .finally(() => live && setDepthBusy(false));
+    return () => {
+      live = false;
+    };
+  }, [depth, view]);
   const depthAt = (p: LatLng) => depthText(depthData?.grid.at(p.lat, p.lng) ?? null);
   const [focus, setFocus] = useState<{ lat: number; lng: number; key: string; zoom?: number } | null>(null);
   const [fit, setFit] = useState<{ a: LatLng; b: LatLng; key: string } | null>(null);
@@ -400,6 +411,7 @@ export function MapScreen() {
         ocean={oceanTiles}
         depth={depth}
         depthData={depthData}
+        onView={setView}
         focus={focus}
         me={loc.me}
         route={leg && loc.me && leg.mode === "sea" ? { from: loc.me, to: leg.to } : null}
@@ -718,7 +730,11 @@ export function MapScreen() {
                   </View>
                 ))}
               </View>
-              <Text style={st.note}>{depthData ? tt("العمق بالمتر من GEBCO 2026 في الخليج. الرملي فشت أو ساحل منخفض يظهر عند الجزر. خارج الخليج تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.") : tt("أجهز طبقة الأعماق...")}</Text>
+              <Text style={st.note}>{depthData
+                  ? tt("العمق بالمتر من GEBCO 2026، مقصوص على خط الساحل الحالي. الرملي فشت أو ساحل منخفض يظهر عند الجزر. بعيدا عن الساحل تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.")
+                  : depthBusy
+                    ? tt("أجهز طبقة الأعماق...")
+                    : tt("قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.")}</Text>
             </View>
           )}
           {loc.me && (

@@ -1023,5 +1023,7 @@
 "يسارا": "links",
 " على {0}": " unter {0}",
 "، ثقلناه لأن الريح تسرع الانجراف": ", schwerer, weil der Wind die Drift beschleunigt",
-"، وأعلاها {0}": ", max. {0}"
+"، وأعلاها {0}": ", max. {0}",
+"العمق بالمتر من GEBCO 2026، مقصوص على خط الساحل الحالي. الرملي فشت أو ساحل منخفض يظهر عند الجزر. بعيدا عن الساحل تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.": "Tiefe in Metern aus GEBCO 2026, an die heutige Küstenlinie angepasst. Sandfarbe ist eine Untiefe oder flache Küste, die bei Niedrigwasser trockenfällt. Abseits der Küste erscheint das allgemeine Bodenrelief von Esri. Nur zur Orientierung, keine Seekarte.",
+"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Zoomen Sie an eine Küste heran, um die Tiefe in Metern zu sehen; sie wird beim ersten Mal auf Ihrem Telefon gespeichert. Bis dahin erscheint das allgemeine Bodenrelief von Esri."
 }

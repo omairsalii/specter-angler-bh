@@ -5,11 +5,11 @@ import { Camera, GeoJSONSource, Layer, Map, RasterSource, type CameraRef, type M
 import {
   BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
-  CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, inDepthBox, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
+  CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, esriOff, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
-  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot },
+  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot, onView },
   ref,
 ) {
   const cam = useRef<CameraRef>(null);
@@ -64,7 +64,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
   }, [drive]);
 
   const start = home ? { lng: home.lng, lat: home.lat, zoom: home.zoom ?? 10 } : { lng: GULF_START.center[0], lat: GULF_START.center[1], zoom: GULF_START.zoom };
-  const [inGulf, setInGulf] = useState(inDepthBox(start.lng, start.lat, start.zoom));
+  const [view, setView] = useState(start);
 
   return (
     <Map
@@ -80,8 +80,9 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       attributionPosition={{ top: 180, left: 12 }}
       logoPosition={{ top: 210, left: 12 }}
       onRegionDidChange={(e) => {
-        const { center, zoom } = e.nativeEvent;
-        setInGulf(inDepthBox(center[0], center[1], zoom));
+        const { center, zoom, bounds } = e.nativeEvent;
+        setView({ lng: center[0], lat: center[1], zoom });
+        onView?.({ lng: center[0], lat: center[1], zoom, bounds: bounds ?? null });
       }}
       onPress={(e) => {
         const [lng, lat] = e.nativeEvent.lngLat;
@@ -89,7 +90,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       }}
     >
       <Camera ref={cam} initialViewState={{ center: home ? [home.lng, home.lat] : GULF_START.center, zoom: home?.zoom ?? GULF_START.zoom }} />
-      {depth && ocean && !(inGulf && depthData) && (
+      {depth && ocean && !esriOff(depthData, view.lng, view.lat, view.zoom) && (
         <RasterSource id="ocean" tiles={ocean.tiles} tileSize={ocean.tileSize} maxzoom={ocean.maxzoom}>
           <Layer id="ocean-layer" type="raster" afterId={WATER_LAYER} paint={{ "raster-opacity": 0.9 }} />
         </RasterSource>

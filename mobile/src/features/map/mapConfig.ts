@@ -1,3 +1,4 @@
+import { depthCovers, type DepthData } from "../../core/depth";
 import type { Spot } from "../../lib/local";
 
 /** Free vector base map (OpenFreeMap, OpenStreetMap data). No key. */
@@ -20,8 +21,10 @@ export type SpotMapProps = {
   satellite?: { tiles: string[]; tileSize: number; maxzoom: number } | null;
   /** World sea-floor relief under the depth bands (outside the Gulf). */
   ocean?: { tiles: string[]; tileSize: number; maxzoom: number } | null;
-  /** Bundled GEBCO depth bands and contour lines, once loaded. */
-  depthData?: { bands: GeoJSON.FeatureCollection; contours: GeoJSON.FeatureCollection } | null;
+  /** GEBCO depth bands and contour lines for the view (bundled Gulf or a world pack), once loaded. */
+  depthData?: DepthData | null;
+  /** Called when the map stops moving. */
+  onView?: (v: MapView) => void;
   focus?: { lat: number; lng: number; key: string; zoom?: number } | null;
   /** Where the map opens (the chosen country). */
   home?: { lat: number; lng: number; zoom: number };
@@ -160,11 +163,11 @@ export const MARK_CIRCLE_PAINT = {
   "circle-stroke-color": ["match", ["get", "kind"], "start", "#3b82f6", "#ffffff"],
 } as const;
 
-/** Area covered by our own GEBCO depth bands. Inside it the Esri sea-floor tiles stay off:
- * they paint land in their own flat colour and would hide islands and coast under it. */
-export const DEPTH_BOX = { s: 22.5, n: 30.6, w: 47.5, e: 60 };
-export const inDepthBox = (lng: number, lat: number, zoom: number) =>
-  zoom >= 6 && lat > DEPTH_BOX.s && lat < DEPTH_BOX.n && lng > DEPTH_BOX.w && lng < DEPTH_BOX.e;
+/** Map view as the map reports it after a move: centre, zoom and [west, south, east, north]. */
+export type MapView = { lng: number; lat: number; zoom: number; bounds: [number, number, number, number] | null };
+/** The Esri sea-floor relief stays off where our GEBCO bands draw the sea: it paints land in its
+ * own flat colour and would hide islands and coast under it. */
+export const esriOff = (d: DepthData | null | undefined, lng: number, lat: number, zoom: number) => zoom >= 6 && depthCovers(d, lng, lat);
 
 /** Base-map layer that holds sea, lakes and lagoons (OpenMapTiles "water"). */
 export const WATER_LAYER = "water";

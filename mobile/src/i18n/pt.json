@@ -1023,5 +1023,7 @@
 "يسارا": "esquerda",
 " على {0}": " no {0}",
 "، ثقلناه لأن الريح تسرع الانجراف": ", mais pesado porque o vento acelera a deriva",
-"، وأعلاها {0}": ", máx. {0}"
+"، وأعلاها {0}": ", máx. {0}",
+"العمق بالمتر من GEBCO 2026، مقصوص على خط الساحل الحالي. الرملي فشت أو ساحل منخفض يظهر عند الجزر. بعيدا عن الساحل تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.": "Profundidade em metros do GEBCO 2026, recortada pela linha de costa atual. A cor areia é um baixio ou costa baixa que aparece na maré baixa. Longe da costa aparece o relevo geral do fundo da Esri. Só orientativo, não é carta náutica.",
+"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Aproxime o mapa de uma costa para ver a profundidade em metros; ela fica guardada no seu telefone na primeira vez. Até lá aparece o relevo geral do fundo da Esri."
 }
