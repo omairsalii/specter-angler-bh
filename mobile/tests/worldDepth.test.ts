@@ -39,3 +39,16 @@ describe("world depth packs", () => {
     expect(await depthForView(-9.2, 36.7, 4)).toBeNull();
   });
 });
+
+import { countryHits } from "../src/core/search";
+describe("country search", () => {
+  const cs = [
+    { name: "الأردن", lat: 29.52, lng: 34.99, region: "x" },
+    { name: "الإمارات", lat: 25.2, lng: 55.15, region: "x" },
+  ];
+  it("finds a country by its name, with or without al-", () => {
+    expect(countryHits(cs, "الاردن")[0]?.lat).toBe(29.52);
+    expect(countryHits(cs, "اردن")[0]?.lat).toBe(29.52);
+    expect(countryHits(cs, "جدة")).toEqual([]);
+  });
+});

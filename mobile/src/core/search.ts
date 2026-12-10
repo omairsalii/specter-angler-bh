@@ -2,7 +2,7 @@
 import type { LatLng } from "./geo";
 import { IS_AR, LANG, tt } from "../i18n";
 
-export type Hit = { name: string; sub: string; lat: number; lng: number; kind: "spot" | "coords" | "place" };
+export type Hit = { name: string; sub: string; lat: number; lng: number; kind: "spot" | "coords" | "place"; big?: boolean };
 
 const toAscii = (s: string) => s.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/٫/g, ".").replace(/،/g, ",");
 
@@ -38,7 +38,10 @@ export function photonHits(json: { features?: PhotonFeature[] }): Hit[] {
     const key = `${name}|${sub}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ name, sub, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], kind: "place" });
+    const hit: Hit = { name, sub, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], kind: "place" };
+    // A country, region or city ranks above streets and small places of the same name.
+    if (p.type === "country" || p.type === "state" || p.type === "city") hit.big = true;
+    out.push(hit);
   }
   return out;
 }
@@ -100,6 +103,18 @@ export function searchPlaces(rows: PlaceRow[], q: string, near?: LatLng, limit =
     lng: r[3],
     kind: "place" as const,
   }));
+}
+
+/** Countries typed by name go to the country's fishing coast, ahead of a same-named island or street. */
+export function countryHits(countries: { name: string; lat: number; lng: number; region: string }[], q: string): Hit[] {
+  const fq = fold(q).split(" ").map(noAl).join(" ");
+  if (fq.length < 3) return [];
+  const out: { h: Hit; exact: boolean }[] = [];
+  for (const c of countries) {
+    const n = fold(c.name).split(" ").map(noAl).join(" ");
+    if (n === fq || n.startsWith(fq)) out.push({ h: { name: c.name, sub: c.region, lat: c.lat, lng: c.lng, kind: "place" }, exact: n === fq });
+  }
+  return out.sort((a, b) => Number(b.exact) - Number(a.exact)).slice(0, 3).map((x) => x.h);
 }
 
 type NominatimRow = { lat: string; lon: string; name?: string; display_name: string };

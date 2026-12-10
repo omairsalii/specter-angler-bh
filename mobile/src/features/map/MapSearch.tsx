@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Circle, Line } from "react-native-svg";
 import { fmtDM } from "../../core/nav";
-import { nominatimHits, nominatimUrl, parseCoords, photonHits, photonUrl, searchPlaces, type Hit, type PlaceRow } from "../../core/search";
+import { countryHits, nominatimHits, nominatimUrl, parseCoords, photonHits, photonUrl, searchPlaces, type Hit, type PlaceRow } from "../../core/search";
+import { COUNTRIES } from "../../core/countries";
 import type { LatLng } from "../../core/geo";
 import type { Spot } from "../../lib/local";
 import { tap } from "../../components/ui";
@@ -38,7 +39,10 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
   const ctl = useRef<AbortController | null>(null);
 
   const coords = parseCoords(q);
-  const local = coords || q.trim().length < 2 ? [] : searchPlaces(rows(), q, near, 8);
+  const short = coords || q.trim().length < 2;
+  const ctry = short ? [] : countryHits(COUNTRIES, q);
+  const plc = short ? [] : searchPlaces(rows(), q, near, 8);
+  const local = [...ctry, ...plc];
   const mine = q.trim().length < 1 ? [] : spots.filter((s) => norm(s.name).includes(norm(q))).slice(0, 5);
 
   useEffect(() => {
@@ -106,7 +110,7 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
                 .finally(() => setBusy(false));
               return;
             }
-            const first = coords ? { name: fmtDM(coords), sub: tt("إحداثيات"), ...coords, kind: "coords" as const } : mine[0] ? { name: mine[0].name, sub: tt("نقطتي"), lat: mine[0].lat, lng: mine[0].lng, kind: "spot" as const, spotId: mine[0].id } : local[0] ?? places[0];
+            const first = coords ? { name: fmtDM(coords), sub: tt("إحداثيات"), ...coords, kind: "coords" as const } : mine[0] ? { name: mine[0].name, sub: tt("نقطتي"), lat: mine[0].lat, lng: mine[0].lng, kind: "spot" as const, spotId: mine[0].id } : ctry[0] ?? places.find((p) => p.big) ?? plc[0] ?? places[0];
             if (first) pick(first);
           }}
           accessibilityLabel={tt("بحث في الخريطة")}
@@ -124,10 +128,13 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
           {mine.map((s) => (
             <Row key={s.id} t={s.name} s={tt("من نقاطي")} gold on={() => pick({ name: s.name, sub: tt("نقطتي"), lat: s.lat, lng: s.lng, kind: "spot", spotId: s.id })} />
           ))}
-          {local.map((h, i) => (
+          {[...ctry, ...places.filter((p) => p.big && !ctry.some((c) => c.name === p.name))].map((h, i) => (
+            <Row key={`b${h.name}${i}`} t={h.name} s={h.sub} on={() => pick(h)} />
+          ))}
+          {plc.map((h, i) => (
             <Row key={`l${h.name}${i}`} t={h.name} s={h.sub} on={() => pick(h)} />
           ))}
-          {places.map((h, i) => (
+          {places.filter((p) => !p.big).map((h, i) => (
             <Row key={`${h.name}${i}`} t={h.name} s={h.sub} on={() => pick(h)} />
           ))}
           {!busy && !coords && !mine.length && !local.length && !places.length && q.trim().length >= 2 && (
