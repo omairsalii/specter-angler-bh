@@ -2,7 +2,7 @@
 // downloaded the first time someone fishes there and kept on the phone for offline use.
 import { FesGrid, type FesIndex } from "./fesGrid";
 
-export const TIDE_PACKS = "https://github.com/omairsalii/specter-angler-bh/releases/download/tides-fes2022-v1";
+export const TIDE_PACKS = "https://github.com/spaceexcelai/angler-data/releases/download/tides-fes2022-v1";
 export const TILE_DEG = 10;
 
 export const tileKey = (lat: number, lng: number) => {

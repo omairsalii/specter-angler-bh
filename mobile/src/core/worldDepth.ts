@@ -3,7 +3,7 @@
 import { gunzipSync } from "fflate";
 import { DepthGrid, type Box, type DepthData, type DepthIndex, type DepthLookup } from "./depth";
 
-export const DEPTH_PACKS = "https://github.com/omairsalii/specter-angler-bh/releases/download/depth-gebco2026-v1";
+export const DEPTH_PACKS = "https://github.com/spaceexcelai/angler-data/releases/download/depth-gebco2026-v1";
 export const DEPTH_TILE = 5;
 
 const wrap = (lng: number) => ((((lng + 180) % 360) + 360) % 360) - 180;

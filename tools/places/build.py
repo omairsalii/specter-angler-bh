@@ -43,7 +43,7 @@ def main():
         url = HOSTS[i % 2]
         try:
             print("query", url, flush=True)
-            req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": Q}).encode(), headers={"User-Agent": "gulf-angler-places/1.0 (github.com/omairsalii/specter-angler-bh)"})
+            req = urllib.request.Request(url, data=urllib.parse.urlencode({"data": Q}).encode(), headers={"User-Agent": "gulf-angler-places/1.0 (github.com/spaceexcelai/specter-angler-bh)"})
             with urllib.request.urlopen(req, timeout=1000) as r:
                 data = json.load(r)
             break

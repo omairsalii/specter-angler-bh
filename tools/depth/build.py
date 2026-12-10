@@ -47,7 +47,7 @@ def main():
             try:
                 url = HOSTS[attempt % len(HOSTS)] + Q
                 print("downloading", url, flush=True)
-                req = urllib.request.Request(url, headers={"User-Agent": "gulf-angler-depth-builder/1.0 (github.com/omairsalii/specter-angler-bh)"})
+                req = urllib.request.Request(url, headers={"User-Agent": "gulf-angler-depth-builder/1.0 (github.com/spaceexcelai/specter-angler-bh)"})
                 with urllib.request.urlopen(req, timeout=300) as r, open("gebco.nc", "wb") as f:
                     f.write(r.read())
                 break
