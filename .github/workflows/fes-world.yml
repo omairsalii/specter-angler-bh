@@ -64,4 +64,4 @@ jobs:
         run: |
           python tools/fes/global_tiles.py merge
           gh release view tides-fes2022-v1 >/dev/null 2>&1 || gh release create tides-fes2022-v1 --target gulf-v1-foundation --title "Tide packs (FES2022 coastal)" --notes "World coastal tide constants for the app. FES2022 by LEGOS, NOVELTIS and CLS; distributed by AVISO+ with support from CNES. Modified: coastal cells, quantised, tiled."
-          cd tiles && ls | xargs -n 50 gh release upload tides-fes2022-v1 --clobber
+          cd tiles && ls | sed 's#^#./#' | xargs -n 50 gh release upload tides-fes2022-v1 --clobber
