@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [gulf-v1-foundation]
-    paths: [.github/workflows/depth-world.yml, tools/depth/world_tiles.py]
+    paths: [tools/depth/world_tiles.py]
 
 concurrency:
   group: depth-world
@@ -90,7 +90,7 @@ jobs:
       - name: Index
         run: |
           cd tiles
-          ls *.bin | sed 's/\.bin$//' | python3 -c "import json,sys;k=sorted(l.strip() for l in sys.stdin if l.strip());json.dump({'tile':5,'tiles':k,'source':'GEBCO_2026 Grid; OSM coastline (ODbL)'},open('index.json','w'));print(len(k),'tiles')"
+          ls -- *.bin | sed 's/\.bin$//' | python3 -c "import json,sys;k=sorted(l.strip() for l in sys.stdin if l.strip());json.dump({'tile':5,'tiles':k,'source':'GEBCO_2026 Grid; OSM coastline (ODbL)'},open('index.json','w'));print(len(k),'tiles')"
           du -sh .
       - name: Release
         run: |
