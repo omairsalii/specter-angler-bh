@@ -46,19 +46,15 @@ def key(lat0, lon0):
 
 
 def candidates(src):
-    """Tiles with any sea between 0 and 100 m deep, from a 5-arc-minute overview of the grid."""
-    ov = src.read(1, out_shape=(180 * 12, 360 * 12), resampling=rasterio.enums.Resampling.min).astype(np.float32)
-    ov2 = src.read(1, out_shape=(180 * 12, 360 * 12), resampling=rasterio.enums.Resampling.max).astype(np.float32)
+    """Tiles with any sea between 0 and 100 m deep, read one 5-degree row of the grid at a time."""
     out = []
-    per = TILE * 12
     for lat0 in range(LAT_MIN, LAT_MAX, TILE):
-        r1 = (90 - lat0) * 12
-        r0 = r1 - per
+        c0, r0 = ~src.transform * (-180, lat0 + TILE)
+        strip = src.read(1, window=Window(int(round(c0)), int(round(r0)), 360 * 240, N), boundless=True, fill_value=-5000)
+        shelf = (strip > -100) & (strip < 0)
         for lon0 in range(-180, 180, TILE):
-            c0 = (lon0 + 180) * 12
-            lo, hi = ov[r0:r1, c0:c0 + per], ov2[r0:r1, c0:c0 + per]
-            shelf = ((hi > -100) & (hi < 0)) | ((lo > -100) & (lo < 0))
-            if shelf.any():
+            c = (lon0 + 180) * 240
+            if shelf[:, c:c + N].any():
                 out.append((lat0, lon0))
     return out
 
