@@ -12,7 +12,7 @@ let index: Promise<Set<string> | null> | null = null;
 function tiles(): Promise<Set<string> | null> {
   if (!index) {
     index = (async () => {
-      const f = new File(dir(), "index.json");
+      const f = new File(dir(), "tiles-v2.json");
       try {
         if (!f.exists || Date.now() - (f.modificationTime ?? 0) > 30 * 864e5) {
           const tmp = new File(dir(), "index.new.json");
@@ -25,8 +25,11 @@ function tiles(): Promise<Set<string> | null> {
         // offline: use the copy on the phone, if any
       }
       try {
-        return new Set((JSON.parse(await f.text()) as { tiles: string[] }).tiles);
+        const t = (JSON.parse(await f.text()) as { tiles: string[] }).tiles;
+        if (!t.length) throw new Error("empty index");
+        return new Set(t);
       } catch {
+        if (f.exists) f.delete();
         index = null; // try again next time
         return null;
       }
