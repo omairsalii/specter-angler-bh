@@ -233,7 +233,7 @@ const TripCard = memo(function TripCard({ t, onDelete, onShare }: { t: Trip; onD
     <Card>
       <View style={st.row}>
         <View style={{ flex: 1 }}>
-          <Text style={st.title}>{t.spotName}</Text>
+          <Text style={st.title}>{label(t.spotName)}</Text>
           <Text style={st.sub}>{fmtDate(t.at)}</Text>
         </View>
         {c && <Text style={[st.badge, { color: scoreHex(c.score), borderColor: scoreHex(c.score) }]}>{c.score}</Text>}
@@ -244,7 +244,7 @@ const TripCard = memo(function TripCard({ t, onDelete, onShare }: { t: Trip; onD
       {!!t.note && <P mute>{t.note}</P>}
       {c && (
         <P mute>
-          {c.tideState} {tt("· ريح")} {c.wind != null ? Math.round(c.wind) : "—"} {tt("كم/س · موج")} {c.wave != null ? c.wave.toFixed(1) : "—"} {tt("م ·")} {c.moon}
+          {[label(c.tideState), `${tt("الريح")} ${c.wind != null ? Math.round(c.wind) : "—"} ${tt("كم/س")}`, `${tt("الموج")} ${c.wave != null ? c.wave.toFixed(1) : "—"} ${tt("م")}`, label(c.moon ?? "")].filter(Boolean).join(" · ")}
         </P>
       )}
       {t.photos.length > 0 && (

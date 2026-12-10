@@ -54,10 +54,10 @@ export function ShareCard({ trip, onClose }: { trip: Trip; onClose: () => void }
           </View>
           <View style={st.bottom}>
             <Text style={st.fish}>{trip.fish ? `${fishName(trip.fish)}${trip.count > 1 ? ` × ${trip.count}` : ""}` : tt("يوم على البحر")}</Text>
-            <Text style={st.place}>{trip.spotName} · {day(trip.at)}</Text>
+            <Text style={st.place}>{label(trip.spotName)} · {day(trip.at)}</Text>
             <Text style={st.meta}>
               {label(trip.lure)} · {label(trip.color)}
-              {c ? tt(" · {0} · ريح {1} كم/س", c.tideState, c.wind != null ? Math.round(c.wind) : "—") : ""}
+              {c ? tt(" · {0} · ريح {1} كم/س", label(c.tideState), c.wind != null ? Math.round(c.wind) : "—") : ""}
             </Text>
           </View>
         </View>
