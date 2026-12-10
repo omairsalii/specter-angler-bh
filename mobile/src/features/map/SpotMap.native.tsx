@@ -1,11 +1,11 @@
 import { circle } from "../../core/track";
-import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 import { Camera, GeoJSONSource, Layer, Map, RasterSource, type CameraRef, type MapRef } from "@maplibre/maplibre-react-native";
 import {
   BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
-  CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
+  CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, inDepthBox, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
@@ -63,6 +63,9 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drive]);
 
+  const start = home ? { lng: home.lng, lat: home.lat, zoom: home.zoom ?? 10 } : { lng: GULF_START.center[0], lat: GULF_START.center[1], zoom: GULF_START.zoom };
+  const [inGulf, setInGulf] = useState(inDepthBox(start.lng, start.lat, start.zoom));
+
   return (
     <Map
       ref={map}
@@ -76,13 +79,17 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       attribution
       attributionPosition={{ top: 180, left: 12 }}
       logoPosition={{ top: 210, left: 12 }}
+      onRegionDidChange={(e) => {
+        const { center, zoom } = e.nativeEvent;
+        setInGulf(inDepthBox(center[0], center[1], zoom));
+      }}
       onPress={(e) => {
         const [lng, lat] = e.nativeEvent.lngLat;
         onPressMap({ lat, lng });
       }}
     >
       <Camera ref={cam} initialViewState={{ center: home ? [home.lng, home.lat] : GULF_START.center, zoom: home?.zoom ?? GULF_START.zoom }} />
-      {depth && ocean && (
+      {depth && ocean && !(inGulf && depthData) && (
         <RasterSource id="ocean" tiles={ocean.tiles} tileSize={ocean.tileSize} maxzoom={ocean.maxzoom}>
           <Layer id="ocean-layer" type="raster" afterId={WATER_LAYER} paint={{ "raster-opacity": 0.9 }} />
         </RasterSource>

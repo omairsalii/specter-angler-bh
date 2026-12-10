@@ -160,6 +160,12 @@ export const MARK_CIRCLE_PAINT = {
   "circle-stroke-color": ["match", ["get", "kind"], "start", "#3b82f6", "#ffffff"],
 } as const;
 
+/** Area covered by our own GEBCO depth bands. Inside it the Esri sea-floor tiles stay off:
+ * they paint land in their own flat colour and would hide islands and coast under it. */
+export const DEPTH_BOX = { s: 22.5, n: 30.6, w: 47.5, e: 60 };
+export const inDepthBox = (lng: number, lat: number, zoom: number) =>
+  zoom >= 6 && lat > DEPTH_BOX.s && lat < DEPTH_BOX.n && lng > DEPTH_BOX.w && lng < DEPTH_BOX.e;
+
 /** Base-map layer that holds sea, lakes and lagoons (OpenMapTiles "water"). */
 export const WATER_LAYER = "water";
 
