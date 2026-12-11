@@ -1025,5 +1025,14 @@
 "، ثقلناه لأن الريح تسرع الانجراف": ", daha ağır çünkü rüzgâr sürüklenmeyi hızlandırır",
 "، وأعلاها {0}": ", en fazla {0}",
 "العمق بالمتر من GEBCO 2026، مقصوص على خط الساحل الحالي. الرملي فشت أو ساحل منخفض يظهر عند الجزر. بعيدا عن الساحل تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.": "GEBCO 2026'dan metre cinsinden derinlik, bugünkü kıyı çizgisine göre kesilmiştir. Kum rengi, alçalmada açığa çıkan sığlık ya da alçak kıyıdır. Kıyıdan uzakta Esri'nin genel deniz tabanı kabartması görünür. Yalnızca rehberdir, seyir haritası değildir.",
-"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Derinliği metre olarak görmek için haritayı bir kıyıya yakınlaştırın; ilk seferde telefonunuza kaydedilir. O zamana kadar Esri'nin genel deniz tabanı kabartması görünür."
+"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Derinliği metre olarak görmek için haritayı bir kıyıya yakınlaştırın; ilk seferde telefonunuza kaydedilir. O zamana kadar Esri'nin genel deniz tabanı kabartması görünür.",
+"الموانئ والوقود": "Limanlar ve yakıt",
+"وقود بحري": "Deniz yakıtı",
+"يتوفر وقود": "Yakıt var",
+"عدد المراسي: {0}": "Bağlama yeri: {0}",
+"أوقات العمل: {0}": "Çalışma saatleri: {0}",
+"الجهة المشغلة: {0}": "İşletmeci: {0}",
+"اتصال": "Ara",
+"الموقع الإلكتروني": "Web sitesi",
+"المعلومات من OpenStreetMap وقد تكون ناقصة أو قديمة. تأكد من توفر الوقود والخدمات قبل الذهاب.": "Bilgiler OpenStreetMap'ten alınmıştır, eksik veya eski olabilir. Gitmeden önce yakıt ve hizmetleri doğrulayın."
 }

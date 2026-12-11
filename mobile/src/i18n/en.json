@@ -1025,5 +1025,14 @@
 "، ثقلناه لأن الريح تسرع الانجراف": ", heavier because the wind speeds up the drift",
 "، وأعلاها {0}": ", top {0}",
 "العمق بالمتر من GEBCO 2026، مقصوص على خط الساحل الحالي. الرملي فشت أو ساحل منخفض يظهر عند الجزر. بعيدا عن الساحل تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.": "Depth in metres from GEBCO 2026, cut to today's coastline. Sand colour is a shoal or low shore that shows at low tide. Away from the coast the general sea-floor relief from Esri shows. A guide only, not a navigation chart.",
-"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Zoom in on a coast to see depth in metres; it is saved on your phone the first time. Until then the general sea-floor relief from Esri shows."
+"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Zoom in on a coast to see depth in metres; it is saved on your phone the first time. Until then the general sea-floor relief from Esri shows.",
+"الموانئ والوقود": "Harbours & fuel",
+"وقود بحري": "Marine fuel",
+"يتوفر وقود": "Fuel available",
+"عدد المراسي: {0}": "Berths: {0}",
+"أوقات العمل: {0}": "Opening hours: {0}",
+"الجهة المشغلة: {0}": "Operator: {0}",
+"اتصال": "Call",
+"الموقع الإلكتروني": "Website",
+"المعلومات من OpenStreetMap وقد تكون ناقصة أو قديمة. تأكد من توفر الوقود والخدمات قبل الذهاب.": "Information from OpenStreetMap may be incomplete or out of date. Check fuel and services are available before you go."
 }

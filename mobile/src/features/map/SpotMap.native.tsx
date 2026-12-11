@@ -3,13 +3,13 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "re
 import { StyleSheet } from "react-native";
 import { Camera, GeoJSONSource, Layer, Map, RasterSource, type CameraRef, type MapRef } from "@maplibre/maplibre-react-native";
 import {
-  BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
+  BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT, HARBOUR_CIRCLE_PAINT, HARBOUR_LABEL_LAYOUT, HARBOUR_LABEL_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
   CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, esriOff, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
-  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot, onView },
+  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, harbours, onPressHarbour, onPressMap, onPressSpot, onView },
   ref,
 ) {
   const cam = useRef<CameraRef>(null);
@@ -132,6 +132,17 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       </GeoJSONSource>
       <GeoJSONSource id="route" data={routeGeoJSON(route)}>
         <Layer id="route-line" type="line" paint={ROUTE_LINE_PAINT as never} />
+      </GeoJSONSource>
+      <GeoJSONSource
+        id="harbours"
+        data={harbours ?? EMPTY_FC}
+        onPress={(e) => {
+          const i = e.nativeEvent.features?.[0]?.properties?.i;
+          if (typeof i === "number") onPressHarbour?.(i);
+        }}
+      >
+        <Layer id="harbours-circle" type="circle" paint={HARBOUR_CIRCLE_PAINT as never} />
+        <Layer id="harbours-label" type="symbol" layout={HARBOUR_LABEL_LAYOUT as never} paint={HARBOUR_LABEL_PAINT as never} />
       </GeoJSONSource>
       <GeoJSONSource id="pending" data={pendingGeoJSON(pending)}>
         <Layer id="pending-circle" type="circle" paint={PENDING_CIRCLE_PAINT as never} />

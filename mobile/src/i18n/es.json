@@ -1025,5 +1025,14 @@
 "، ثقلناه لأن الريح تسرع الانجراف": ", más pesado porque el viento acelera la deriva",
 "، وأعلاها {0}": ", máx. {0}",
 "العمق بالمتر من GEBCO 2026، مقصوص على خط الساحل الحالي. الرملي فشت أو ساحل منخفض يظهر عند الجزر. بعيدا عن الساحل تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.": "Profundidad en metros de GEBCO 2026, recortada a la línea de costa actual. El color arena es un bajo o una costa baja que aflora en bajamar. Lejos de la costa se muestra el relieve general del fondo de Esri. Solo orientativo, no es una carta náutica.",
-"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Acerca el mapa a una costa para ver la profundidad en metros; se guarda en tu teléfono la primera vez. Mientras tanto se muestra el relieve general del fondo de Esri."
+"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Acerca el mapa a una costa para ver la profundidad en metros; se guarda en tu teléfono la primera vez. Mientras tanto se muestra el relieve general del fondo de Esri.",
+"الموانئ والوقود": "Puertos y combustible",
+"وقود بحري": "Combustible náutico",
+"يتوفر وقود": "Hay combustible",
+"عدد المراسي: {0}": "Amarres: {0}",
+"أوقات العمل: {0}": "Horario: {0}",
+"الجهة المشغلة: {0}": "Operador: {0}",
+"اتصال": "Llamar",
+"الموقع الإلكتروني": "Sitio web",
+"المعلومات من OpenStreetMap وقد تكون ناقصة أو قديمة. تأكد من توفر الوقود والخدمات قبل الذهاب.": "La información procede de OpenStreetMap y puede estar incompleta o desactualizada. Confirma que haya combustible y servicios antes de ir."
 }

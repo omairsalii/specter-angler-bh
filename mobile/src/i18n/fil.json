@@ -1025,5 +1025,14 @@
 "، ثقلناه لأن الريح تسرع الانجراف": ", mas mabigat dahil pinabibilis ng hangin ang anod",
 "، وأعلاها {0}": ", pinakamataas {0}",
 "العمق بالمتر من GEBCO 2026، مقصوص على خط الساحل الحالي. الرملي فشت أو ساحل منخفض يظهر عند الجزر. بعيدا عن الساحل تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.": "Lalim sa metro mula sa GEBCO 2026, na sinukat ayon sa kasalukuyang baybayin. Ang kulay-buhangin ay mababaw o mababang baybayin na lumilitaw kapag low tide. Malayo sa baybayin, ang pangkalahatang relief ng sahig-dagat mula sa Esri ang lumalabas. Gabay lamang, hindi navigation chart.",
-"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "I-zoom ang mapa sa isang baybayin para makita ang lalim sa metro; mase-save ito sa iyong telepono sa unang pagkakataon. Hanggang doon, ang pangkalahatang relief ng sahig-dagat mula sa Esri ang lumalabas."
+"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "I-zoom ang mapa sa isang baybayin para makita ang lalim sa metro; mase-save ito sa iyong telepono sa unang pagkakataon. Hanggang doon, ang pangkalahatang relief ng sahig-dagat mula sa Esri ang lumalabas.",
+"الموانئ والوقود": "Daungan at gasolina",
+"وقود بحري": "Gasolinahan sa dagat",
+"يتوفر وقود": "May gasolina",
+"عدد المراسي: {0}": "Mga puwesto: {0}",
+"أوقات العمل: {0}": "Oras ng bukas: {0}",
+"الجهة المشغلة: {0}": "Operator: {0}",
+"اتصال": "Tumawag",
+"الموقع الإلكتروني": "Website",
+"المعلومات من OpenStreetMap وقد تكون ناقصة أو قديمة. تأكد من توفر الوقود والخدمات قبل الذهاب.": "Galing sa OpenStreetMap ang impormasyon at maaaring kulang o luma na. Tiyaking may gasolina at serbisyo bago pumunta."
 }

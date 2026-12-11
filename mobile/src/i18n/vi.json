@@ -1025,5 +1025,14 @@
 "، ثقلناه لأن الريح تسرع الانجراف": ", nặng hơn vì gió làm thuyền trôi nhanh hơn",
 "، وأعلاها {0}": ", tối đa {0}",
 "العمق بالمتر من GEBCO 2026، مقصوص على خط الساحل الحالي. الرملي فشت أو ساحل منخفض يظهر عند الجزر. بعيدا عن الساحل تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.": "Độ sâu tính bằng mét từ GEBCO 2026, cắt theo đường bờ biển hiện nay. Màu cát là bãi cạn hoặc bờ thấp lộ ra khi triều kiệt. Xa bờ hiển thị địa hình đáy biển chung của Esri. Chỉ để tham khảo, không phải hải đồ.",
-"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Phóng to bản đồ vào một bờ biển để xem độ sâu tính bằng mét; dữ liệu được lưu vào điện thoại của bạn lần đầu. Trước đó hiển thị địa hình đáy biển chung của Esri."
+"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Phóng to bản đồ vào một bờ biển để xem độ sâu tính bằng mét; dữ liệu được lưu vào điện thoại của bạn lần đầu. Trước đó hiển thị địa hình đáy biển chung của Esri.",
+"الموانئ والوقود": "Cảng & nhiên liệu",
+"وقود بحري": "Trạm xăng tàu",
+"يتوفر وقود": "Có nhiên liệu",
+"عدد المراسي: {0}": "Chỗ neo đậu: {0}",
+"أوقات العمل: {0}": "Giờ mở cửa: {0}",
+"الجهة المشغلة: {0}": "Đơn vị vận hành: {0}",
+"اتصال": "Gọi",
+"الموقع الإلكتروني": "Trang web",
+"المعلومات من OpenStreetMap وقد تكون ناقصة أو قديمة. تأكد من توفر الوقود والخدمات قبل الذهاب.": "Thông tin từ OpenStreetMap có thể thiếu hoặc đã cũ. Hãy kiểm tra nhiên liệu và dịch vụ trước khi đi."
 }

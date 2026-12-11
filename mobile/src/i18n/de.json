@@ -1025,5 +1025,14 @@
 "، ثقلناه لأن الريح تسرع الانجراف": ", schwerer, weil der Wind die Drift beschleunigt",
 "، وأعلاها {0}": ", max. {0}",
 "العمق بالمتر من GEBCO 2026، مقصوص على خط الساحل الحالي. الرملي فشت أو ساحل منخفض يظهر عند الجزر. بعيدا عن الساحل تظهر تضاريس القاع العامة من Esri. للإرشاد فقط، وليست خريطة ملاحية.": "Tiefe in Metern aus GEBCO 2026, an die heutige Küstenlinie angepasst. Sandfarbe ist eine Untiefe oder flache Küste, die bei Niedrigwasser trockenfällt. Abseits der Küste erscheint das allgemeine Bodenrelief von Esri. Nur zur Orientierung, keine Seekarte.",
-"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Zoomen Sie an eine Küste heran, um die Tiefe in Metern zu sehen; sie wird beim ersten Mal auf Ihrem Telefon gespeichert. Bis dahin erscheint das allgemeine Bodenrelief von Esri."
+"قرب الخريطة على الساحل لتظهر الأعماق بالمتر، وتحفظ في جوالك أول مرة. حتى ذلك تظهر تضاريس القاع العامة من Esri.": "Zoomen Sie an eine Küste heran, um die Tiefe in Metern zu sehen; sie wird beim ersten Mal auf Ihrem Telefon gespeichert. Bis dahin erscheint das allgemeine Bodenrelief von Esri.",
+"الموانئ والوقود": "Häfen & Tanken",
+"وقود بحري": "Bootstankstelle",
+"يتوفر وقود": "Tankstelle vorhanden",
+"عدد المراسي: {0}": "Liegeplätze: {0}",
+"أوقات العمل: {0}": "Öffnungszeiten: {0}",
+"الجهة المشغلة: {0}": "Betreiber: {0}",
+"اتصال": "Anrufen",
+"الموقع الإلكتروني": "Webseite",
+"المعلومات من OpenStreetMap وقد تكون ناقصة أو قديمة. تأكد من توفر الوقود والخدمات قبل الذهاب.": "Die Angaben stammen aus OpenStreetMap und können unvollständig oder veraltet sein. Prüfen Sie vor der Fahrt, ob Treibstoff und Service verfügbar sind."
 }

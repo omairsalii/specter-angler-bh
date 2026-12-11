@@ -6,7 +6,7 @@ import type { GeoJSONSource, Map as MLMap, MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   ATTRIBUTION, BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
-  FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
+  FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps, HARBOUR_CIRCLE_PAINT, HARBOUR_LABEL_LAYOUT, HARBOUR_LABEL_PAINT,
   CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, esriOff, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
@@ -42,7 +42,7 @@ function aboveWater(m: MLMap): string {
 }
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
-  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, onPressMap, onPressSpot, onView },
+  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, harbours, onPressHarbour, onPressMap, onPressSpot, onView },
   ref,
 ) {
   const host = useRef<HTMLDivElement | null>(null);
@@ -66,8 +66,8 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
   const ready = useRef(false);
   const sentDepth = useRef<unknown>(null);
   const syncRef = useRef<() => void>(() => {});
-  const cb = useRef({ onPressMap, onPressSpot });
-  cb.current = { onPressMap, onPressSpot };
+  const cb = useRef({ onPressMap, onPressSpot, onPressHarbour });
+  cb.current = { onPressMap, onPressSpot, onPressHarbour };
   const viewCb = useRef(onView);
   viewCb.current = onView;
 
@@ -104,6 +104,9 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       m.addLayer({ id: "marks-circle", type: "circle", source: "marks", paint: MARK_CIRCLE_PAINT as never });
       m.addSource("route", { type: "geojson", data: routeGeoJSON(null) });
       m.addLayer({ id: "route-line", type: "line", source: "route", paint: ROUTE_LINE_PAINT as never });
+      m.addSource("harbours", { type: "geojson", data: EMPTY_FC });
+      m.addLayer({ id: "harbours-circle", type: "circle", source: "harbours", paint: HARBOUR_CIRCLE_PAINT as never });
+      m.addLayer({ id: "harbours-label", type: "symbol", source: "harbours", layout: HARBOUR_LABEL_LAYOUT as never, paint: HARBOUR_LABEL_PAINT as never });
       m.addSource("pending", { type: "geojson", data: pendingGeoJSON(null) });
       m.addLayer({ id: "pending-circle", type: "circle", source: "pending", paint: PENDING_CIRCLE_PAINT as never });
       m.addSource("spots", { type: "geojson", data: spotsGeoJSON([]) });
@@ -125,9 +128,11 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       viewCb.current?.({ lng: c.lng, lat: c.lat, zoom: m.getZoom(), bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] });
     });
     m.on("click", (e: MapMouseEvent) => {
-      const hit = m.queryRenderedFeatures(e.point, { layers: ready.current ? ["spots-circle"] : [] })[0];
+      const hit = m.queryRenderedFeatures(e.point, { layers: ready.current ? ["spots-circle", "harbours-circle"] : [] })[0];
       const id = hit?.properties?.id;
+      const hi = hit?.layer?.id === "harbours-circle" ? hit.properties?.i : undefined;
       if (typeof id === "string") cb.current.onPressSpot(id);
+      else if (typeof hi === "number") cb.current.onPressHarbour?.(hi);
       else cb.current.onPressMap({ lat: e.lngLat.lat, lng: e.lngLat.lng });
     });
     m.on("mouseenter", "spots-circle", () => (m.getCanvas().style.cursor = "pointer"));
@@ -148,6 +153,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       if (!ready.current) return;
       (m.getSource("spots") as GeoJSONSource | undefined)?.setData(spotsGeoJSON(spots, selectedId));
       (m.getSource("pending") as GeoJSONSource | undefined)?.setData(pendingGeoJSON(pending));
+      (m.getSource("harbours") as GeoJSONSource | undefined)?.setData(harbours ?? EMPTY_FC);
       (m.getSource("me") as GeoJSONSource | undefined)?.setData(meGeoJSON(me, heading));
       (m.getSource("route") as GeoJSONSource | undefined)?.setData(routeGeoJSON(route));
       (m.getSource("legs") as GeoJSONSource | undefined)?.setData(legsGeoJSON(legs));
@@ -182,7 +188,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
     };
     syncRef.current = sync;
     sync();
-  }, [spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, me, heading, route, legs, marks, track, ring]);
+  }, [spots, selectedId, pending, harbours, seamarks, depth, depthData, satellite, ocean, me, heading, route, legs, marks, track, ring]);
 
   useEffect(() => {
     if (fit) map.current?.fitBounds(fitBox(fit) as [number, number, number, number], { padding: FIT_PADDING, duration: 800 });

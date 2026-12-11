@@ -7,6 +7,7 @@ import { Button } from "../../components/ui";
 import Svg, { Path } from "react-native-svg";
 import { spotsStore } from "../../lib/local";
 import { ensureTideFor, tideModelFor } from "../../core/tide";
+import { harboursForView, harboursGeoJSON, HARBOUR_KIND_NAME, type Harbour } from "../../core/harbours";
 import { cardinal, crossTrack, drivingUrl, etaMinutes, fmtDistance, fmtDM, fmtDuration, guidance, xteText } from "../../core/nav";
 import { CRUISE_KN } from "../../core/route";
 import { CRAFT_NAME, type Craft } from "../../core/safety";
@@ -122,6 +123,22 @@ export function MapScreen() {
       live = false;
     };
   }, [depth, view]);
+  // Marinas, marine fuel and slipways (OpenStreetMap), fetched for the coast in view and kept.
+  const [harb, setHarb] = useState(true);
+  const [harbList, setHarbList] = useState<Harbour[] | null>(null);
+  const [harbSel, setHarbSel] = useState<Harbour | null>(null);
+  useEffect(() => {
+    if (!harb || !view) return;
+    let live = true;
+    harboursForView(view.lng, view.lat, view.zoom, view.bounds).then((l) => live && setHarbList(l));
+    return () => {
+      live = false;
+    };
+  }, [harb, view]);
+  const harbGeo = useMemo(() => (harbList ? harboursGeoJSON(harbList) : null), [harbList]);
+  useEffect(() => {
+    if (pending || selected) setHarbSel(null);
+  }, [pending, selected]);
   const depthAt = (p: LatLng) => depthText(depthData?.grid.at(p.lat, p.lng) ?? null);
   const [focus, setFocus] = useState<{ lat: number; lng: number; key: string; zoom?: number } | null>(null);
   const [fit, setFit] = useState<{ a: LatLng; b: LatLng; key: string } | null>(null);
@@ -423,6 +440,16 @@ export function MapScreen() {
         fit={fit}
         legs={drawLegs}
         marks={marks}
+        harbours={harb ? harbGeo : null}
+        onPressHarbour={(i) => {
+          const h = harbList?.[i];
+          if (!h || trip) return;
+          if (plan && picking) return onPressMap({ lat: h.lat, lng: h.lng });
+          if (plan) return;
+          setPending(null);
+          setSelected(undefined);
+          setHarbSel(h);
+        }}
         onPressMap={onPressMap}
         onPressSpot={(id) => {
           if (trip) return;
@@ -438,6 +465,7 @@ export function MapScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }} keyboardShouldPersistTaps="handled">
         <Pill on={!!sat} label={satBusy ? "..." : tt("قمر صناعي")} onPress={toggleSat} />
         <Pill on={seamarks} label={tt("العلامات البحرية")} onPress={() => setSeamarks((v) => !v)} />
+        <Pill on={harb} label={tt("الموانئ والوقود")} onPress={() => { setHarb((v) => !v); setHarbSel(null); }} />
         <Pill on={depth} label={tt("الأعماق")} onPress={() => (depth ? setDepth(false) : gate("depth") && setDepth(true))} />
         <Pill on={loc.status === "on"} label={loc.status === "asking" ? "..." : tt("موقعي")} onPress={myLocation} />
         </ScrollView>
@@ -717,7 +745,7 @@ export function MapScreen() {
       )}
 
       {/* ---------- browsing ---------- */}
-      {!trip && !plan && !pending && !sel && !saving && (
+      {!trip && !plan && !pending && !sel && !harbSel && !saving && (
         <View style={st.sheet}>
           <Text style={st.hint}>{tt("اضغط على أي مكان في الخريطة لتحفظه نقطة أو تخطط رحلة إليه.")}</Text>
           {depth && (
@@ -784,6 +812,42 @@ export function MapScreen() {
         </View>
       )}
 
+      {!trip && !plan && !saving && harbSel && !pending && !sel && (
+        <View style={st.sheet}>
+          <Text style={st.title}>{harbSel.name || harbSel.nameEn || tt(HARBOUR_KIND_NAME[harbSel.kind])}</Text>
+          <Text style={st.v}>{[tt(HARBOUR_KIND_NAME[harbSel.kind]), harbSel.kind !== "f" && harbSel.info.fuel ? tt("يتوفر وقود") : ""].filter(Boolean).join(" · ")}</Text>
+          {!!harbSel.nameEn && !!harbSel.name && <Text style={st.note}>{harbSel.nameEn}</Text>}
+          <Text style={st.coords}>{fmtDM(harbSel)}</Text>
+          {!!harbSel.info.berths && <Text style={st.note}>{tt("عدد المراسي: {0}", harbSel.info.berths)}</Text>}
+          {!!harbSel.info.hours && <Text style={st.note}>{tt("أوقات العمل: {0}", harbSel.info.hours)}</Text>}
+          {!!harbSel.info.operator && <Text style={st.note}>{tt("الجهة المشغلة: {0}", harbSel.info.operator)}</Text>}
+          {loc.me && <Text style={st.note}>{guidance(loc.me, harbSel).text} {tt("من موقعك")}</Text>}
+          <View style={st.row}>
+            <View style={{ flex: 1 }}>
+              <Button title={tt("خطط وانطلق")} onPress={() => { const h = harbSel; setHarbSel(null); openPlan({ lat: h.lat, lng: h.lng, name: h.name || h.nameEn || tt(HARBOUR_KIND_NAME[h.kind]) }); }} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title={tt("طريق جوجل")} kind="ghost" onPress={() => Linking.openURL(drivingUrl(harbSel))} />
+            </View>
+          </View>
+          {(!!harbSel.info.phone || !!harbSel.info.web) && (
+            <View style={st.row}>
+              {!!harbSel.info.phone && (
+                <Pressable style={{ flex: 1 }} onPress={() => Linking.openURL(`tel:${harbSel.info.phone!.split(/[;,]/)[0].replace(/[^+\d]/g, "")}`)} accessibilityRole="button">
+                  <Text style={st.link}>{tt("اتصال")}</Text>
+                </Pressable>
+              )}
+              {!!harbSel.info.web && /^https?:\/\//.test(harbSel.info.web) && (
+                <Pressable style={{ flex: 1 }} onPress={() => Linking.openURL(harbSel.info.web!)} accessibilityRole="link">
+                  <Text style={st.link}>{tt("الموقع الإلكتروني")}</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+          <Pressable onPress={() => setHarbSel(null)} accessibilityRole="button"><Text style={st.link}>{tt("إغلاق")}</Text></Pressable>
+          <Text style={st.note}>{tt("المعلومات من OpenStreetMap وقد تكون ناقصة أو قديمة. تأكد من توفر الوقود والخدمات قبل الذهاب.")}</Text>
+        </View>
+      )}
       {!trip && !plan && !saving && sel && !pending && (
         <View style={st.sheet}>
           <Text style={st.title}>{sel.name}</Text>

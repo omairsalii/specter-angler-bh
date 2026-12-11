@@ -47,6 +47,9 @@ export type SpotMapProps = {
   ring?: { center: { lat: number; lng: number }; radiusM: number; alarm: boolean } | null;
   /** Start, launch point and man-overboard marks. */
   marks?: { lat: number; lng: number; kind: "start" | "launch" | "mob" | "anchor" }[];
+  /** Marinas, marine fuel, slipways and harbours (OpenStreetMap), as from harboursGeoJSON. */
+  harbours?: GeoJSON.FeatureCollection | null;
+  onPressHarbour?: (i: number) => void;
   onPressMap: (p: { lat: number; lng: number }) => void;
   onPressSpot: (id: string) => void;
 };
@@ -77,6 +80,23 @@ export const SPOT_CIRCLE_PAINT = {
   "circle-stroke-width": 2,
   "circle-stroke-color": "#ffffff",
 } as const;
+
+/** Fuel orange, marina blue, slipway green, harbour slate. */
+export const HARBOUR_CIRCLE_PAINT = {
+  "circle-radius": ["interpolate", ["linear"], ["zoom"], 7, 3.5, 12, 7],
+  "circle-color": ["match", ["get", "kind"], "f", "#f08c00", "m", "#1e5aa8", "s", "#2f9e44", "#5c7c99"],
+  "circle-stroke-width": ["case", ["==", ["get", "fuel"], 1], 2.5, 1.5],
+  "circle-stroke-color": ["case", ["==", ["get", "fuel"], 1], "#ffd43b", "#ffffff"],
+} as const;
+/** Names only when zoomed in, so the coast does not fill with text. */
+export const HARBOUR_LABEL_LAYOUT = {
+  "text-field": ["step", ["zoom"], "", 11, ["get", "name"]],
+  "text-size": 11,
+  "text-offset": [0, 1.1],
+  "text-anchor": "top",
+  "text-optional": true,
+} as const;
+export const HARBOUR_LABEL_PAINT = { "text-color": "#0b2b45", "text-halo-color": "#ffffff", "text-halo-width": 1.4 } as const;
 
 export const PENDING_CIRCLE_PAINT = {
   "circle-radius": 9,
