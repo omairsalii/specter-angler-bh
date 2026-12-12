@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Svg, { Circle, Line } from "react-native-svg";
 import { fmtDM } from "../../core/nav";
-import { countryHits, nominatimHits, nominatimUrl, parseCoords, photonHits, photonUrl, searchPlaces, type Hit, type PlaceRow } from "../../core/search";
+import { cityHits, countryHits, type CityRow, nominatimHits, nominatimUrl, parseCoords, photonHits, photonUrl, searchPlaces, type Hit, type PlaceRow } from "../../core/search";
 import { COUNTRIES } from "../../core/countries";
 import type { LatLng } from "../../core/geo";
 import type { Spot } from "../../lib/local";
@@ -13,6 +13,8 @@ import { IS_RTL, tt } from "../../i18n";
 // Coastal names bundled from OpenStreetMap: instant and offline. Loaded on first search.
 let ROWS: PlaceRow[] | null = null;
 const rows = () => (ROWS ??= require("../../data/places/gulf.json") as PlaceRow[]);
+let CITIES: CityRow[] | null = null;
+const cities = () => (CITIES ??= require("../../data/places/world_cities.json") as CityRow[]);
 
 const timed = (url: string, outer: AbortSignal, ms = 6000) => {
   const c = new AbortController();
@@ -40,7 +42,8 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
 
   const coords = parseCoords(q);
   const short = coords || q.trim().length < 2;
-  const ctry = short ? [] : countryHits(COUNTRIES, q);
+  // Countries and major cities first: they are what a typed country or city name means.
+  const ctry = short ? [] : [...countryHits(COUNTRIES, q), ...cityHits(cities(), q)];
   const plc = short ? [] : searchPlaces(rows(), q, near, 8);
   const local = [...ctry, ...plc];
   const mine = q.trim().length < 1 ? [] : spots.filter((s) => norm(s.name).includes(norm(q))).slice(0, 5);
@@ -101,11 +104,17 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
           returnKeyType="search"
           onSubmitEditing={() => {
             // Online search failed: one try with Nominatim (on submit only, per its usage policy).
-            if (err && !local.length && !coords) {
+            if (err && !ctry.length && !coords && !mine.length) {
               setBusy(true);
               const c = new AbortController();
               timed(nominatimUrl(q.trim()), c.signal, 8000)
-                .then((j) => { setPlaces(nominatimHits(j)); setErr(false); })
+                .then((j) => {
+                  const hits = nominatimHits(j);
+                  setPlaces(merge(local, hits));
+                  setErr(false);
+                  const best = hits.find((h) => h.big) ?? plc[0] ?? hits[0];
+                  if (best) pick(best);
+                })
                 .catch(() => setErr(true))
                 .finally(() => setBusy(false));
               return;
@@ -128,7 +137,7 @@ export function MapSearch({ spots, near, onPick }: { spots: Spot[]; near?: LatLn
           {mine.map((s) => (
             <Row key={s.id} t={s.name} s={tt("من نقاطي")} gold on={() => pick({ name: s.name, sub: tt("نقطتي"), lat: s.lat, lng: s.lng, kind: "spot", spotId: s.id })} />
           ))}
-          {[...ctry, ...places.filter((p) => p.big && !ctry.some((c) => c.name === p.name))].map((h, i) => (
+          {[...ctry, ...places.filter((p) => p.big && !ctry.some((c) => c.name === p.name || (Math.abs(c.lat - p.lat) < 0.5 && Math.abs(c.lng - p.lng) < 0.5)))].map((h, i) => (
             <Row key={`b${h.name}${i}`} t={h.name} s={h.sub} on={() => pick(h)} />
           ))}
           {plc.map((h, i) => (

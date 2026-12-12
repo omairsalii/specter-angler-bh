@@ -105,23 +105,61 @@ export function searchPlaces(rows: PlaceRow[], q: string, near?: LatLng, limit =
   }));
 }
 
+/** Everyday names for countries whose listed name people rarely type (Arabic and English). */
+export const COUNTRY_AKA: Record<string, string[]> = {
+  us: ["امريكا", "اميركا", "امريكا الشماليه", "الولايات المتحده الامريكيه", "america", "usa", "united states"],
+  gb: ["بريطانيا", "انجلترا", "انكلترا", "اسكتلندا", "britain", "england", "uk", "united kingdom", "scotland"],
+  ae: ["الامارات", "الامارات العربيه المتحده", "uae", "emirates"],
+  sa: ["المملكه", "المملكه العربيه السعوديه", "ksa", "saudi", "saudi arabia"],
+  bh: ["bahrain"], kw: ["kuwait"], qa: ["qatar"], om: ["عمان", "oman"],
+  eg: ["egypt"], jo: ["jordan"], ma: ["morocco"], tr: ["turkey", "turkiye"], gr: ["greece"], it: ["italy"], fr: ["france"],
+  es: ["اسبانيا", "spain"], pt: ["portugal"], de: ["المانيا", "germany"], nl: ["holland", "netherlands"], ru: ["russia"],
+  in: ["india"], pk: ["pakistan"], lk: ["ceylon", "sri lanka"], mv: ["المالديف", "maldives"], th: ["thailand"], my: ["malaysia"],
+  sg: ["singapore"], id: ["indonesia"], ph: ["philippines"], vn: ["vietnam"], cn: ["china"], jp: ["japan"],
+  kr: ["كوريا", "korea", "south korea"], au: ["استراليا", "australia"], nz: ["new zealand"], za: ["south africa"],
+  ca: ["canada"], mx: ["mexico"], br: ["brazil"], ar: ["argentina"], bs: ["البهاما", "bahamas"], mu: ["mauritius"], sc: ["seychelles"],
+};
+
+const keyOf = (s: string) => fold(s).split(" ").map(noAl).join(" ");
+
 /** Countries typed by name go to the country's fishing coast, ahead of a same-named island or street. */
-export function countryHits(countries: { name: string; lat: number; lng: number; region: string }[], q: string): Hit[] {
-  const fq = fold(q).split(" ").map(noAl).join(" ");
+export function countryHits(countries: { id?: string; name: string; lat: number; lng: number; region: string }[], q: string): Hit[] {
+  const fq = keyOf(q);
   if (fq.length < 3) return [];
   const out: { h: Hit; exact: boolean }[] = [];
   for (const c of countries) {
-    const n = fold(c.name).split(" ").map(noAl).join(" ");
-    if (n === fq || n.startsWith(fq)) out.push({ h: { name: c.name, sub: c.region, lat: c.lat, lng: c.lng, kind: "place" }, exact: n === fq });
+    const names = [c.name, ...(c.id ? COUNTRY_AKA[c.id] ?? [] : [])].map(keyOf);
+    const exact = names.includes(fq);
+    if (exact || names.some((n) => n.startsWith(fq))) out.push({ h: { name: c.name, sub: c.region, lat: c.lat, lng: c.lng, kind: "place", big: true }, exact });
   }
   return out.sort((a, b) => Number(b.exact) - Number(a.exact)).slice(0, 3).map((x) => x.h);
 }
 
-type NominatimRow = { lat: string; lon: string; name?: string; display_name: string };
+// ---- Major coastal cities worldwide, offline, so a city name works even when the online search is slow ----
+export type CityRow = [string, string, number, number, string];
+
+/** "نيويورك" or "new york" goes to the city, ahead of a same-named island or shop. */
+export function cityHits(rows: CityRow[], q: string, limit = 3): Hit[] {
+  const fq = keyOf(q);
+  if (fq.length < 3) return [];
+  const out: { h: Hit; exact: boolean }[] = [];
+  for (const [ar, en, lat, lng, country] of rows) {
+    const names = [keyOf(ar), keyOf(en)];
+    const exact = names.includes(fq);
+    if (exact || names.some((n) => n.startsWith(fq))) {
+      out.push({ h: { name: IS_AR ? ar : en, sub: tt(country), lat, lng, kind: "place", big: true }, exact });
+    }
+  }
+  return out.sort((a, b) => Number(b.exact) - Number(a.exact)).slice(0, limit).map((x) => x.h);
+}
+
+type NominatimRow = { lat: string; lon: string; name?: string; display_name: string; place_rank?: number };
 export const nominatimUrl = (q: string) =>
   `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&limit=8&accept-language=${IS_AR ? "ar" : LANG + ",en"}`;
 export const nominatimHits = (rows: NominatimRow[]): Hit[] =>
   rows.map((r) => {
     const parts = r.display_name.split(/,\s*/);
-    return { name: r.name || parts[0], sub: parts.slice(1, 3).join(tt("، ")), lat: +r.lat, lng: +r.lon, kind: "place" as const };
+    // place_rank: 4 country, 8 state, 12-16 city or town.
+    const big = r.place_rank != null && r.place_rank <= 16;
+    return { name: r.name || parts[0], sub: parts.slice(1, 3).join(tt("، ")), lat: +r.lat, lng: +r.lon, kind: "place" as const, ...(big ? { big } : {}) };
   });

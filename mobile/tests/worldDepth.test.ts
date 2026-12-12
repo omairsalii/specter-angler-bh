@@ -52,3 +52,25 @@ describe("country search", () => {
     expect(countryHits(cs, "جدة")).toEqual([]);
   });
 });
+
+import { cityHits, type CityRow } from "../src/core/search";
+import { COUNTRIES } from "../src/core/countries";
+import { countryHits as ch } from "../src/core/search";
+const WORLD = require("../src/data/places/world_cities.json") as CityRow[];
+
+describe("search by everyday names", () => {
+  it("finds the USA from امريكا, أمريكا and USA, and Britain from بريطانيا", () => {
+    for (const q of ["امريكا", "أمريكا", "USA", "america"]) expect(ch(COUNTRIES, q)[0]?.lat).toBeCloseTo(27.95, 1);
+    expect(ch(COUNTRIES, "بريطانيا")[0]?.lng).toBeCloseTo(-4.14, 1);
+    expect(ch(COUNTRIES, "الامارات").length).toBe(1);
+  });
+  it("sends نيويورك and New York to the city, not to an island in Dubai", () => {
+    for (const q of ["نيويورك", "new york", "New Yo"]) {
+      const h = cityHits(WORLD, q)[0];
+      expect(h.lat).toBeCloseTo(40.71, 1);
+      expect(h.big).toBe(true);
+    }
+    expect(cityHits(WORLD, "سيدني")[0].lng).toBeCloseTo(151.2, 1);
+    expect(cityHits(WORLD, "ab")).toEqual([]);
+  });
+});
