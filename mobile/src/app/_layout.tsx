@@ -38,7 +38,7 @@ export default function RootLayout() {
           <Stack.Screen name="welcome" options={{ animation: "fade" }} />
           <Stack.Screen name="tour" options={{ animation: "fade" }} />
           {/* Secondary pages open over the tabs with a back button. */}
-          {[["rig", tt("ماذا أربط؟")], ["trip", tt("خطة الرحلة")], ["country", tt("الدولة")], ["offline", tt("خرائط دون إنترنت")], ["pro", tt("الاشتراك")], ["guide", tt("الدليل")], ["knots", tt("العقد")], ["spots", tt("نقاطي")], ["account", tt("حسابي")], ["report", tt("تقارير الرحلات")], ["language", "Language · اللغة"], ["about", tt("عن التطبيق")]].map(([name, title]) => (
+          {[["rig", tt("ماذا أربط؟")], ["trip", tt("خطة الرحلة")], ["country", tt("الدولة")], ["offline", tt("خرائط دون إنترنت")], ["pro", tt("الاشتراك")], ["guide", tt("الدليل")], ["knots", tt("العقد")], ["spots", tt("نقاطي")], ["account", tt("حسابي")], ["report", tt("تقارير الرحلات")], ["notes", tt("ملاحظات الصيادين")], ["language", "Language · اللغة"], ["about", tt("عن التطبيق")]].map(([name, title]) => (
             <Stack.Screen
               key={name}
               name={name}

@@ -7,6 +7,7 @@ import { Button } from "../../components/ui";
 import Svg, { Path } from "react-native-svg";
 import { spotsStore } from "../../lib/local";
 import { ensureTideFor, tideModelFor } from "../../core/tide";
+import { fetchSummary, placeKey, type NoteSummary } from "../../core/notes";
 import { harboursForView, harboursGeoJSON, HARBOUR_KIND_NAME, type Harbour } from "../../core/harbours";
 import { cardinal, crossTrack, drivingUrl, etaMinutes, fmtDistance, fmtDM, fmtDuration, guidance, xteText } from "../../core/nav";
 import { CRUISE_KN } from "../../core/route";
@@ -139,6 +140,17 @@ export function MapScreen() {
   useEffect(() => {
     if (pending || selected) setHarbSel(null);
   }, [pending, selected]);
+  // Community notes count and rating for the open harbour card (online only; quiet when offline).
+  const [harbSum, setHarbSum] = useState<NoteSummary | null>(null);
+  useEffect(() => {
+    setHarbSum(null);
+    if (!harbSel) return;
+    let live = true;
+    fetchSummary(placeKey(harbSel)).then((s) => live && setHarbSum(s)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [harbSel]);
   const depthAt = (p: LatLng) => depthText(depthData?.grid.at(p.lat, p.lng) ?? null);
   const [focus, setFocus] = useState<{ lat: number; lng: number; key: string; zoom?: number } | null>(null);
   const [fit, setFit] = useState<{ a: LatLng; b: LatLng; key: string } | null>(null);
@@ -844,6 +856,15 @@ export function MapScreen() {
               )}
             </View>
           )}
+          <Pressable
+            onPress={() => router.push({ pathname: "/notes", params: { key: placeKey(harbSel), name: harbSel.name || harbSel.nameEn || tt(HARBOUR_KIND_NAME[harbSel.kind]), lat: String(harbSel.lat), lng: String(harbSel.lng) } })}
+            accessibilityRole="button"
+          >
+            <Text style={st.link}>
+              {harbSum?.notes ? tt("ملاحظات الصيادين ({0})", harbSum.notes) : tt("ملاحظات الصيادين")}
+              {harbSum?.rating ? ` · ★ ${harbSum.rating.toFixed(1)}` : ""}
+            </Text>
+          </Pressable>
           <Pressable onPress={() => setHarbSel(null)} accessibilityRole="button"><Text style={st.link}>{tt("إغلاق")}</Text></Pressable>
           <Text style={st.note}>{tt("المعلومات من OpenStreetMap وقد تكون ناقصة أو قديمة. تأكد من توفر الوقود والخدمات قبل الذهاب.")}</Text>
         </View>
