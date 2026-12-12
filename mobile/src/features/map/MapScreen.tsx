@@ -456,6 +456,7 @@ export function MapScreen() {
     }
     if (plan) return;
     setSelected(undefined);
+    setName(""); // a name typed or found by search belongs to that place, not to a new tap
     setPending(p);
   };
 

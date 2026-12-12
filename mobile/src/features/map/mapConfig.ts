@@ -86,7 +86,12 @@ export const SPOT_CIRCLE_PAINT = {
   "circle-stroke-color": "#ffffff",
 } as const;
 
-export const RELIEF_PAINT = { "raster-opacity": 0.9, "raster-resampling": "linear", "raster-fade-duration": 0 } as const;
+/** The relief is made from a ~1 km grid: strong when zoomed out, gone by the zoom where it would only blur. */
+export const RELIEF_PAINT = {
+  "raster-opacity": ["interpolate", ["linear"], ["zoom"], 6, 1, 9, 0.9, 10.5, 0.45, 11.5, 0],
+  "raster-resampling": "linear",
+  "raster-fade-duration": 0,
+} as const;
 
 /** Wreck charcoal, obstruction purple, rock brown; a red ring when it is a danger to boats. */
 export const HAZARD_CIRCLE_PAINT = {
