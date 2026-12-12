@@ -1093,5 +1093,15 @@
 "مغمور دائما": "Luôn chìm",
 "خطر على القوارب": "Nguy hiểm cho tàu thuyền",
 "العمق فوقه تقريبا {0} م": "Phía trên có khoảng {0} m nước",
-"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "Từ OpenStreetMap, không phải hải đồ. Vị trí có thể sai hoặc thiếu, hãy giảm tốc và cẩn thận khi đến gần."
+"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "Từ OpenStreetMap, không phải hải đồ. Vị trí có thể sai hoặc thiếu, hãy giảm tốc và cẩn thận khi đến gần.",
+"الخليج العربي": "Vịnh Ả Rập",
+"البحر الأحمر": "Biển Đỏ",
+"بحر العرب والمحيط الهندي": "Biển Ả Rập & Ấn Độ Dương",
+"البحر المتوسط والأسود": "Địa Trung Hải & Biển Đen",
+"شرق الأطلسي (أوروبا وأفريقيا)": "Đông Đại Tây Dương (châu Âu & châu Phi)",
+"غرب الأطلسي والكاريبي": "Tây Đại Tây Dương & Caribe",
+"شرق المحيط الهادئ (الأمريكتان)": "Đông Thái Bình Dương (châu Mỹ)",
+"جنوب وشرق آسيا": "Nam & Đông Á",
+"أستراليا ونيوزيلندا": "Úc & New Zealand",
+"كل البحار": "Tất cả các biển"
 }

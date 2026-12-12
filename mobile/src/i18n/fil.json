@@ -1093,5 +1093,15 @@
 "مغمور دائما": "Laging lubog",
 "خطر على القوارب": "Panganib sa bangka",
 "العمق فوقه تقريبا {0} م": "Mga {0} m ng tubig sa ibabaw nito",
-"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "Galing sa OpenStreetMap, hindi nautical chart. Maaaring mali o kulang ang lokasyon, kaya magdahan-dahan at mag-ingat sa malapit."
+"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "Galing sa OpenStreetMap, hindi nautical chart. Maaaring mali o kulang ang lokasyon, kaya magdahan-dahan at mag-ingat sa malapit.",
+"الخليج العربي": "Gulpong Arabe",
+"البحر الأحمر": "Dagat Pula",
+"بحر العرب والمحيط الهندي": "Dagat Arabe at Karagatang Indiyano",
+"البحر المتوسط والأسود": "Mediteraneo at Dagat Itim",
+"شرق الأطلسي (أوروبا وأفريقيا)": "Silangang Atlantiko (Europa at Aprika)",
+"غرب الأطلسي والكاريبي": "Kanlurang Atlantiko at Caribbean",
+"شرق المحيط الهادئ (الأمريكتان)": "Silangang Pasipiko (Amerika)",
+"جنوب وشرق آسيا": "Timog at Silangang Asya",
+"أستراليا ونيوزيلندا": "Australia at New Zealand",
+"كل البحار": "Lahat ng dagat"
 }

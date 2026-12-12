@@ -1093,5 +1093,15 @@
 "مغمور دائما": "Selalu terendam",
 "خطر على القوارب": "Bahaya bagi perahu",
 "العمق فوقه تقريبا {0} م": "Sekitar {0} m air di atasnya",
-"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "Dari OpenStreetMap, bukan peta navigasi. Posisinya bisa salah atau tidak ada, jadi pelankan dan hati-hati di dekatnya."
+"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "Dari OpenStreetMap, bukan peta navigasi. Posisinya bisa salah atau tidak ada, jadi pelankan dan hati-hati di dekatnya.",
+"الخليج العربي": "Teluk Arab",
+"البحر الأحمر": "Laut Merah",
+"بحر العرب والمحيط الهندي": "Laut Arab & Samudra Hindia",
+"البحر المتوسط والأسود": "Laut Tengah & Laut Hitam",
+"شرق الأطلسي (أوروبا وأفريقيا)": "Atlantik Timur (Eropa & Afrika)",
+"غرب الأطلسي والكاريبي": "Atlantik Barat & Karibia",
+"شرق المحيط الهادئ (الأمريكتان)": "Pasifik Timur (Amerika)",
+"جنوب وشرق آسيا": "Asia Selatan & Timur",
+"أستراليا ونيوزيلندا": "Australia & Selandia Baru",
+"كل البحار": "Semua laut"
 }

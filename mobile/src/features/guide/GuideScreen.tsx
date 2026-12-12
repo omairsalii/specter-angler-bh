@@ -11,6 +11,7 @@ import { GearSection } from "./GearSection";
 import { myFishName, myFishPhoto, setMyFishName, setMyFishPhoto } from "../../lib/fishPrefs";
 import { PICKER_BASE64, dropPhoto, keepPhoto } from "../../lib/photos";
 import { IS_RTL, tt } from "../../i18n";
+import { SEA_NAME, SEAS, seasFor, type Sea } from "../../core/seas";
 
 type Tab = "fish" | "lures" | "gear" | "terms";
 const TABS: [Tab, string][] = [["fish", tt("الأسماك")], ["lures", tt("الطعوم")], ["gear", tt("المعدات")], ["terms", tt("المصطلحات")]];
@@ -65,11 +66,24 @@ const Credit = ({ photo }: { photo: Photo | null }) =>
   );
 
 function FishList() {
+  const { country } = usePlace();
+  const mine = seasFor(country.id);
   const [filter, setFilter] = useState<"all" | "lure" | "danger">("all");
+  const [sea, setSea] = useState<Sea | "all">(mine[0]);
   const [open, setOpen] = useState<string | null>(null);
-  const list = GUIDE.fish.filter((f) => filter === "all" || (filter === "danger" ? isDanger(f) : f.tags.includes("lure")));
+  const seaOrder = [...mine, ...SEAS.filter((s) => !mine.includes(s))];
+  const list = GUIDE.fish
+    .filter((f) => sea === "all" || f.seas.includes(sea))
+    .filter((f) => filter === "all" || (filter === "danger" ? isDanger(f) : f.tags.includes("lure")));
   return (
     <>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={st.seaChips}>
+        {[...seaOrder, "all" as const].map((k) => (
+          <Pressable key={k} style={[st.chip, sea === k && st.chipOn]} onPress={() => { setSea(k); setOpen(null); }} accessibilityRole="button" accessibilityState={{ selected: sea === k }}>
+            <Text style={[st.chipT, sea === k && { color: C.onAccent }]}>{k === "all" ? tt("كل البحار") : SEA_NAME[k]}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
       <View style={st.chips}>
         {([["all", tt("الكل")], ["lure", tt("تصاد بالطعم الصناعي")], ["danger", tt("خطرة")]] as const).map(([k, l]) => (
           <Pressable key={k} style={[st.chip, filter === k && st.chipOn]} onPress={() => setFilter(k)}>
@@ -257,6 +271,7 @@ const st = StyleSheet.create({
   segOn: { backgroundColor: C.accent },
   segT: { color: C.text, fontFamily: F.semi, fontSize: 13 },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  seaChips: { flexDirection: "row", gap: 6, paddingVertical: 2 },
   chip: { backgroundColor: C.cardHi, borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, borderWidth: 1, borderColor: C.line },
   chipOn: { backgroundColor: C.accent, borderColor: C.accent },
   chipT: { color: C.text, fontFamily: F.semi, fontSize: 13 },

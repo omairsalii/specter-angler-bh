@@ -1093,5 +1093,15 @@
 "مغمور دائما": "Siempre sumergido",
 "خطر على القوارب": "Peligro para embarcaciones",
 "العمق فوقه تقريبا {0} م": "Unos {0} m de agua encima",
-"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "De OpenStreetMap, no es una carta náutica. La posición puede ser errónea o faltar; reduce la velocidad y ten cuidado cerca."
+"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "De OpenStreetMap, no es una carta náutica. La posición puede ser errónea o faltar; reduce la velocidad y ten cuidado cerca.",
+"الخليج العربي": "Golfo Arábigo",
+"البحر الأحمر": "Mar Rojo",
+"بحر العرب والمحيط الهندي": "Mar Arábigo y océano Índico",
+"البحر المتوسط والأسود": "Mediterráneo y mar Negro",
+"شرق الأطلسي (أوروبا وأفريقيا)": "Atlántico oriental (Europa y África)",
+"غرب الأطلسي والكاريبي": "Atlántico occidental y Caribe",
+"شرق المحيط الهادئ (الأمريكتان)": "Pacífico oriental (América)",
+"جنوب وشرق آسيا": "Sur y este de Asia",
+"أستراليا ونيوزيلندا": "Australia y Nueva Zelanda",
+"كل البحار": "Todos los mares"
 }

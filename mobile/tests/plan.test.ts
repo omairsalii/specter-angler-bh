@@ -83,7 +83,11 @@ describe("tides beyond the Gulf", () => {
 describe("guide and gear", () => {
   it("carries the field guide over", async () => {
     const { GUIDE, runs } = await import("../src/core/guide");
-    expect(GUIDE.fish.length).toBe(13);
+    expect(GUIDE.fish.length).toBe(43);
+    // Every fish belongs to at least one sea, and every sea has fish, with some dangerous ones.
+    const { SEAS } = await import("../src/core/seas");
+    expect(GUIDE.fish.every((f) => f.seas.length > 0 && f.seas.every((s) => (SEAS as readonly string[]).includes(s)))).toBe(true);
+    for (const s of SEAS) expect(GUIDE.fish.filter((f) => f.seas.includes(s) && f.tags.includes("danger")).length).toBeGreaterThan(0);
     expect(GUIDE.fish.every((f) => f.svg.startsWith("<svg") && !f.tags.includes("ban"))).toBe(true);
     expect(JSON.stringify(GUIDE)).not.toMatch(/البحرين|ممنوع صيده/);
     expect(GUIDE.lures.length).toBe(10);

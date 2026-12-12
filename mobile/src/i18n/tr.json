@@ -1093,5 +1093,15 @@
 "مغمور دائما": "Her zaman su altında",
 "خطر على القوارب": "Tekneler için tehlike",
 "العمق فوقه تقريبا {0} م": "Üzerinde yaklaşık {0} m su",
-"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "OpenStreetMap verisidir, seyir haritası değildir. Konum yanlış veya eksik olabilir; yakınında yavaşlayın ve dikkatli olun."
+"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "OpenStreetMap verisidir, seyir haritası değildir. Konum yanlış veya eksik olabilir; yakınında yavaşlayın ve dikkatli olun.",
+"الخليج العربي": "Basra Körfezi",
+"البحر الأحمر": "Kızıldeniz",
+"بحر العرب والمحيط الهندي": "Umman Denizi ve Hint Okyanusu",
+"البحر المتوسط والأسود": "Akdeniz ve Karadeniz",
+"شرق الأطلسي (أوروبا وأفريقيا)": "Doğu Atlantik (Avrupa ve Afrika)",
+"غرب الأطلسي والكاريبي": "Batı Atlantik ve Karayipler",
+"شرق المحيط الهادئ (الأمريكتان)": "Doğu Pasifik (Amerika)",
+"جنوب وشرق آسيا": "Güney ve Doğu Asya",
+"أستراليا ونيوزيلندا": "Avustralya ve Yeni Zelanda",
+"كل البحار": "Tüm denizler"
 }
