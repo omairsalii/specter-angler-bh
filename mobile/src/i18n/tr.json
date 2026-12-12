@@ -1082,5 +1082,16 @@
 "وسم غير معروف": "Bilinmeyen etiket",
 "وصلت إلى حد 20 ملاحظة في اليوم": "Günlük 20 not sınırına ulaştınız",
 "وصلنا البلاغ وسنراجعه. تخفى الملاحظة تلقائيا إذا أبلغ عنها عدة صيادين.": "Bildiriminiz alındı ve incelenecek. Birkaç balıkçı bildirdiğinde not otomatik olarak gizlenir.",
-"تضاريس القاع": "Deniz tabanı kabartması"
+"تضاريس القاع": "Deniz tabanı kabartması",
+"الحطام والعوائق": "Batıklar ve tehlikeler",
+"حطام سفينة": "Batık gemi",
+"عائق مغمور": "Su altı engeli",
+"صخرة": "Kaya",
+"على مستوى سطح الماء": "Su seviyesinde",
+"يغمره المد ويظهر في الجزر": "Med'de su altında, cezirde görünür",
+"ظاهر فوق الماء دائما": "Her zaman su üstünde",
+"مغمور دائما": "Her zaman su altında",
+"خطر على القوارب": "Tekneler için tehlike",
+"العمق فوقه تقريبا {0} م": "Üzerinde yaklaşık {0} m su",
+"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "OpenStreetMap verisidir, seyir haritası değildir. Konum yanlış veya eksik olabilir; yakınında yavaşlayın ve dikkatli olun."
 }

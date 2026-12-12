@@ -1082,5 +1082,16 @@
 "وسم غير معروف": "Hindi kilalang tag",
 "وصلت إلى حد 20 ملاحظة في اليوم": "Naabot mo na ang limitasyong 20 tala bawat araw",
 "وصلنا البلاغ وسنراجعه. تخفى الملاحظة تلقائيا إذا أبلغ عنها عدة صيادين.": "Natanggap namin ang report at susuriin ito. Awtomatikong itinatago ang tala kapag ilang mangingisda ang nag-report.",
-"تضاريس القاع": "Hugis ng sahig-dagat"
+"تضاريس القاع": "Hugis ng sahig-dagat",
+"الحطام والعوائق": "Lumubog na barko at panganib",
+"حطام سفينة": "Lumubog na barko",
+"عائق مغمور": "Sagabal sa ilalim ng tubig",
+"صخرة": "Bato",
+"على مستوى سطح الماء": "Kapantay ng tubig",
+"يغمره المد ويظهر في الجزر": "Lubog sa high tide, lilitaw sa low tide",
+"ظاهر فوق الماء دائما": "Laging nasa ibabaw ng tubig",
+"مغمور دائما": "Laging lubog",
+"خطر على القوارب": "Panganib sa bangka",
+"العمق فوقه تقريبا {0} م": "Mga {0} m ng tubig sa ibabaw nito",
+"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "Galing sa OpenStreetMap, hindi nautical chart. Maaaring mali o kulang ang lokasyon, kaya magdahan-dahan at mag-ingat sa malapit."
 }

@@ -3,7 +3,7 @@
 // the first time the map looks there and kept on the phone for use offline.
 import { gunzipSync, strFromU8 } from "fflate";
 import type { Box } from "./depth";
-import { depthKeys } from "./worldDepth";
+import { osmPack } from "./osmPack";
 
 export const HARBOUR_PACKS = "https://github.com/spaceexcelai/angler-data/releases/download/harbours-osm-v1";
 /** Below this zoom the pins would only clutter the map. */
@@ -38,45 +38,10 @@ export function harboursGeoJSON(list: Harbour[]): GeoJSON.FeatureCollection {
   };
 }
 
-const tiles = new Map<string, Harbour[] | null>();
-const loading = new Map<string, Promise<void>>();
-function loadTile(key: string): Promise<void> {
-  if (tiles.has(key)) return Promise.resolve();
-  let p = loading.get(key);
-  if (!p) {
-    p = (async () => {
-      const { loadHarbourTile } = await import("./harboursLoad");
-      const gz = await loadHarbourTile(key);
-      if (!gz) return; // none there, or offline: try again on a later look
-      try {
-        tiles.set(key, parseHarbourTile(gz));
-      } catch {
-        (await import("./harboursLoad")).dropHarbourTile(key); // a cut download: fetch it again next time
-      }
-    })().finally(() => loading.delete(key));
-    loading.set(key, p);
-  }
-  return p;
-}
-
-let last: { k: string; list: Harbour[] } | null = null;
+const pack = osmPack({ base: HARBOUR_PACKS, dir: "harbours", minZoom: HARBOUR_MIN_ZOOM, parse: parseHarbourTile });
 /** Harbours around the view (up to 4 tiles), or null when zoomed out or nothing is there. */
-export async function harboursForView(lng: number, lat: number, zoom: number, view?: Box | null): Promise<Harbour[] | null> {
-  if (zoom < HARBOUR_MIN_ZOOM) return null;
-  const keys = depthKeys(lng, lat, view);
-  await Promise.all(keys.map(loadTile));
-  const have = keys.filter((k) => tiles.get(k));
-  if (!have.length) return null;
-  const k = have.join("|");
-  if (last?.k !== k) last = { k, list: have.flatMap((x) => tiles.get(x) ?? []) };
-  return last.list;
-}
+export const harboursForView = (lng: number, lat: number, zoom: number, view?: Box | null) => pack.forView(lng, lat, zoom, view);
 
-/** For tests. */
 export const HARBOUR_KIND_NAME: Record<HarbourKind, string> = { m: "مرسى", f: "وقود بحري", s: "منزل قوارب", h: "ميناء" };
 
-export function _resetHarbours() {
-  tiles.clear();
-  loading.clear();
-  last = null;
-}
+export const _resetHarbours = () => pack.reset();

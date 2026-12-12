@@ -1082,5 +1082,16 @@
 "وسم غير معروف": "Étiquette inconnue",
 "وصلت إلى حد 20 ملاحظة في اليوم": "Vous avez atteint la limite de 20 notes par jour",
 "وصلنا البلاغ وسنراجعه. تخفى الملاحظة تلقائيا إذا أبلغ عنها عدة صيادين.": "Nous avons reçu votre signalement et allons l'examiner. Une note est masquée automatiquement si plusieurs pêcheurs la signalent.",
-"تضاريس القاع": "Relief du fond"
+"تضاريس القاع": "Relief du fond",
+"الحطام والعوائق": "Épaves et dangers",
+"حطام سفينة": "Épave",
+"عائق مغمور": "Obstruction immergée",
+"صخرة": "Rocher",
+"على مستوى سطح الماء": "À fleur d'eau",
+"يغمره المد ويظهر في الجزر": "Couvert à marée haute, découvert à marée basse",
+"ظاهر فوق الماء دائما": "Toujours hors de l'eau",
+"مغمور دائما": "Toujours immergé",
+"خطر على القوارب": "Danger pour les bateaux",
+"العمق فوقه تقريبا {0} م": "Environ {0} m d'eau au-dessus",
+"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "Issu d'OpenStreetMap, ce n'est pas une carte marine. La position peut être fausse ou manquante : ralentissez et soyez prudent à proximité."
 }

@@ -37,7 +37,7 @@ export function NotesScreen() {
   const nav = useNavigation();
   const lat = Number(p.lat);
   const lng = Number(p.lng);
-  const okParams = typeof p.key === "string" && /^osm:[mfsh]:/.test(p.key) && Number.isFinite(lat) && Number.isFinite(lng);
+  const okParams = typeof p.key === "string" && /^osm:[mfshwor]:/.test(p.key) && Number.isFinite(lat) && Number.isFinite(lng);
 
   const [notes, setNotes] = useState<PlaceNote[] | null>(null);
   const [err, setErr] = useState<string | null>(null);

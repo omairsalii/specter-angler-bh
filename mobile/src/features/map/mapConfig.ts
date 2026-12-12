@@ -49,6 +49,9 @@ export type SpotMapProps = {
   marks?: { lat: number; lng: number; kind: "start" | "launch" | "mob" | "anchor" }[];
   /** Sea-floor relief images laid over the depth colours (from reliefFor). */
   relief?: { id: string; url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] }[] | null;
+  /** Wrecks, obstructions and rocks (OpenStreetMap), as from hazardsGeoJSON. */
+  hazards?: GeoJSON.FeatureCollection | null;
+  onPressHazard?: (i: number) => void;
   /** Marinas, marine fuel, slipways and harbours (OpenStreetMap), as from harboursGeoJSON. */
   harbours?: GeoJSON.FeatureCollection | null;
   onPressHarbour?: (i: number) => void;
@@ -84,6 +87,21 @@ export const SPOT_CIRCLE_PAINT = {
 } as const;
 
 export const RELIEF_PAINT = { "raster-opacity": 0.9, "raster-resampling": "linear", "raster-fade-duration": 0 } as const;
+
+/** Wreck charcoal, obstruction purple, rock brown; a red ring when it is a danger to boats. */
+export const HAZARD_CIRCLE_PAINT = {
+  "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 3, 12, 6],
+  "circle-color": ["match", ["get", "kind"], "w", "#343a40", "o", "#862e9c", "#8b5a2b"],
+  "circle-stroke-width": ["case", ["==", ["get", "danger"], 1], 2.5, 1.2],
+  "circle-stroke-color": ["case", ["==", ["get", "danger"], 1], "#e03131", "#ffffff"],
+} as const;
+export const HAZARD_LABEL_LAYOUT = {
+  "text-field": ["step", ["zoom"], "", 11, ["get", "label"]],
+  "text-size": 10,
+  "text-offset": [0, 1],
+  "text-anchor": "top",
+  "text-optional": true,
+} as const;
 
 /** Fuel orange, marina blue, slipway green, harbour slate. */
 export const HARBOUR_CIRCLE_PAINT = {

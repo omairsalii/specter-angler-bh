@@ -8,6 +8,7 @@ import Svg, { Path } from "react-native-svg";
 import { spotsStore } from "../../lib/local";
 import { ensureTideFor, tideModelFor } from "../../core/tide";
 import { fetchSummary, placeKey, type NoteSummary } from "../../core/notes";
+import { hazardsForView, hazardsGeoJSON, HAZARD_KIND_NAME, HAZARD_LEVEL_NAME, type Hazard } from "../../core/hazards";
 import { reliefFor, type ReliefImage } from "../../core/relief";
 import { harboursForView, harboursGeoJSON, HARBOUR_KIND_NAME, type Harbour } from "../../core/harbours";
 import { cardinal, crossTrack, drivingUrl, etaMinutes, fmtDistance, fmtDM, fmtDuration, guidance, xteText } from "../../core/nav";
@@ -138,20 +139,39 @@ export function MapScreen() {
     };
   }, [harb, view]);
   const harbGeo = useMemo(() => (harbList ? harboursGeoJSON(harbList) : null), [harbList]);
+  // Wrecks, obstructions and rocks (OpenStreetMap), the same way.
+  const [haz, setHaz] = useState(true);
+  const [hazList, setHazList] = useState<Hazard[] | null>(null);
+  const [hazSel, setHazSel] = useState<Hazard | null>(null);
   useEffect(() => {
-    if (pending || selected) setHarbSel(null);
-  }, [pending, selected]);
-  // Community notes count and rating for the open harbour card (online only; quiet when offline).
-  const [harbSum, setHarbSum] = useState<NoteSummary | null>(null);
-  useEffect(() => {
-    setHarbSum(null);
-    if (!harbSel) return;
+    if (!haz || !view) return;
     let live = true;
-    fetchSummary(placeKey(harbSel)).then((s) => live && setHarbSum(s)).catch(() => undefined);
+    hazardsForView(view.lng, view.lat, view.zoom, view.bounds).then((l) => live && setHazList(l));
     return () => {
       live = false;
     };
-  }, [harbSel]);
+  }, [haz, view]);
+  const hazGeo = useMemo(() => (hazList ? hazardsGeoJSON(hazList) : null), [hazList]);
+  useEffect(() => {
+    if (pending || selected) {
+      setHarbSel(null);
+      setHazSel(null);
+    }
+  }, [pending, selected]);
+  // Community notes count and rating for the open harbour or wreck card (online only; quiet when offline).
+  const placeSel = harbSel ?? hazSel;
+  const [harbSum, setHarbSum] = useState<NoteSummary | null>(null);
+  useEffect(() => {
+    setHarbSum(null);
+    if (!placeSel) return;
+    let live = true;
+    fetchSummary(placeKey(placeSel)).then((s) => live && setHarbSum(s)).catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [placeSel]);
+  const openNotes = (p: { kind: string; lat: number; lng: number }, name: string) =>
+    router.push({ pathname: "/notes", params: { key: placeKey(p), name, lat: String(p.lat), lng: String(p.lng) } });
   // Sea-floor relief, made on the phone from the same depth grid (once per area, then kept).
   const [reliefOn, setReliefOn] = useState(true);
   const [relief, setRelief] = useState<ReliefImage[] | null>(null);
@@ -473,7 +493,19 @@ export function MapScreen() {
           if (plan) return;
           setPending(null);
           setSelected(undefined);
+          setHazSel(null);
           setHarbSel(h);
+        }}
+        hazards={haz ? hazGeo : null}
+        onPressHazard={(i) => {
+          const h = hazList?.[i];
+          if (!h || trip) return;
+          if (plan && picking) return onPressMap({ lat: h.lat, lng: h.lng });
+          if (plan) return;
+          setPending(null);
+          setSelected(undefined);
+          setHarbSel(null);
+          setHazSel(h);
         }}
         onPressMap={onPressMap}
         onPressSpot={(id) => {
@@ -490,6 +522,7 @@ export function MapScreen() {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingHorizontal: 12 }} keyboardShouldPersistTaps="handled">
         <Pill on={!!sat} label={satBusy ? "..." : tt("قمر صناعي")} onPress={toggleSat} />
         <Pill on={seamarks} label={tt("العلامات البحرية")} onPress={() => setSeamarks((v) => !v)} />
+        <Pill on={haz} label={tt("الحطام والعوائق")} onPress={() => { setHaz((v) => !v); setHazSel(null); }} />
         <Pill on={harb} label={tt("الموانئ والوقود")} onPress={() => { setHarb((v) => !v); setHarbSel(null); }} />
         <Pill on={depth} label={tt("الأعماق")} onPress={() => (depth ? setDepth(false) : gate("depth") && setDepth(true))} />
         {depth && <Pill on={reliefOn} label={tt("تضاريس القاع")} onPress={() => setReliefOn((v) => !v)} />}
@@ -771,7 +804,7 @@ export function MapScreen() {
       )}
 
       {/* ---------- browsing ---------- */}
-      {!trip && !plan && !pending && !sel && !harbSel && !saving && (
+      {!trip && !plan && !pending && !sel && !harbSel && !hazSel && !saving && (
         <View style={st.sheet}>
           <Text style={st.hint}>{tt("اضغط على أي مكان في الخريطة لتحفظه نقطة أو تخطط رحلة إليه.")}</Text>
           {depth && (
@@ -838,6 +871,34 @@ export function MapScreen() {
         </View>
       )}
 
+      {!trip && !plan && !saving && hazSel && !pending && !sel && (
+        <View style={st.sheet}>
+          <Text style={st.title}>{hazSel.name || hazSel.nameEn || tt(HAZARD_KIND_NAME[hazSel.kind])}</Text>
+          <Text style={[st.v, hazSel.info.danger ? { color: C.bad } : null]}>
+            {[tt(HAZARD_KIND_NAME[hazSel.kind]), hazSel.info.danger ? tt("خطر على القوارب") : ""].filter(Boolean).join(" · ")}
+          </Text>
+          {hazSel.info.depth != null && <Text style={st.note}>{tt("العمق فوقه تقريبا {0} م", hazSel.info.depth)}</Text>}
+          {!!hazSel.info.level && <Text style={st.note}>{tt(HAZARD_LEVEL_NAME[hazSel.info.level])}</Text>}
+          <Text style={st.coords}>{fmtDM(hazSel)}</Text>
+          {loc.me && <Text style={st.note}>{guidance(loc.me, hazSel).text} {tt("من موقعك")}</Text>}
+          <Button
+            title={tt("خطط وانطلق")}
+            onPress={() => {
+              const h = hazSel;
+              setHazSel(null);
+              openPlan({ lat: h.lat, lng: h.lng, name: h.name || h.nameEn || tt(HAZARD_KIND_NAME[h.kind]) });
+            }}
+          />
+          <Pressable onPress={() => openNotes(hazSel, hazSel.name || hazSel.nameEn || tt(HAZARD_KIND_NAME[hazSel.kind]))} accessibilityRole="button">
+            <Text style={st.link}>
+              {harbSum?.notes ? tt("ملاحظات الصيادين ({0})", harbSum.notes) : tt("ملاحظات الصيادين")}
+              {harbSum?.rating ? ` · ★ ${harbSum.rating.toFixed(1)}` : ""}
+            </Text>
+          </Pressable>
+          <Pressable onPress={() => setHazSel(null)} accessibilityRole="button"><Text style={st.link}>{tt("إغلاق")}</Text></Pressable>
+          <Text style={st.note}>{tt("من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.")}</Text>
+        </View>
+      )}
       {!trip && !plan && !saving && harbSel && !pending && !sel && (
         <View style={st.sheet}>
           <Text style={st.title}>{harbSel.name || harbSel.nameEn || tt(HARBOUR_KIND_NAME[harbSel.kind])}</Text>
@@ -871,7 +932,7 @@ export function MapScreen() {
             </View>
           )}
           <Pressable
-            onPress={() => router.push({ pathname: "/notes", params: { key: placeKey(harbSel), name: harbSel.name || harbSel.nameEn || tt(HARBOUR_KIND_NAME[harbSel.kind]), lat: String(harbSel.lat), lng: String(harbSel.lng) } })}
+            onPress={() => openNotes(harbSel, harbSel.name || harbSel.nameEn || tt(HARBOUR_KIND_NAME[harbSel.kind]))}
             accessibilityRole="button"
           >
             <Text style={st.link}>

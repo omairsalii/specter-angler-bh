@@ -1,7 +1,6 @@
 // Community notes on public places (marinas, marine fuel, slipways, harbours), kept in Supabase
 // (table place_notes, migration 0003). Reading needs no account; writing, deleting and reporting
 // need one. Private spots never get a key here, so they are never shared.
-import type { Harbour } from "./harbours";
 
 export const NOTE_TAGS = ["fuel_ok", "fuel_none", "open", "closed", "crowded", "good_fishing", "ramp_ok", "hazard", "facilities"] as const;
 export type NoteTag = (typeof NOTE_TAGS)[number];
@@ -39,7 +38,7 @@ export type PlaceNote = {
 export type NoteSummary = { notes: number; rating: number | null };
 
 /** Stable key for a public place: same OSM point, same key (about 11 m of rounding). */
-export const placeKey = (h: Pick<Harbour, "kind" | "lat" | "lng">) => `osm:${h.kind}:${h.lat.toFixed(4)},${h.lng.toFixed(4)}`;
+export const placeKey = (h: { kind: string; lat: number; lng: number }) => `osm:${h.kind}:${h.lat.toFixed(4)},${h.lng.toFixed(4)}`;
 
 /** What the server will accept, checked before sending so the angler sees why at once. */
 export function checkNote(body: string, rating: number | null, tags: string[]): string | null {

@@ -1082,5 +1082,16 @@
 "وسم غير معروف": "Unknown tag",
 "وصلت إلى حد 20 ملاحظة في اليوم": "You have reached the limit of 20 notes a day",
 "وصلنا البلاغ وسنراجعه. تخفى الملاحظة تلقائيا إذا أبلغ عنها عدة صيادين.": "We got your report and will review it. A note is hidden automatically when several anglers report it.",
-"تضاريس القاع": "Sea-floor relief"
+"تضاريس القاع": "Sea-floor relief",
+"الحطام والعوائق": "Wrecks & hazards",
+"حطام سفينة": "Shipwreck",
+"عائق مغمور": "Underwater obstruction",
+"صخرة": "Rock",
+"على مستوى سطح الماء": "At water level (awash)",
+"يغمره المد ويظهر في الجزر": "Covered at high tide, showing at low tide",
+"ظاهر فوق الماء دائما": "Always above water",
+"مغمور دائما": "Always submerged",
+"خطر على القوارب": "Danger to boats",
+"العمق فوقه تقريبا {0} م": "About {0} m of water over it",
+"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "From OpenStreetMap, not a nautical chart. The position may be wrong or missing, so slow down and take care nearby."
 }

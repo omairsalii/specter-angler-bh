@@ -1082,5 +1082,16 @@
 "وسم غير معروف": "Nhãn không xác định",
 "وصلت إلى حد 20 ملاحظة في اليوم": "Bạn đã đạt giới hạn 20 ghi chú mỗi ngày",
 "وصلنا البلاغ وسنراجعه. تخفى الملاحظة تلقائيا إذا أبلغ عنها عدة صيادين.": "Đã nhận báo cáo và sẽ xem xét. Ghi chú tự động bị ẩn khi nhiều cần thủ báo cáo.",
-"تضاريس القاع": "Địa hình đáy biển"
+"تضاريس القاع": "Địa hình đáy biển",
+"الحطام والعوائق": "Xác tàu & nguy hiểm",
+"حطام سفينة": "Xác tàu đắm",
+"عائق مغمور": "Chướng ngại dưới nước",
+"صخرة": "Đá ngầm",
+"على مستوى سطح الماء": "Ngang mặt nước",
+"يغمره المد ويظهر في الجزر": "Ngập khi triều lên, lộ khi triều xuống",
+"ظاهر فوق الماء دائما": "Luôn nổi trên mặt nước",
+"مغمور دائما": "Luôn chìm",
+"خطر على القوارب": "Nguy hiểm cho tàu thuyền",
+"العمق فوقه تقريبا {0} م": "Phía trên có khoảng {0} m nước",
+"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "Từ OpenStreetMap, không phải hải đồ. Vị trí có thể sai hoặc thiếu, hãy giảm tốc và cẩn thận khi đến gần."
 }

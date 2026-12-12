@@ -1082,5 +1082,16 @@
 "وسم غير معروف": "Tag tidak dikenali",
 "وصلت إلى حد 20 ملاحظة في اليوم": "Anda telah mencapai had 20 catatan sehari",
 "وصلنا البلاغ وسنراجعه. تخفى الملاحظة تلقائيا إذا أبلغ عنها عدة صيادين.": "Laporan anda diterima dan akan disemak. Catatan disembunyikan secara automatik jika dilaporkan beberapa pemancing.",
-"تضاريس القاع": "Rupa bumi dasar laut"
+"تضاريس القاع": "Rupa bumi dasar laut",
+"الحطام والعوائق": "Bangkai kapal & bahaya",
+"حطام سفينة": "Bangkai kapal",
+"عائق مغمور": "Halangan bawah air",
+"صخرة": "Batu",
+"على مستوى سطح الماء": "Paras permukaan air",
+"يغمره المد ويظهر في الجزر": "Tenggelam ketika pasang, timbul ketika surut",
+"ظاهر فوق الماء دائما": "Sentiasa di atas air",
+"مغمور دائما": "Sentiasa tenggelam",
+"خطر على القوارب": "Bahaya kepada bot",
+"العمق فوقه تقريبا {0} م": "Kira-kira {0} m air di atasnya",
+"من OpenStreetMap وليست خريطة ملاحية. قد يكون الموقع غير دقيق أو ناقصا، فخفف السرعة واحذر عند الاقتراب.": "Daripada OpenStreetMap, bukan carta nautika. Kedudukan mungkin salah atau tiada, jadi perlahankan dan berhati-hati berhampiran."
 }
