@@ -1,15 +1,15 @@
 import { circle } from "../../core/track";
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
-import { Camera, GeoJSONSource, Layer, Map, RasterSource, type CameraRef, type MapRef } from "@maplibre/maplibre-react-native";
+import { Camera, GeoJSONSource, ImageSource, Layer, Map, RasterSource, type CameraRef, type MapRef } from "@maplibre/maplibre-react-native";
 import {
-  BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT, HARBOUR_CIRCLE_PAINT, HARBOUR_LABEL_LAYOUT, HARBOUR_LABEL_PAINT,
+  BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT, HARBOUR_CIRCLE_PAINT, HARBOUR_LABEL_LAYOUT, HARBOUR_LABEL_PAINT, RELIEF_PAINT,
   FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps,
   CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, esriOff, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
-  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, harbours, onPressHarbour, onPressMap, onPressSpot, onView },
+  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, relief, harbours, onPressHarbour, onPressMap, onPressSpot, onView },
   ref,
 ) {
   const cam = useRef<CameraRef>(null);
@@ -105,6 +105,13 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
           <Layer id="depth-fill" type="fill" paint={DEPTH_FILL_PAINT as never} />
         </GeoJSONSource>
       )}
+      {depth &&
+        depthData &&
+        relief?.map((r) => (
+          <ImageSource key={r.id} id={r.id} url={r.url} coordinates={r.coordinates}>
+            <Layer id={`${r.id}-layer`} type="raster" afterId="depth-fill" paint={RELIEF_PAINT as never} />
+          </ImageSource>
+        ))}
       {depth && depthData && (
         <GeoJSONSource id="depth-lines" data={depthData.contours ?? EMPTY_FC}>
           <Layer id="depth-line" type="line" paint={CONTOUR_PAINT as never} />
@@ -137,8 +144,12 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
         id="harbours"
         data={harbours ?? EMPTY_FC}
         onPress={(e) => {
-          const i = e.nativeEvent.features?.[0]?.properties?.i;
-          if (typeof i === "number") onPressHarbour?.(i);
+          // Without stopPropagation the tap also reaches the map, which opens a "new point" card instead.
+          const i = Number(e.nativeEvent.features?.[0]?.properties?.i);
+          if (Number.isInteger(i) && i >= 0) {
+            e.stopPropagation();
+            onPressHarbour?.(i);
+          }
         }}
       >
         <Layer id="harbours-circle" type="circle" paint={HARBOUR_CIRCLE_PAINT as never} />
@@ -152,7 +163,10 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
         data={spotsGeoJSON(spots, selectedId)}
         onPress={(e) => {
           const id = e.nativeEvent.features?.[0]?.properties?.id;
-          if (typeof id === "string") onPressSpot(id);
+          if (typeof id === "string") {
+            e.stopPropagation();
+            onPressSpot(id);
+          }
         }}
       >
         <Layer id="spots-circle" type="circle" paint={SPOT_CIRCLE_PAINT as never} />

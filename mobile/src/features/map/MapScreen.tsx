@@ -8,6 +8,7 @@ import Svg, { Path } from "react-native-svg";
 import { spotsStore } from "../../lib/local";
 import { ensureTideFor, tideModelFor } from "../../core/tide";
 import { fetchSummary, placeKey, type NoteSummary } from "../../core/notes";
+import { reliefFor, type ReliefImage } from "../../core/relief";
 import { harboursForView, harboursGeoJSON, HARBOUR_KIND_NAME, type Harbour } from "../../core/harbours";
 import { cardinal, crossTrack, drivingUrl, etaMinutes, fmtDistance, fmtDM, fmtDuration, guidance, xteText } from "../../core/nav";
 import { CRUISE_KN } from "../../core/route";
@@ -151,6 +152,17 @@ export function MapScreen() {
       live = false;
     };
   }, [harbSel]);
+  // Sea-floor relief, made on the phone from the same depth grid (once per area, then kept).
+  const [reliefOn, setReliefOn] = useState(true);
+  const [relief, setRelief] = useState<ReliefImage[] | null>(null);
+  useEffect(() => {
+    if (!depth || !reliefOn || !depthData) return;
+    let live = true;
+    reliefFor(depthData).then((r) => live && setRelief(r));
+    return () => {
+      live = false;
+    };
+  }, [depth, reliefOn, depthData]);
   const depthAt = (p: LatLng) => depthText(depthData?.grid.at(p.lat, p.lng) ?? null);
   const [focus, setFocus] = useState<{ lat: number; lng: number; key: string; zoom?: number } | null>(null);
   const [fit, setFit] = useState<{ a: LatLng; b: LatLng; key: string } | null>(null);
@@ -440,6 +452,7 @@ export function MapScreen() {
         ocean={oceanTiles}
         depth={depth}
         depthData={depthData}
+        relief={reliefOn ? relief : null}
         onView={setView}
         focus={focus}
         me={loc.me}
@@ -479,6 +492,7 @@ export function MapScreen() {
         <Pill on={seamarks} label={tt("العلامات البحرية")} onPress={() => setSeamarks((v) => !v)} />
         <Pill on={harb} label={tt("الموانئ والوقود")} onPress={() => { setHarb((v) => !v); setHarbSel(null); }} />
         <Pill on={depth} label={tt("الأعماق")} onPress={() => (depth ? setDepth(false) : gate("depth") && setDepth(true))} />
+        {depth && <Pill on={reliefOn} label={tt("تضاريس القاع")} onPress={() => setReliefOn((v) => !v)} />}
         <Pill on={loc.status === "on"} label={loc.status === "asking" ? "..." : tt("موقعي")} onPress={myLocation} />
         </ScrollView>
       </View>}

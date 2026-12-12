@@ -47,6 +47,8 @@ export type SpotMapProps = {
   ring?: { center: { lat: number; lng: number }; radiusM: number; alarm: boolean } | null;
   /** Start, launch point and man-overboard marks. */
   marks?: { lat: number; lng: number; kind: "start" | "launch" | "mob" | "anchor" }[];
+  /** Sea-floor relief images laid over the depth colours (from reliefFor). */
+  relief?: { id: string; url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] }[] | null;
   /** Marinas, marine fuel, slipways and harbours (OpenStreetMap), as from harboursGeoJSON. */
   harbours?: GeoJSON.FeatureCollection | null;
   onPressHarbour?: (i: number) => void;
@@ -80,6 +82,8 @@ export const SPOT_CIRCLE_PAINT = {
   "circle-stroke-width": 2,
   "circle-stroke-color": "#ffffff",
 } as const;
+
+export const RELIEF_PAINT = { "raster-opacity": 0.9, "raster-resampling": "linear", "raster-fade-duration": 0 } as const;
 
 /** Fuel orange, marina blue, slipway green, harbour slate. */
 export const HARBOUR_CIRCLE_PAINT = {

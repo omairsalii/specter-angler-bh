@@ -6,7 +6,7 @@ import type { GeoJSONSource, Map as MLMap, MapMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
   ATTRIBUTION, BASE_STYLE, GULF_START, DEPTH_FILL_PAINT, CONTOUR_PAINT, CONTOUR_LABEL_LAYOUT, CONTOUR_LABEL_PAINT, EMPTY_FC, ME_CIRCLE_PAINT, PENDING_CIRCLE_PAINT, ROUTE_LINE_PAINT, SEAMARK_TILES, SPOT_CIRCLE_PAINT,
-  FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps, HARBOUR_CIRCLE_PAINT, HARBOUR_LABEL_LAYOUT, HARBOUR_LABEL_PAINT,
+  FIT_PADDING, fitBox, meGeoJSON, pendingGeoJSON, routeGeoJSON, spotsGeoJSON, type SpotMapProps, HARBOUR_CIRCLE_PAINT, HARBOUR_LABEL_LAYOUT, HARBOUR_LABEL_PAINT, RELIEF_PAINT,
   CAR_FILTER, SEA_FILTER, TRACK_PAINT, RING_FILL_PAINT, RING_LINE_PAINT, trackGeoJSON, ringGeoJSON, ARROW_FILTER, DOT_FILTER, ARROW_PAINT, DRIVE, CAR_LINE_PAINT, SEA_LINE_PAINT, MARK_CIRCLE_PAINT, WATER_LAYER, esriOff, legsGeoJSON, marksGeoJSON, type SpotMapHandle,
 } from "./mapConfig";
 
@@ -42,7 +42,7 @@ function aboveWater(m: MLMap): string {
 }
 
 export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
-  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, harbours, onPressHarbour, onPressMap, onPressSpot, onView },
+  { spots, selectedId, pending, seamarks, depth, depthData, satellite, ocean, focus, home, me, route, follow, fit, legs, marks, drive, heading, track, ring, relief, harbours, onPressHarbour, onPressMap, onPressSpot, onView },
   ref,
 ) {
   const host = useRef<HTMLDivElement | null>(null);
@@ -180,6 +180,18 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
       }
       const vis = depth && depthData ? "visible" : "none";
       for (const id of ["depth-fill", "depth-line", "depth-label"]) m.setLayoutProperty(id, "visibility", vis);
+      // Relief images: one source per depth box, between the depth colours and the contours.
+      const want = depth && depthData ? (relief ?? []) : [];
+      for (const l of m.getStyle().layers ?? []) {
+        if (l.id.startsWith("relief-") && !want.some((r) => `${r.id}-layer` === l.id)) m.removeLayer(l.id);
+      }
+      for (const id of Object.keys(m.getStyle().sources ?? {})) {
+        if (id.startsWith("relief-") && !want.some((r) => r.id === id)) m.removeSource(id);
+      }
+      for (const r of want) {
+        if (!m.getSource(r.id)) m.addSource(r.id, { type: "image", url: r.url, coordinates: r.coordinates });
+        if (!m.getLayer(`${r.id}-layer`)) m.addLayer({ id: `${r.id}-layer`, type: "raster", source: r.id, paint: RELIEF_PAINT as never }, "depth-line");
+      }
       if (depthData && sentDepth.current !== depthData) {
         sentDepth.current = depthData;
         (m.getSource("depth-bands") as GeoJSONSource | undefined)?.setData(depthData.bands);
@@ -188,7 +200,7 @@ export default forwardRef<SpotMapHandle, SpotMapProps>(function SpotMap(
     };
     syncRef.current = sync;
     sync();
-  }, [spots, selectedId, pending, harbours, seamarks, depth, depthData, satellite, ocean, me, heading, route, legs, marks, track, ring]);
+  }, [spots, selectedId, pending, harbours, relief, seamarks, depth, depthData, satellite, ocean, me, heading, route, legs, marks, track, ring]);
 
   useEffect(() => {
     if (fit) map.current?.fitBounds(fitBox(fit) as [number, number, number, number], { padding: FIT_PADDING, duration: 800 });

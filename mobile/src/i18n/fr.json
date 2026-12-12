@@ -1081,5 +1081,6 @@
 "ملاحظات الصيادين ({0})": "Notes des pêcheurs ({0})",
 "وسم غير معروف": "Étiquette inconnue",
 "وصلت إلى حد 20 ملاحظة في اليوم": "Vous avez atteint la limite de 20 notes par jour",
-"وصلنا البلاغ وسنراجعه. تخفى الملاحظة تلقائيا إذا أبلغ عنها عدة صيادين.": "Nous avons reçu votre signalement et allons l'examiner. Une note est masquée automatiquement si plusieurs pêcheurs la signalent."
+"وصلنا البلاغ وسنراجعه. تخفى الملاحظة تلقائيا إذا أبلغ عنها عدة صيادين.": "Nous avons reçu votre signalement et allons l'examiner. Une note est masquée automatiquement si plusieurs pêcheurs la signalent.",
+"تضاريس القاع": "Relief du fond"
 }
